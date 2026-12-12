@@ -1,0 +1,57 @@
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_e50f8789e133c3 42-50
+  s_0bb841341afc6a::t_679aa3915036d8 21-27
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_57e6156db60ae3 34
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_e50f8789e133c3 100-114,117-154
+  s_0bb841341afc6a::t_29c6eb57d4908d 115-116
+  s_0bb841341afc6a::t_679aa3915036d8 10-11,37
+docs/adding-a-title.md
+  s_0bb841341afc6a::t_e13f875b249c78 41
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_1582aef9dfd61f 228-230,241
+  s_0bb841341afc6a::t_e13f875b249c78 61,197-198,200,209,211,235,238,242,268-269
+  s_0bb841341afc6a::t_0200933f44794e 145,158,171,193-194,210,212,222-227,231-234,236-237,239-240,243-248
+  s_1f593ecfeefdf5::t_7afaa20a27e3d4 249
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_e50f8789e133c3 42,142-153
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_57e6156db60ae3 24,60,106-123
+  s_4cabfd56645615::t_1162d45edf3fad 124-126
+Packages/GamePlatform/Sources/GamePlatform/ModuleShellView.swift
+  s_0bb841341afc6a::t_e13f875b249c78 5-8,11-14,34
+  s_0bb841341afc6a::t_57e6156db60ae3 4,9-10,15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8a93e9353b1b2fc9b528b9b31a7e9bc4ee870ca1",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_1f593ecfeefdf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bdb-d4a9-7f81-aeef-3a59f8518247",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_4cabfd56645615": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c14-45a7-7023-8380-b133dce13f1d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
