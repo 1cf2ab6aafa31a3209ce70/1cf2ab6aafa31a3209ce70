@@ -1,0 +1,21 @@
+Games/UnscrewContent/Tests/UnscrewContentTests/PanelChoiceTests.swift
+  s_0bb841341afc6a::t_b54ec08b210ab6 1-55
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_c89ebbe71ca689 39-40,58-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "164b1974ac51afb1fef831ea100a67a57bb98f76",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
