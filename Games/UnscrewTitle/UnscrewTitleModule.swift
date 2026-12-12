@@ -31,7 +31,7 @@ final class UnscrewTitleModule: GameModule {
     func makeGameplay() -> some View { UnscrewTitleGameplayView(session: session) }
 
     func makeControls(_ context: ModulePlayContext) -> some View {
-        UnscrewTitleControlsView(session: session, context: context)
+        EndBoardButton(action: session.fail)
     }
 
     func setReducedMotion(_ enabled: Bool) { session.reducedMotion = enabled }
@@ -118,17 +118,5 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     private func finish(_ outcome: ShellOutcome, _ request: LoadRequest) {
         finished = true
         outcomeHandler?(outcome, request)
-    }
-}
-
-struct UnscrewTitleControlsView: View {
-    @ObservedObject var session: UnscrewTitleSession
-    let context: ModulePlayContext
-
-    var body: some View {
-        VStack(spacing: 12) {
-            BoardPauseButton(action: context.pause)
-            EndBoardButton(action: session.fail)
-        }
     }
 }

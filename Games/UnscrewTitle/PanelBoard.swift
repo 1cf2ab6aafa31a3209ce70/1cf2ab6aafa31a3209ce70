@@ -21,6 +21,7 @@ private extension PanelGame.PanelCount {
 
 struct UnscrewTitleGameplayView: View {
     @ObservedObject var session: UnscrewTitleSession
+    @Environment(\.pauseGameplay) private var pauseGameplay
 
     private static let blocked = "Rack full. Undo a move or end the board."
     private static let recovery = "You can’t finish from here. Undo a move."
@@ -56,7 +57,7 @@ struct UnscrewTitleGameplayView: View {
             let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
             VStack(alignment: .leading, spacing: 12) {
                 if session.playing {
-                    ShellHeading("Board \(session.number) of \(session.total)", id: "shell.play")
+                    boardHeading
                     if game.outcome == .blocked {
                         Label(Self.blocked, systemImage: "exclamationmark.triangle.fill")
                             .font(.headline)
@@ -99,6 +100,27 @@ struct UnscrewTitleGameplayView: View {
                     UIAccessibility.post(notification: .announcement, argument: hint)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var boardHeading: some View {
+        let heading = ShellHeading("Board \(session.number) of \(session.total)", id: "shell.play")
+        if let pauseGameplay {
+            let pause = BoardPauseButton(action: pauseGameplay)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    heading.fixedSize()
+                    Spacer(minLength: 12)
+                    pause.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    heading
+                    pause
+                }
+            }
+        } else {
+            heading
         }
     }
 

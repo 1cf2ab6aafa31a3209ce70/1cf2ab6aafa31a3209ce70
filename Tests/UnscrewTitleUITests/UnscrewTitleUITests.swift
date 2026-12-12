@@ -58,6 +58,7 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.result.retry")
         wait(app, "shell.play")
         tap(app, "panel.screw.0.10")
+        pauseAndResumeMistake(app, screw: "panel.screw.0.10", snapshot: "paused-02")
         tap(app, "panel.screw.1.8")
         wait(app, "panel.blocked")
         XCTAssertFalse(app.buttons["panel.screw.1.18"].isEnabled)
@@ -141,6 +142,7 @@ final class UnscrewTitleUITests: XCTestCase {
         let bar = app.buttons["panel.screw.0.2"]
         XCTAssertTrue(bar.waitForExistence(timeout: allowance))
         XCTAssertEqual(bar.value as? String, "3 screws left, 1 covered")
+        assertPauseVisible(app)
         capture("counts-05")
         remove(3, 10, 12, 14)
         XCTAssertTrue(app.buttons["panel.screw.0.12"].waitForExistence(timeout: allowance))
@@ -153,6 +155,7 @@ final class UnscrewTitleUITests: XCTestCase {
         remove(0, 2, 12, 22)
         advance()
 
+        assertPauseVisible(app)
         capture("counts-05b")
         remove(3, 4, 24)
         remove(4, 10, 11, 12)
@@ -165,6 +168,7 @@ final class UnscrewTitleUITests: XCTestCase {
         let opening = try XCTUnwrap(layout.value as? String)
         XCTAssertTrue(opening.contains("Plus panel, 2 screws left, 2 covered"))
         XCTAssertEqual(bar.value as? String, "3 screws left, 2 covered")
+        assertPauseVisible(app)
         capture("counts-06")
         remove(5, 10, 12)
         let last = app.buttons["panel.screw.5.14"]
@@ -186,10 +190,14 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.start")
         wait(app, "shell.play")
         XCTAssertEqual(layout.value as? String, opening)
+        assertPauseVisible(app)
+        capture("pause-06-AX5-opening")
         let screws = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'panel.screw.'"))
         XCTAssertEqual(screws.count, 9)
+        // Try the top bar before any Undo has scrolled the header away.
+        let mistake = "panel.screw.0.2"
         let targets = screws.allElementsBoundByIndex.map(\.identifier)
-        for id in targets {
+        for id in [mistake] + targets.filter({ $0 != mistake }) {
             let screw = app.buttons[id]
             XCTAssertGreaterThanOrEqual(screw.frame.width, 44)
             XCTAssertGreaterThanOrEqual(screw.frame.height, 44)
@@ -198,7 +206,10 @@ final class UnscrewTitleUITests: XCTestCase {
             XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
             let tip = app.staticTexts["panel.tip"].label
             XCTAssertEqual(tip.contains("Undo"), !id.hasPrefix("panel.screw.5."), id)
-            if id == "panel.screw.0.2" { capture("counts-06-recovery") }
+            if id == mistake {
+                capture("counts-06-recovery")
+                pauseAndResumeMistake(app, screw: id, snapshot: "paused-06-AX5")
+            }
             tap(app, "panel.undo")
             XCTAssertEqual(layout.value as? String, opening)
         }
@@ -206,6 +217,34 @@ final class UnscrewTitleUITests: XCTestCase {
         app.scrollViews["shell.scroll"].swipeUp()
         capture("counts-06-AX5-scroll")
         try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
+    }
+
+    @MainActor
+    private func assertPauseVisible(_ app: XCUIApplication, line: UInt = #line) {
+        // The tap helper can scroll. Check the opening viewport before using it.
+        XCTAssertEqual(app.buttons.matching(identifier: "shell.pause").count, 1, line: line)
+        let pause = app.buttons["shell.pause"]
+        XCTAssertTrue(pause.isEnabled && pause.isHittable, line: line)
+        let frame = pause.frame
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(frame), line: line)
+        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, line: line)
+        XCTAssertGreaterThanOrEqual(app.buttons["shell.fail"].frame.minY, app.buttons["panel.undo"].frame.maxY, line: line)
+    }
+
+    @MainActor
+    private func pauseAndResumeMistake(_ app: XCUIApplication, screw: String, snapshot: String) {
+        let recovery = app.staticTexts["panel.tip"].label
+        XCTAssertTrue(recovery.contains("Undo"))
+        assertPauseVisible(app)
+        tap(app, "shell.pause")
+        wait(app, "shell.paused")
+        XCTAssertFalse(app.buttons["shell.pause"].exists)
+        capture(snapshot)
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        XCTAssertFalse(app.buttons[screw].exists)
+        XCTAssertEqual(app.staticTexts["panel.tip"].label, recovery)
+        XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
     }
 
     @MainActor
@@ -226,7 +265,8 @@ final class UnscrewTitleUITests: XCTestCase {
         let button = app.buttons[id]
         XCTAssertTrue(button.waitForExistence(timeout: allowance), "Missing control \(id)")
         let scroll = app.scrollViews["shell.scroll"]
-        for _ in 0..<10 where !button.isHittable {
+        for _ in 0..<10 {
+            if button.isHittable { break }
             if button.frame.midY < scroll.frame.midY { scroll.swipeDown() } else { scroll.swipeUp() }
         }
         XCTAssertTrue(button.isHittable, "Unreachable control \(id)")

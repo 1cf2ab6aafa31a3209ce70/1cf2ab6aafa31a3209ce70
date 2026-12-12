@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3d | Pause without scrolling past the legend | The iPhone 12 captures on boards 5–7 show Pause partly below the first screen. Try putting Pause beside the heading. Keep the board stable, the rack visible and End board last. Test Pause and Resume after a wrong move, including AX5. |
+| 10.3e | See Resume as soon as play pauses | At AX5 take the bar on board 7 and pause. In `paused-06-AX5`, Resume is offscreen on iPhone 12 and partly visible on iPad. Check the full frame and focus before scrolling. Preserve the board, then resume and undo. Check the menu scroll offset on entry. |
 | 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Verify the revised wording during a failed save. |
 | 10.4d | Read the marks at the largest text size | At AX5 the count labels grow and the legend becomes one column, but the marks keep their original size. Compare larger marks or short names and verify the full legend while scrolling. Check actual VoiceOver speech and grayscale on hardware. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
@@ -139,3 +139,15 @@ two geometries passed with mocked commands. The probe compiled and the
 negative cases rejected missing measurements and skipped play. A live
 baseline is still open. SwiftUI callback timing includes idle periods and
 does not measure tap latency or displayed frame rate.
+
+### 10.3d · Pause without scrolling past the legend · 2026-12-12
+
+Pause now sits with the board number and wraps below it on a narrow
+screen. On boards 5–7 the full button was visible at standard size.
+It also stayed in view after a wrong opening on board 7 at AX5. The
+recovery hint and Undo survived Pause and Resume. End board stays last.
+All 107 package tests and four titles' release checks passed. All eight
+Panel Shift tests passed on each of iPhone 12 and iPad (9th generation),
+iOS Simulator 26.0. The [audit](../audits/board-actions.md#pause-placement-checks)
+records the inputs, checks and limits. The AX5 phone needed a swipe to
+reach Resume, making 10.3e the next action.
