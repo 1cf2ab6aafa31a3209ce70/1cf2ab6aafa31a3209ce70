@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "level-05b",
+  "gameType": "unscrew",
+  "contentVersion": 1,
+  "seed": 7,
+  "payload": {
+    "panels": [
+      {
+        "layer": 0,
+        "screws": [0, 2, 4]
+      },
+      {
+        "layer": 0,
+        "screws": [20, 22, 24]
+      },
+      {
+        "layer": 1,
+        "screws": [0, 10, 20]
+      },
+      {
+        "layer": 1,
+        "screws": [4, 24]
+      },
+      {
+        "layer": 2,
+        "screws": [10, 11, 12]
+      }
+    ],
+    "holes": 3,
+    "solution": [4, 24, 10, 11, 12, 0, 10, 20, 0, 2, 4, 20, 22, 24],
+    "nextLevelIDs": [
+      "level-06"
+    ]
+  }
+}

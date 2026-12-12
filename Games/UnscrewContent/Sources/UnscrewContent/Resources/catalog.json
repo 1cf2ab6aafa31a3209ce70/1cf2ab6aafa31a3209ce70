@@ -29,6 +29,11 @@
       "gameType": "unscrew"
     },
     {
+      "id": "level-05b",
+      "file": "Levels/level-05b.json",
+      "gameType": "unscrew"
+    },
+    {
       "id": "level-06",
       "file": "Levels/level-06.json",
       "gameType": "unscrew"

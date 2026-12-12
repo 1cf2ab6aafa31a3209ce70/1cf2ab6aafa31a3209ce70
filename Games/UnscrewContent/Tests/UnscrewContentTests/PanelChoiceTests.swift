@@ -14,6 +14,12 @@ final class PanelChoiceTests: XCTestCase {
 
             func visit(_ game: PanelGame, removed: Set<Screw>) -> Bool {
                 if let known = canClear[removed] { return known }
+                let counts = game.panelCounts
+                XCTAssertEqual(counts.map(\.panel), game.remaining.reversed(), level.id)
+                XCTAssertEqual(counts.reduce(0) { $0 + $1.left } + removed.count,
+                               level.payload.solution.count, level.id)
+                XCTAssertEqual(counts.reduce(0) { $0 + $1.left - $1.covered }, game.exposed.count, level.id)
+                XCTAssertTrue(counts.allSatisfy { $0.left > 0 && (0...$0.left).contains($0.covered) }, level.id)
                 var winning = false
                 switch game.outcome {
                 case .cleared:
@@ -39,6 +45,7 @@ final class PanelChoiceTests: XCTestCase {
                     }
                     if !winning { lostBeforeFull += 1 }
                 }
+                XCTAssertEqual(game.needsUndo, !winning, "\(level.id), removed \(removed)")
                 canClear[removed] = winning
                 return winning
             }
@@ -49,6 +56,23 @@ final class PanelChoiceTests: XCTestCase {
                   + "\(lostBeforeFull) need undo before full, \(start.exposed.count) openings, trap cells \(traps)")
             if level.id == "level-01" {
                 XCTAssertEqual(full + lostBeforeFull, 0, "The first board must teach either opening safely")
+            }
+            // Compare the same nine visible targets. Count ordered two-move
+            // routes, even when the opposite order reaches the same state.
+            let lateBoards = ["level-05": (7, 3, 42), "level-05b": (5, 2, 20), "level-06": (3, 1, 6)]
+            if let (openings, panels, pairs) = lateBoards[level.id] {
+                let safe = start.exposed.filter { canClear[[$0]] == true }
+                XCTAssertEqual(start.exposed.count, 9, level.id)
+                XCTAssertEqual(safe.count, openings, level.id)
+                XCTAssertEqual(Set(safe.map(\.panel)).count, panels, level.id)
+                var safePairs = 0
+                for first in start.exposed {
+                    var second = start
+                    XCTAssertTrue(second.remove(first))
+                    XCTAssertEqual(second.exposed.count, 8)
+                    safePairs += second.exposed.filter { canClear[[first, $0]] == true }.count
+                }
+                XCTAssertEqual(safePairs, pairs, level.id)
             }
         }
     }

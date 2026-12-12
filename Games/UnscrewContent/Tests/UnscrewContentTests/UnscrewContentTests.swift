@@ -18,7 +18,8 @@ final class UnscrewContentTests: XCTestCase {
     func testAllSolutionsAndUndoRestoreExactStates() throws {
         let catalog = try BundledContent.load()
         XCTAssertEqual(catalog.envelope.titleID, "unscrew")
-        XCTAssertEqual(catalog.levels.count, 6)
+        XCTAssertEqual(catalog.levels.map(\.id),
+                       ["level-01", "level-02", "level-03", "level-04", "level-05", "level-05b", "level-06"])
         var progress = SaveProgress()
         for level in catalog.levels {
             XCTAssertEqual(catalog.nextLevel(after: progress).id, level.id)
@@ -38,9 +39,55 @@ final class UnscrewContentTests: XCTestCase {
             XCTAssertTrue(game.parked.isEmpty)
             XCTAssertFalse(game.undo())
             _ = progress.recordCompletion(levelID: level.id, unlocks: level.payload.nextLevelIDs)
+            if level.id == "level-05" {
+                XCTAssertTrue(progress.unlockedLevels.contains("level-05b"))
+                XCTAssertFalse(progress.unlockedLevels.contains("level-06"))
+            }
         }
         XCTAssertEqual(catalog.nextLevel(after: progress, following: "level-06").id, "level-01")
         XCTAssertEqual(catalog.nextLevel(after: progress, following: "level-01").id, "level-02")
+    }
+
+    func testOriginalSavesKeepFinalBoardProgressAndFindTheBridge() throws {
+        let catalog = try BundledContent.load()
+        // The original fifth board unlocked the final board directly.
+        let original = ["level-01", "level-02", "level-03", "level-04", "level-05", "level-06"]
+        for count in [5, 6] {
+            let completed = Array(original.prefix(count))
+            let unlocked = Array(original.dropFirst())
+            var saved = SaveProgress(completedLevels: completed, unlockedLevels: unlocked)
+            let bridge = catalog.nextLevel(after: saved)
+            XCTAssertEqual(bridge.id, "level-05b")
+            XCTAssertTrue(saved.recordCompletion(levelID: bridge.id, unlocks: bridge.payload.nextLevelIDs))
+            XCTAssertEqual(saved.completedLevels, (completed + ["level-05b"]).sorted())
+            XCTAssertEqual(saved.unlockedLevels, unlocked)
+            let last = catalog.nextLevel(after: saved, following: bridge.id)
+            XCTAssertEqual(last.id, "level-06")
+            XCTAssertEqual(saved.recordCompletion(levelID: last.id, unlocks: last.payload.nextLevelIDs), count == 5)
+            XCTAssertEqual(catalog.nextLevel(after: saved, following: last.id).id, "level-01")
+        }
+    }
+
+    func testCoveredCountsSurvivePartialRemovalReleaseAndUndo() throws {
+        let level = try XCTUnwrap(BundledContent.load().levels.first { $0.id == "level-06" })
+        var game = PanelGame(level: level)
+        let initial = game.panelCounts
+        XCTAssertEqual(initial.map(\.panel), [5, 4, 3, 2, 1, 0])
+        XCTAssertEqual(initial.map(\.left), [3, 3, 3, 3, 2, 3])
+        XCTAssertEqual(initial.map(\.covered), [0, 1, 1, 2, 2, 2])
+        XCTAssertTrue(game.remove(Screw(panel: 5, cell: 10)))
+        XCTAssertEqual(game.panelCounts[0], .init(panel: 5, left: 2, covered: 0))
+        XCTAssertEqual(game.panelCounts.dropFirst(), initial.dropFirst())
+        XCTAssertTrue(game.remove(Screw(panel: 5, cell: 12)))
+        let lastScrew = game.panelCounts
+        XCTAssertTrue(game.remove(Screw(panel: 5, cell: 14)))
+        XCTAssertEqual(game.panelCounts.map(\.panel), [4, 3, 2, 1, 0])
+        XCTAssertEqual(game.panelCounts.map(\.covered), [0, 0, 2, 2, 2])
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game.panelCounts, lastScrew)
+        XCTAssertTrue(game.undo())
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game.panelCounts, initial)
     }
 
     func testSolidPanelCoversScrewUntilLastFastenerLeaves() throws {
