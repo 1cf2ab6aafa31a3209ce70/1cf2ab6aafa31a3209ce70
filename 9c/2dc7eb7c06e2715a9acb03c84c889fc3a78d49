@@ -1,0 +1,23 @@
+ROADMAP.md
+  s_0bb841341afc6a::t_50bc2c4d084d60 15-19
+roadmap/decisions/ADR-012-panel-shift.md
+  s_0bb841341afc6a::t_50bc2c4d084d60 1-33
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_50bc2c4d084d60 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c2dc7eb7c06e2715a9acb03c84c889fc3a78d49",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
