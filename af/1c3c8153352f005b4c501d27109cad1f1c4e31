@@ -1,0 +1,29 @@
+CONTRIBUTING.md
+  s_0bb841341afc6a::t_4d97928bd5efdb 22-26
+scripts/baseline-probe/BaselineProbe.m
+  s_0bb841341afc6a::t_d8a3fa8b2b7bd8 14-16,45,80-81,87,124-128,150,154-163,172,185-186
+docs/release-checklist.md
+  s_0bb841341afc6a::t_4d97928bd5efdb 22
+scripts/test-record-baselines.py
+  s_0bb841341afc6a::t_b2e6a18f5c6c51 8,13,97-98,129-132,136-140,164,243-246,248,262-266,268-272
+  s_0bb841341afc6a::t_4bba2533a5ccc2 84-85,133-135,178-179,247,249-261,267
+  s_0bb841341afc6a::t_108290482d6558 273
+scripts/record-baselines.py
+  s_0bb841341afc6a::t_311ff757aed8f0 16-17,46,50-63,99,120,123,127,176-177,212,215,247-248,264-270,291,304-305,406-407,409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "af1c3c8153352f005b4c501d27109cad1f1c4e31",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
