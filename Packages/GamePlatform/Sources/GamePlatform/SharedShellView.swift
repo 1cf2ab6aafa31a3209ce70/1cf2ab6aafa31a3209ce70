@@ -283,7 +283,7 @@ public struct EndBoardButton: View {
             Button("Keep playing", role: .cancel) {}
             Button("End board", role: .destructive, action: end)
         } message: {
-            Text("You’ll lose your moves on this board. Completed boards stay saved.")
+            Text("You’ll lose your moves on this board. Earlier wins won’t change.")
         }
     }
 }
