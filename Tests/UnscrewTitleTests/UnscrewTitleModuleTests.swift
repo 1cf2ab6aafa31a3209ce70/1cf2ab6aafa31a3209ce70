@@ -1,0 +1,96 @@
+import GameCore
+import GamePlatform
+import UnscrewContent
+import XCTest
+@testable import UnscrewTitle
+
+@MainActor
+final class UnscrewTitleModuleTests: XCTestCase {
+    private var root: URL!
+    override func setUpWithError() throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("unscrew-\(UUID())")
+    }
+    override func tearDownWithError() throws { try? FileManager.default.removeItem(at: root) }
+
+    private func waitUntil(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
+        let deadline = Date().addingTimeInterval(5)
+        while !condition() && Date() < deadline { await Task.yield() }
+        XCTAssertTrue(condition(), "Condition not reached", file: file, line: line)
+    }
+
+    private func launch() async throws -> ModuleHost<UnscrewTitleModule> {
+        let host = ModuleHost(module: UnscrewTitleModule(), feedback: nil,
+                              store: try LocalSaveStore(titleID: "unscrew", root: root))
+        host.controller.finishSplash()
+        await waitUntil { host.controller.persistenceReady }
+        host.controller.start()
+        await waitUntil { host.controller.flow.inputIsActive }
+        return host
+    }
+
+    func testPauseInterruptDuplicateAndRelaunch() async throws {
+        let host = try await launch()
+        let session = host.module.session
+        XCTAssertEqual(session.level?.id, "level-01")
+        let screw = try XCTUnwrap(session.game?.exposed.first)
+        session.remove(screw)
+        session.remove(screw)
+        XCTAssertEqual(session.game?.parked, [screw])
+        let last = try XCTUnwrap(session.game?.exposed.first)
+        host.controller.setApplicationActive(false)
+        session.remove(last)
+        session.undo()
+        session.fail()
+        XCTAssertEqual(session.game?.parked, [screw])
+        host.controller.setApplicationActive(true)
+        await waitUntil { !session.playing }
+        host.controller.resume()
+        await waitUntil { session.playing }
+        session.remove(last)
+        session.fail()
+        session.undo()
+        guard case .result(_, .success) = host.controller.flow.state else { return XCTFail("No successful clear") }
+        await host.controller.flushPersistence()
+        let relaunched = try await launch()
+        XCTAssertEqual(relaunched.controller.progress.completedLevels, ["level-01"])
+        XCTAssertEqual(relaunched.controller.progress.unlockedLevels, ["level-02"])
+        XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
+    }
+
+    func testRestartAndEndRestoreTheSameBoardWithoutCreditingAWin() async throws {
+        let host = try await launch()
+        let session = host.module.session
+        let initial = try XCTUnwrap(session.game)
+        session.remove(try XCTUnwrap(initial.exposed.first))
+        host.controller.pause()
+        host.controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.game, initial)
+        session.fail()
+        guard case .result(_, .failure) = host.controller.flow.state else { return XCTFail("No failure result") }
+        XCTAssertTrue(host.controller.progress.completedLevels.isEmpty)
+        host.controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.game, initial)
+        host.controller.setReducedMotion(true)
+        XCTAssertTrue(session.reducedMotion)
+    }
+
+    func testClearEveryBoardAndWrapThroughRealHost() async throws {
+        let host = try await launch()
+        let session = host.module.session
+        let catalog = try BundledContent.load()
+        for level in catalog.levels {
+            XCTAssertEqual(session.level?.id, level.id)
+            for cell in level.payload.solution {
+                session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+            }
+            guard case .result(_, .success) = host.controller.flow.state else { return XCTFail(level.id) }
+            host.controller.restart()
+            await waitUntil { session.playing }
+        }
+        await host.controller.flushPersistence()
+        XCTAssertEqual(host.controller.progress.completedLevels.count, catalog.levels.count)
+        XCTAssertEqual(session.level?.id, "level-01")
+    }
+}

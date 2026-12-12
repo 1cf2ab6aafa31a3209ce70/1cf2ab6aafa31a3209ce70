@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "target": "UnscrewTitle",
+  "titleID": "unscrew",
+  "appDisplayName": "Panel Shift",
+  "bundleIdentifier": "local.gamecore.UnscrewTitle",
+  "contentPackage": "Games/UnscrewContent",
+  "unitTests": "Tests/UnscrewTitleTests",
+  "uiTests": "Tests/UnscrewTitleUITests"
+}

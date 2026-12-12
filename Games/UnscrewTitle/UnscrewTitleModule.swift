@@ -1,0 +1,134 @@
+import UnscrewContent
+import Combine
+import GameCore
+import GamePlatform
+import SwiftUI
+
+/// Panel Shift uses the shared shell for lifecycle, settings and local saves.
+@MainActor
+final class UnscrewTitleModule: GameModule {
+    let title = TitleRegistration(id: "unscrew", displayName: "Panel Shift")
+    let session: UnscrewTitleSession
+
+    init(session: UnscrewTitleSession? = nil) {
+        self.session = session ?? UnscrewTitleSession()
+    }
+
+    var presentation: ShellPresentation {
+        ShellPresentation(
+            openingMessage: "Opening Panel Shift", menuHeading: "Panel Shift",
+            menuMessage: "Take out the screws to slide each panel away. Finish a panel to free its space in the rack.",
+            startLabel: "Play", loadingMessage: "Setting up the board",
+            pauseMessage: "Paused. Resume when you’re ready.",
+            audioPauseMessage: "Paused for an audio interruption. Resume when you’re ready.",
+            restartLabel: "Restart board", successHeading: "Board cleared",
+            successMessage: "Every panel is off the board.", failureHeading: "Board ended",
+            failureMessage: "Try a different order to leave room in the rack.", retryLabel: "Try again",
+            successRetryLabel: "Next board",
+            languageName: "English", languageMessage: "Panel Shift currently supports English.")
+    }
+
+    func makeGameplay() -> some View { UnscrewTitleGameplayView(session: session) }
+
+    func makeControls(_ context: ModulePlayContext) -> some View {
+        UnscrewTitleControlsView(session: session, context: context)
+    }
+
+    func setReducedMotion(_ enabled: Bool) { session.reducedMotion = enabled }
+}
+
+/// Title-owned session: preparation decodes the next level from saved
+/// progress, and beginning creates fresh rule state for that request.
+@MainActor
+final class UnscrewTitleSession: ObservableObject, ModuleSession {
+    @Published var playing = false
+    @Published var settings = ShellSettings()
+    @Published var reducedMotion = false
+    @Published private(set) var game: PanelGame?
+    private(set) var level: UnscrewContentLevel?
+    private(set) var number = 0
+    private(set) var total = 0
+    var outcomeHandler: ((ShellOutcome, LoadRequest) -> Void)?
+    private(set) var request: LoadRequest?
+    private var progress = SaveProgress()
+    private var preparationEpoch = UUID()
+    private var staged: (request: LoadRequest, level: UnscrewContentLevel, number: Int, total: Int)?
+    private var finished = false
+    private let loader: () async throws -> UnscrewContentCatalog
+
+    init(loader: @escaping () async throws -> UnscrewContentCatalog = { try BundledContent.load() }) {
+        self.loader = loader
+    }
+
+    func progressDidChange(_ progress: SaveProgress) { self.progress = progress }
+
+    func prepare(for request: LoadRequest) async throws {
+        // A cancelled load must not erase a newer one's staged level.
+        try Task.checkCancellation()
+        let epoch = UUID()
+        preparationEpoch = epoch
+        staged = nil
+        let catalog = try await loader()
+        try Task.checkCancellation()
+        guard preparationEpoch == epoch, request.titleID == catalog.envelope.titleID else {
+            throw ContentValidationError(message: "Superseded preparation or another title's catalog")
+        }
+        let next: UnscrewContentLevel
+        if game?.outcome != .cleared, let current = catalog.levels.first(where: { $0.id == level?.id }) {
+            next = current
+        } else {
+            next = catalog.nextLevel(after: progress, following: level?.id)
+        }
+        let index = catalog.levels.firstIndex { $0.id == next.id } ?? 0
+        staged = (request, next, index + 1, catalog.levels.count)
+    }
+
+    func begin(for request: LoadRequest) {
+        guard let staged, staged.request == request else { return }
+        self.staged = nil
+        self.request = request
+        level = staged.level
+        number = staged.number
+        total = staged.total
+        game = PanelGame(level: staged.level)
+        finished = false
+    }
+
+    func remove(_ screw: Screw) {
+        guard playing, !finished, let request, var game, game.remove(screw) else { return }
+        self.game = game
+        if game.outcome == .cleared { finish(.success, request) }
+    }
+
+    func undo() {
+        guard playing, !finished, var game, game.undo() else { return }
+        self.game = game
+    }
+
+    func fail() {
+        guard playing, !finished, let request else { return }
+        finish(.failure, request)
+    }
+
+    func recordSuccess(in progress: inout SaveProgress) {
+        guard let level, game?.outcome == .cleared else { return }
+        _ = progress.recordCompletion(levelID: level.id, unlocks: level.payload.nextLevelIDs)
+    }
+
+    private func finish(_ outcome: ShellOutcome, _ request: LoadRequest) {
+        finished = true
+        outcomeHandler?(outcome, request)
+    }
+}
+
+struct UnscrewTitleControlsView: View {
+    @ObservedObject var session: UnscrewTitleSession
+    let context: ModulePlayContext
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ShellActionButton("Pause", id: "shell.pause", action: context.pause)
+            ShellActionButton("End board", id: "shell.fail", action: session.fail)
+        }
+    }
+}
