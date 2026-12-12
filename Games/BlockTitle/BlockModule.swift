@@ -228,6 +228,7 @@ struct BlockControlsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ShellHeading("Clear the board", id: "shell.play")
+            BoardPauseButton(action: context.pause)
             if let game = session.game {
                 Text("Board \(session.levelNumber) of \(session.levelCount)")
                     .accessibilityIdentifier("block.level")
@@ -263,8 +264,7 @@ struct BlockControlsView: View {
                     }
                 }
             }
-            ShellActionButton("Pause", id: "shell.pause", action: context.pause)
-            ShellActionButton("End board", id: "shell.fail", action: session.fail)
+            EndBoardButton(action: session.fail)
         }
         .onChange(of: session.game?.outcome == .stuck) { _, stuck in
             if stuck { UIAccessibility.post(notification: .announcement, argument: BlockTeaching.stuck) }

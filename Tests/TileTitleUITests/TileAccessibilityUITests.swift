@@ -125,12 +125,11 @@ final class TileAccessibilityUITests: XCTestCase {
             XCTAssertEqual(button.label, label)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Tile button \(index) is a full-size target")
         }
-        // VoiceOver reads the play page top to bottom: heading, place, teaching,
-        // counts, tray, tiles, actions; Undo joins above the tiles after a move.
+        // Pause precedes the board controls. End board follows the last move.
         let summary = app.staticTexts["tile.tray.summary"]
-        let order = [heading, app.staticTexts["tile.level"], app.staticTexts["tile.teaching"],
+        let order = [heading, app.buttons["shell.pause"], app.staticTexts["tile.level"], app.staticTexts["tile.teaching"],
                      app.staticTexts["tile.remaining"], app.staticTexts["tile.score"], summary,
-                     app.buttons["tile.cell.0"], app.buttons["tile.cell.5"], app.buttons["shell.pause"], app.buttons["shell.fail"]]
+                     app.buttons["tile.cell.0"], app.buttons["tile.cell.5"], app.buttons["shell.fail"]]
         XCTAssertEqual(app.staticTexts["tile.level"].label, "Board 1 of 30")
         for (earlier, later) in zip(order, order.dropFirst()) {
             XCTAssertLessThan(earlier.frame.minY, later.frame.minY, "\(earlier) reads before \(later)")
@@ -210,6 +209,9 @@ final class TileAccessibilityUITests: XCTestCase {
             waitFor(app.staticTexts["shell.play"])
             tap(app, "tile.cell.8")
             tap(app, "shell.fail")
+            waitFor(app.alerts.buttons["End board"])
+            attachScreen("tile-end-\(suffix)")
+            app.alerts.buttons["End board"].tap()
             waitFor(app.staticTexts["shell.result.failure"])
             findings += try audit(app, "failure-\(suffix)", types, through: app.buttons["shell.result.menu"])
         case .trayFull:

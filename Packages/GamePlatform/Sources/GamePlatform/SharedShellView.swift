@@ -229,6 +229,65 @@ public struct ShellActionButton: View {
     }
 }
 
+/// Put Pause ahead of long lists of moves so it stays within easy reach.
+public struct BoardPauseButton: View {
+    private let pause: @MainActor () -> Void
+
+    public init(action: @escaping @MainActor () -> Void) {
+        pause = action
+    }
+
+    public var body: some View {
+        Button(action: pause) {
+            Label("Pause", systemImage: "pause.fill")
+                .font(.headline)
+                // Hierarchical .primary inherits the low-contrast button tint.
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, 4)
+        }
+        .buttonStyle(.bordered)
+        .tint(.teal)
+        .accessibilityIdentifier("shell.pause")
+        .accessibilityHint("Resume from the same position.")
+    }
+}
+
+/// Keep the decision local to the play page. Cancelling leaves the current
+/// session and its undo history untouched.
+public struct EndBoardButton: View {
+    private let end: @MainActor () -> Void
+    @State private var confirming = false
+
+    public init(action: @escaping @MainActor () -> Void) {
+        end = action
+    }
+
+    public var body: some View {
+        Button { confirming = true } label: {
+            Label {
+                Text("End board").foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: "xmark.circle").foregroundStyle(.red)
+            }
+            .font(.body)
+            .frame(minHeight: 44)
+            .padding(.horizontal, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("shell.fail")
+        .accessibilityHint("Asks before discarding this attempt.")
+        .frame(maxWidth: .infinity)
+        .alert("End this board?", isPresented: $confirming) {
+            Button("Keep playing", role: .cancel) {}
+            Button("End board", role: .destructive, action: end)
+        } message: {
+            Text("You’ll lose your moves on this board. Completed boards stay saved.")
+        }
+    }
+}
+
 public struct ShellHeading: View {
     private let title: String
     private let identifier: String

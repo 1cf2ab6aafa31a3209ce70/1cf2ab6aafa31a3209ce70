@@ -127,8 +127,8 @@ struct UnscrewTitleControlsView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            ShellActionButton("Pause", id: "shell.pause", action: context.pause)
-            ShellActionButton("End board", id: "shell.fail", action: session.fail)
+            BoardPauseButton(action: context.pause)
+            EndBoardButton(action: session.fail)
         }
     }
 }

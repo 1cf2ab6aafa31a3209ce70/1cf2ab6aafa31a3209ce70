@@ -62,14 +62,42 @@ final class UnscrewTitleUITests: XCTestCase {
         wait(app, "panel.blocked")
         XCTAssertFalse(app.buttons["panel.screw.1.18"].isEnabled)
         capture("rack-full")
+        tap(app, "shell.fail")
+        let keep = app.alerts.buttons["Keep playing"]
+        XCTAssertTrue(keep.waitForExistence(timeout: allowance))
+        capture("end-confirmation")
+        keep.tap()
+        wait(app, "panel.blocked")
         tap(app, "panel.undo")
         XCTAssertFalse(app.staticTexts["panel.blocked"].exists)
         XCTAssertTrue(app.staticTexts["panel.tip"].label.contains("Undo the bar screw"))
         tap(app, "panel.screw.1.8")
         wait(app, "panel.blocked")
         tap(app, "shell.fail")
+        let end = app.alerts.buttons["End board"]
+        XCTAssertTrue(end.waitForExistence(timeout: allowance))
+        end.tap()
         wait(app, "shell.result.failure")
         XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
+    }
+
+    @MainActor
+    func testPauseAndEndDecisionAtLargestTextSize() {
+        let app = begin(["--shell-large-text"])
+        tap(app, "panel.screw.0.13")
+        tap(app, "shell.pause")
+        wait(app, "shell.paused")
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        XCTAssertFalse(app.buttons["panel.screw.0.13"].exists)
+        tap(app, "shell.fail")
+        let alert = app.alerts["End this board?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: allowance))
+        XCTAssertTrue(alert.buttons["Keep playing"].isHittable)
+        capture("end-confirmation-AX5")
+        alert.buttons["End board"].tap()
+        wait(app, "shell.result.failure")
+        XCTAssertFalse(app.staticTexts["save.progress"].exists)
     }
 
     @MainActor
