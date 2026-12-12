@@ -1,0 +1,45 @@
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_0b0bb66a11f5a7 130-131
+Tests/BlockTitleUITests/BlockTitleUITests.swift
+  s_0bb841341afc6a::t_70254c5c308945 62-65,72-73
+Games/TileTitle/TileTitleModule.swift
+  s_0bb841341afc6a::t_0b0bb66a11f5a7 285,323
+Games/BlockTitle/BlockModule.swift
+  s_0bb841341afc6a::t_0b0bb66a11f5a7 231,267
+Tests/BlockTitleUITests/BlockAccessibilityUITests.swift
+  s_0bb841341afc6a::t_70254c5c308945 112-113,115,200-202
+Tests/TileTitleUITests/TileAccessibilityUITests.swift
+  s_0bb841341afc6a::t_70254c5c308945 128,130,132,212-214
+Tests/TileTitleUITests/TileTitleUITests.swift
+  s_0bb841341afc6a::t_70254c5c308945 67-70,77-78
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_70254c5c308945 65-70,77-79,84-100
+  s_fc5437de86b637::t_2350981cc459ec 101-102
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_f29ec018d44d4c 244-245
+  s_0bb841341afc6a::t_0b0bb66a11f5a7 232-243,246-290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "217118ebbed799e2fc5b59954edcc0cee78c3dec",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_fc5437de86b637": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bdf-dcab-7333-95b5-40021cd738b3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
