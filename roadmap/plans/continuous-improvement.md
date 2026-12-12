@@ -34,17 +34,16 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.2 | Confirm the opening set on iPad after the iPhone run | Check the same pause, recovery and relaunch paths and the network report |
-| 10.3 | Read the board and find recovery controls at large sizes | Review normal and AX5 screens on both geometries and exercise the accessibility tree |
 | 10.3b | Distinguish pausing from abandoning a board | Compare the adjacent, identically styled Pause and End board controls in all three games. Make the consequences clear, keep Pause easy to reach and test both outcomes with large text. |
 | 10.4b | See how many screws a partly covered panel still needs | Review boards 5 and 6 in grayscale. Make the counts available visually and to VoiceOver, then check whether the jump in losing openings needs a bridge board. |
 | 10.4c | Encounter progressively harder choices after the tutorial | Use the opening analysis to design and verify the next set, including multiple viable routes. |
-| 10.5 | Reach the last board and replay offline | Run the full release checks, update the title records and check the epic exit criteria |
+| 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
 ## Evidence
 
 The starting point is integration `1705064`, promoted unchanged to main
-`9dad941`. Epics 09A and 09B are closed for rules, levels and play. Few
+`9dad941` ([hosted checks passed](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/39760602665)).
+Epics 09A and 09B are closed for rules, levels and play. Few
 Tiles scoring remains proposed under ADR-011. It does not block Epic 10.
 
 ### 10.1 · Panel rules and opening set · 2026-12-12
@@ -56,6 +55,27 @@ At `bbb7c37`, Swift 6.4.2 on arm64 macOS passed
 illegal moves, exact undo, bad geometry, missing assets and progression.
 On board 5, a lower screw can occupy a newly vacated cell. Keep both
 panel and cell in the UI action identity to prevent stale input (10.2).
+
+### 10.2 and 10.3 · First play and recovery · 2026-12-12
+
+The title and test inputs in the final simulator run match `9125aa4`.
+Xcode 27.2 (27B52), iOS Simulator 26.0 (23A5287g), iPhone 12 and iPad
+(9th generation) both passed three app-hosted and three UI tests without
+retries or skips. The network observer saw no app-originated activity
+during these flows. The [accessibility record](../../Games/UnscrewTitle/ACCESSIBILITY.md)
+describes two fixed findings and the remaining coverage. Screenshot review
+put 10.3b first. Pause and End board look equally prominent, and only Pause
+preserves the attempt. The other puzzle titles use the same pair of controls.
+
+The first `bash scripts/verify.sh` run passed the other titles but failed
+Panel Shift's notice check. An edit between its two builds also invalidated
+the comparison. After fixing the record and freezing the source, fresh
+Panel Shift simulator Debug and Release builds and two unsigned iOS Release
+builds passed. The project, foundation, privacy, bundle, capabilities,
+localization, provenance and reproducibility checks passed on that rerun.
+Only debug-map paths differed. The full script still needs a single run
+on the final epic revision. Minimum-runtime, hosted and device coverage
+remain open for Panel Shift.
 
 ### 10.4a · Opening choices · 2026-12-12
 

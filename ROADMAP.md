@@ -52,6 +52,7 @@ The spikes are timeboxed decisions, not open-ended research. A failed spike must
 | Release baseline | [Epic 08](roadmap/epics/08-release-baseline.md), [release checklist](docs/release-checklist.md), [accessibility checklist](docs/accessibility-checklist.md), [hardware check](docs/hardware-check.md), [ADR-009](roadmap/decisions/ADR-009-release-scope-without-hardware.md), [evidence](roadmap/audits/epic-08-release-baseline.md) | Complete for mobile simulator acceptance; gates, self-tests, network observation and baselines pass locally and in hosted CI on both geometries, iOS 18.0 included; interactive accessibility steps run, shell findings S-1 to S-7 tracked; Epic 09A follows |
 | Block title | [Epic 09A](roadmap/epics/09a-block-title.md), [rules](roadmap/decisions/ADR-010-block-match-rules.md), [accessibility record](Games/BlockTitle/ACCESSIBILITY.md) | Closed for rules, levels and play; Blocky Marty's 30 levels, undo and scoring pass the gates and tests locally and in hosted CI; Epic 09B follows |
 | Tile title | [Epic 09B](roadmap/epics/09b-tile-title.md), [rules](roadmap/decisions/ADR-011-tile-match-rules.md), [accessibility record](Games/TileTitle/ACCESSIBILITY.md) | Closed for rules, levels and play; Few Tiles' 30 levels, undo and play page pass the gates and tests locally and in hosted CI; scoring awaits the owner's confirmation; Epic 10 follows |
+| Panel title | [Epic 10](roadmap/epics/10-unscrew-title.md), [working rules](roadmap/decisions/ADR-012-panel-shift.md), [work log](roadmap/plans/continuous-improvement.md) | In progress. Six opening boards, solution replay and recovery tests. Review the difficulty jump on boards 5 and 6 before expanding the set. |
 | Polishing | [Polishing list](roadmap/polishing.md) | Deferred art, audio, animation, store metadata, hands-on accessibility steps and shell findings S-4 and S-6; done before any title is distributed |
 | Mobile validation | [Simulator acceptance record](roadmap/acceptance/spike-00-device-record.md) | Use simulators and available profiling; minimum-runtime and distribution checks remain explicit, without waiting for physical devices or Mac validation |
 | Later spike preparation | [Scenario and evidence plans](roadmap/plans/later-spike-test-plans.md) | Complete; all planned spikes have run, Spike 11 last |
@@ -75,7 +76,7 @@ For every epic: build both debug and release configurations; run automated tests
 
 ## Current workspace
 
-This Git repository contains roadmap documents, the production mobile packages, a shared lifecycle shell and an original development practice. The disposable platform experiment under `experiments/platform-baseline` remains separate from production targets. Durable preferences and title-scoped practice progress are implemented. Validated bundled sample levels and deterministic developer fixtures are implemented. Complete game modules, puzzle content and titles remain planned work.
+The [workspace](README.md) contains the mobile shell, a development practice, Blocky Marty, Few Tiles and the first six boards of Panel Shift. The titles bundle their own levels and keep progress on the device. The platform and terrain experiments remain separate from production targets. Epic 12 follows Epic 10.
 
 ## Technical basis
 
