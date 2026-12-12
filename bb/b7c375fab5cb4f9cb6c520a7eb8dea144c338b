@@ -1,0 +1,51 @@
+Games/UnscrewContent/Sources/UnscrewContent/PanelGame.swift
+  s_0bb841341afc6a::t_4136bf37fac257 1-79
+Games/UnscrewContent/Sources/UnscrewContent/Resources/catalog.json
+  s_0bb841341afc6a::t_0573cdbf49f297 1-5,36-39
+  s_0bb841341afc6a::t_9b9f1b24878b95 6-35
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-05.json
+  s_0bb841341afc6a::t_9b9f1b24878b95 1-32
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-03.json
+  s_0bb841341afc6a::t_9b9f1b24878b95 1-24
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-06.json
+  s_0bb841341afc6a::t_9b9f1b24878b95 1-38
+Games/UnscrewContent/Sources/UnscrewContent/Resources/SplitMix64-NOTICE.txt
+  s_0bb841341afc6a::t_0573cdbf49f297 1-21
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-04.json
+  s_0bb841341afc6a::t_9b9f1b24878b95 1-28
+Games/UnscrewContent/Tests/UnscrewContentTests/UnscrewContentTests.swift
+  s_0bb841341afc6a::t_be1dc231e514a9 7,9-14,18,21-43,46-54,57-107
+  s_0bb841341afc6a::t_0573cdbf49f297 1-6,8,15-17,19-20,44-45,55-56,108-109
+Games/UnscrewContent/Sources/UnscrewContentValidator/main.swift
+  s_0bb841341afc6a::t_0573cdbf49f297 1-58
+Games/UnscrewContent/Sources/UnscrewContent/BundledContent.swift
+  s_0bb841341afc6a::t_0573cdbf49f297 1-42
+Games/UnscrewContent/Sources/UnscrewContent/Levels.swift
+  s_0bb841341afc6a::t_0573cdbf49f297 1-4,8-17,22-25,27-31,33-38,44-51,83,86-88
+  s_0bb841341afc6a::t_4136bf37fac257 5-7,18-21,26,32,39-43,52-82,84-85
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-02.json
+  s_0bb841341afc6a::t_9b9f1b24878b95 1-24
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_ccfa96e00eafd0 47-56
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-01.json
+  s_0bb841341afc6a::t_0573cdbf49f297 1-7,19-20
+  s_0bb841341afc6a::t_9b9f1b24878b95 8-18
+Games/UnscrewContent/Package.swift
+  s_0bb841341afc6a::t_0573cdbf49f297 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bbb7c375fab5cb4f9cb6c520a7eb8dea144c338b",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
