@@ -36,7 +36,8 @@ decisions.
 | --- | --- | --- |
 | 10.2 | Play the opening set, recover from mistakes and keep progress | Run the actual title on both geometries, including pause, restart and relaunch |
 | 10.3 | Read the board and find recovery controls at large sizes | Review normal and AX5 screens on both geometries and exercise the accessibility tree |
-| 10.4 | Encounter progressively harder choices after the tutorial | Inspect the opening levels for forced moves and traps, use the results to design the next set |
+| 10.4b | See how many screws a partly covered panel still needs | Review boards 5 and 6 in grayscale. Make the counts available visually and to VoiceOver, then check whether the jump in losing openings needs a bridge board. |
+| 10.4c | Encounter progressively harder choices after the tutorial | Use the opening analysis to design and verify the next set, including multiple viable routes. |
 | 10.5 | Reach the last board and replay offline | Run the full release checks, update the title records and check the epic exit criteria |
 
 ## Evidence
@@ -54,3 +55,24 @@ After `9c2dc7e`, Swift 6.4.2 on arm64 macOS passed
 illegal moves, exact undo, bad geometry, missing assets and progression.
 On board 5, a lower screw can occupy a newly vacated cell. Keep both
 panel and cell in the UI action identity to prevent stale input (10.2).
+
+### 10.4a · Opening choices · 2026-12-12
+
+After `bbb7c37`, all seven Swift package tests passed. Reproduce the analysis
+with `swift test --package-path Games/UnscrewContent --filter PanelChoiceTests`.
+The search visits each reachable set of removed screws once. Rack order
+changes the presentation only. Each state must offer distinct screw targets
+or a terminal outcome, and undo must exactly restore each unfinished move.
+
+| Board | Reachable positions | First moves needing undo to win | Cells |
+| --- | ---: | ---: | --- |
+| 1 | 4 | 0 of 2 | — |
+| 2 | 10 | 1 of 3 | 10 |
+| 3 | 16 | 0 of 4 | — |
+| 4 | 92 | 0 of 6 | — |
+| 5 | 368 | 2 of 9 | 2, 22 |
+| 6 | 588 | 6 of 9 | 0, 2, 4, 20, 22, 24 |
+
+These are counts of legal choices, not estimates of player behaviour.
+Board 2 needs a specific recovery hint after the bar screw goes in first.
+The jump on board 6 calls for a legibility check before adding harder levels.
