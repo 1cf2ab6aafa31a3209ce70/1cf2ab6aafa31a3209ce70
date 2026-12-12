@@ -1,0 +1,71 @@
+Games/UnscrewContent/Tests/UnscrewContentTests/PanelChoiceTests.swift
+  s_0bb841341afc6a::t_11d0ced10f2d7f 60-75
+  s_0bb841341afc6a::t_c8ab697ca6d305 17-22
+  s_0bb841341afc6a::t_a8caa29198a0f5 48
+  s_1f593ecfeefdf5::t_b2d823193ead7a 76
+Games/UnscrewContent/Sources/UnscrewContent/PanelGame.swift
+  s_0bb841341afc6a::t_c8ab697ca6d305 44-60,81
+  s_0bb841341afc6a::t_a8caa29198a0f5 66-80
+  s_41f726c225e92b::t_05eaae160cf349 82
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-05b.json
+  s_0bb841341afc6a::t_3a0e4a729b5a77 1-36
+Games/UnscrewContent/Tests/UnscrewContentTests/UnscrewContentTests.swift
+  s_0bb841341afc6a::t_3a0e4a729b5a77 21-22,42-45,51-68
+  s_0bb841341afc6a::t_c8ab697ca6d305 71-90
+  s_056a5e02058985::t_ffb1aad0c0b15f 69-70,91-92
+Games/UnscrewTitle/CONTENT.md
+  s_0bb841341afc6a::t_3a0e4a729b5a77 4-5
+Games/UnscrewContent/Sources/UnscrewContent/Resources/Levels/level-05.json
+  s_0bb841341afc6a::t_3a0e4a729b5a77 29
+Games/UnscrewContent/Sources/UnscrewContent/Resources/catalog.json
+  s_0bb841341afc6a::t_3a0e4a729b5a77 32-35
+  s_a9133cb90d7958::t_13a07fc9d0cf2c 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63fe5283c1504ff019309a5b8066e8c469c68949",
+  "prompts": {},
+  "sessions": {
+    "s_056a5e02058985": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c41-7061-7842-87fd-f7b70de11bd0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_1f593ecfeefdf5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bdb-d4a9-7f81-aeef-3a59f8518247",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_41f726c225e92b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c47-40fc-7e42-a94f-0afa8b08efa8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_a9133cb90d7958": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2046c-ee2b-70c0-a531-d1e8ecc082e8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
