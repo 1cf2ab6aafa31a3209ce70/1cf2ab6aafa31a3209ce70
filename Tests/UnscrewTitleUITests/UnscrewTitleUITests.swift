@@ -113,6 +113,102 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testCountsOnLayeredBoardsAndLargestTextRelaunch() throws {
+        let app = begin()
+        // Use the real opening boards and saves. The same cell can later
+        // belong to a newly uncovered panel, so name both parts of each move.
+        func remove(_ panel: Int, _ cells: Int...) {
+            for cell in cells { tap(app, "panel.screw.\(panel).\(cell)") }
+        }
+        func advance() {
+            wait(app, "shell.result.success")
+            tap(app, "shell.result.retry")
+            wait(app, "shell.play")
+        }
+        remove(0, 11, 13)
+        advance()
+        remove(1, 8, 18)
+        remove(0, 10, 13)
+        advance()
+        remove(1, 16, 19)
+        remove(0, 5, 8)
+        advance()
+        remove(2, 2, 22)
+        remove(1, 15, 17, 19)
+        remove(0, 5, 7, 9)
+        advance()
+
+        let bar = app.buttons["panel.screw.0.2"]
+        XCTAssertTrue(bar.waitForExistence(timeout: allowance))
+        XCTAssertEqual(bar.value as? String, "3 screws left, 1 covered")
+        capture("counts-05")
+        remove(3, 10, 12, 14)
+        XCTAssertTrue(app.buttons["panel.screw.0.12"].waitForExistence(timeout: allowance))
+        XCTAssertEqual(bar.value as? String, "3 screws left, 0 covered")
+        tap(app, "panel.undo")
+        XCTAssertEqual(bar.value as? String, "3 screws left, 1 covered")
+        remove(3, 14)
+        remove(2, 9, 19)
+        remove(1, 5, 15)
+        remove(0, 2, 12, 22)
+        advance()
+
+        capture("counts-05b")
+        remove(3, 4, 24)
+        remove(4, 10, 11, 12)
+        remove(2, 0, 10, 20)
+        remove(0, 0, 2, 4)
+        remove(1, 20, 22, 24)
+        advance()
+
+        let layout = app.otherElements["panel.layout"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        XCTAssertTrue(opening.contains("Plus panel, 2 screws left, 2 covered"))
+        XCTAssertEqual(bar.value as? String, "3 screws left, 2 covered")
+        capture("counts-06")
+        remove(5, 10, 12)
+        let last = app.buttons["panel.screw.5.14"]
+        XCTAssertEqual(last.value as? String, "1 screw left, 0 covered")
+        capture("counts-06-partial")
+        remove(5, 14)
+        XCTAssertFalse(last.exists)
+        XCTAssertEqual(app.buttons["panel.screw.4.14"].value as? String, "3 screws left, 0 covered")
+        capture("counts-06-uncovered")
+        tap(app, "panel.undo")
+        XCTAssertTrue(last.exists)
+        XCTAssertFalse(app.buttons["panel.screw.4.14"].exists)
+
+        XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        app.terminate()
+        app.launchArguments += ["--shell-large-text", "--shell-reduced-motion"]
+        app.launch()
+        wait(app, "save.progress")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(layout.value as? String, opening)
+        let screws = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'panel.screw.'"))
+        XCTAssertEqual(screws.count, 9)
+        let targets = screws.allElementsBoundByIndex.map(\.identifier)
+        for id in targets {
+            let screw = app.buttons[id]
+            XCTAssertGreaterThanOrEqual(screw.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(screw.frame.height, 44)
+            tap(app, id)
+            XCTAssertFalse(screw.exists)
+            XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
+            let tip = app.staticTexts["panel.tip"].label
+            XCTAssertEqual(tip.contains("Undo"), !id.hasPrefix("panel.screw.5."), id)
+            if id == "panel.screw.0.2" { capture("counts-06-recovery") }
+            tap(app, "panel.undo")
+            XCTAssertEqual(layout.value as? String, opening)
+        }
+        capture("counts-06-AX5")
+        app.scrollViews["shell.scroll"].swipeUp()
+        capture("counts-06-AX5-scroll")
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
+    }
+
+    @MainActor
     private func capture(_ name: String) {
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = name

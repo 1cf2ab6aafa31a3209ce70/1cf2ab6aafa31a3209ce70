@@ -13,10 +13,17 @@ private enum PanelStyle {
     static let ink = Color(red: 0.055, green: 0.10, blue: 0.16)
 }
 
+private extension PanelGame.PanelCount {
+    var spokenCount: String {
+        "\(left) \(left == 1 ? "screw" : "screws") left, \(covered) covered"
+    }
+}
+
 struct UnscrewTitleGameplayView: View {
     @ObservedObject var session: UnscrewTitleSession
 
     private static let blocked = "Rack full. Undo a move or end the board."
+    private static let recovery = "You can’t finish from here. Undo a move."
 
     private func tip(for game: PanelGame) -> String {
         switch session.level?.id {
@@ -31,6 +38,12 @@ struct UnscrewTitleGameplayView: View {
             return "Finish one panel at a time to keep the rack from filling up."
         case "level-04":
             return "Some panels have three screws. Leave room for all three."
+        case "level-05":
+            return "The count for each mark includes covered screws."
+        case "level-05b":
+            return "A screw can hide another at the same spot."
+        case "level-06":
+            return "Look for a panel with all its screws visible."
         default:
             return "Match the marks on the screws to finish each panel."
         }
@@ -38,6 +51,9 @@ struct UnscrewTitleGameplayView: View {
 
     var body: some View {
         if let game = session.game {
+            let counts = game.panelCounts
+            let needsUndo = game.canUndo && game.outcome == .playing && game.needsUndo
+            let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
             VStack(alignment: .leading, spacing: 12) {
                 if session.playing {
                     ShellHeading("Board \(session.number) of \(session.total)", id: "shell.play")
@@ -45,11 +61,15 @@ struct UnscrewTitleGameplayView: View {
                         Label(Self.blocked, systemImage: "exclamationmark.triangle.fill")
                             .font(.headline)
                             .accessibilityIdentifier("panel.blocked")
+                    } else if needsUndo {
+                        Label(hint, systemImage: "arrow.uturn.backward")
+                            .font(.headline)
+                            .accessibilityIdentifier("panel.tip")
                     } else {
-                        Text(tip(for: game)).accessibilityIdentifier("panel.tip")
+                        Text(hint).accessibilityIdentifier("panel.tip")
                     }
                 }
-                PanelBoard(game: game, reducedMotion: session.reducedMotion, remove: session.remove)
+                PanelBoard(game: game, counts: counts, reducedMotion: session.reducedMotion, remove: session.remove)
                     .disabled(!session.playing || game.outcome != .playing)
                     .accessibilityHidden(!session.playing)
                 if session.playing {
@@ -64,11 +84,19 @@ struct UnscrewTitleGameplayView: View {
                             undo(game)
                         }
                     }
+                    if game.panels.count > 1 {
+                        PanelCountsView(counts: counts)
+                    }
                 }
             }
             .onChange(of: game.outcome) { _, state in
                 if state == .blocked {
                     UIAccessibility.post(notification: .announcement, argument: Self.blocked)
+                }
+            }
+            .onChange(of: needsUndo) { _, needed in
+                if needed && session.playing {
+                    UIAccessibility.post(notification: .announcement, argument: hint)
                 }
             }
         }
@@ -112,6 +140,38 @@ struct UnscrewTitleGameplayView: View {
     }
 }
 
+/// Keep the legend below the rack so changing counts never resize the playfield.
+/// The layout summary and each screw already speak this information.
+private struct PanelCountsView: View {
+    let counts: [PanelGame.PanelCount]
+    @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 104
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: columnWidth), spacing: 8, alignment: .leading)],
+                  alignment: .leading, spacing: 10) {
+            ForEach(counts, id: \.panel) { count in
+                HStack(spacing: 6) {
+                    Image(systemName: PanelStyle.marks[count.panel])
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(PanelStyle.ink)
+                        .frame(width: 28, height: 28)
+                        .background(PanelStyle.colors[count.panel], in: RoundedRectangle(cornerRadius: 7))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("\(count.left) left").font(.subheadline.bold())
+                        Text(count.covered == 0 ? "All visible" : "\(count.covered) covered")
+                            .font(.caption)
+                    }
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: 440)
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct ScrewHead: View {
     let panel: Int
     let size: CGFloat
@@ -134,18 +194,14 @@ private struct ScrewHead: View {
 /// Native buttons cover whole grid cells. Only exposed screws accept input.
 private struct PanelBoard: View {
     let game: PanelGame
+    let counts: [PanelGame.PanelCount]
     let reducedMotion: Bool
     let remove: (Screw) -> Void
     private let side = PanelGame.side
 
     private var layoutSummary: String {
-        let parked = game.parked
-        let exposed = game.exposed
-        return game.remaining.reversed().map { index in
-            let left = game.panels[index].screws.count - parked.filter { $0.panel == index }.count
-            let hidden = left - exposed.filter { $0.panel == index }.count
-            let count = left == 1 ? "1 screw" : "\(left) screws"
-            return "\(PanelStyle.names[index]) panel, \(count) left, \(hidden) covered."
+        counts.map { count in
+            "\(PanelStyle.names[count.panel]) panel, \(count.spokenCount)."
         }.joined(separator: " ")
     }
 
@@ -188,6 +244,7 @@ private struct PanelBoard: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(PanelStyle.names[screw.panel]) panel, screw at row \(screw.cell / side + 1), column \(screw.cell % side + 1)")
+                    .accessibilityValue(counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
                     .accessibilityHint("Moves the screw to the rack")
                     .accessibilityIdentifier("panel.screw.\(screw.panel).\(screw.cell)")
                     .position(center(screw.cell, unit, inset))
