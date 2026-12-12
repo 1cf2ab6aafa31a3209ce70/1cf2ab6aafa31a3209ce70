@@ -1,0 +1,37 @@
+README.md
+  s_0bb841341afc6a::t_3c31248ed250a5 70
+  s_0bb841341afc6a::t_918a1f76e5deaa 3-10,16
+  s_0bb841341afc6a::t_c7152beca8b200 57-58
+roadmap/polishing.md
+  s_0bb841341afc6a::t_7ff0acf42eec76 20-21
+roadmap/epics/10-unscrew-title.md
+  s_0bb841341afc6a::t_918a1f76e5deaa 9-14
+docs/hardware-check.md
+  s_0bb841341afc6a::t_918a1f76e5deaa 38-39
+docs/adding-a-title.md
+  s_0bb841341afc6a::t_d115263f3461d0 10,12,19-27
+ROADMAP.md
+  s_0bb841341afc6a::t_7ff0acf42eec76 55,79
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_a17b192cb60081 1-17,20-22
+  s_0bb841341afc6a::t_b91dbc40fa70f3 18-19
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_b91dbc40fa70f3 40,45-46,59-78
+  s_0bb841341afc6a::t_06993442a79de4 79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "17a13a42f627cb5cce90f33c852242b96c713401",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
