@@ -1,0 +1,40 @@
+docs/accessibility-checklist.md
+  s_0bb841341afc6a::t_4a48de5fff465b 30-31
+docs/hardware-check.md
+  s_0bb841341afc6a::t_4a48de5fff465b 38
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_a319808ced4486 37,101-109
+  s_0bb841341afc6a::t_a603c20243860f 38,40
+Games/BlockTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_e90d6ebd8f2868 21
+  s_0bb841341afc6a::t_4a48de5fff465b 15-20,22,31
+roadmap/audits/board-actions-evidence.json
+  s_0bb841341afc6a::t_40f885c14685be 1-396
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_40f885c14685be 1-62,81-89
+  s_0bb841341afc6a::t_a319808ced4486 63-80,90-92
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_e90d6ebd8f2868 11
+  s_0bb841341afc6a::t_4a48de5fff465b 7-10,12
+docs/adding-a-title.md
+  s_0bb841341afc6a::t_4a48de5fff465b 40
+Games/TileTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_4a48de5fff465b 13-16,18
+  s_0bb841341afc6a::t_e90d6ebd8f2868 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a6878751b2a34b4412d50097ddb962076f75aca",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
