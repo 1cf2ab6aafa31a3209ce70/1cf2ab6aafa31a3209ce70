@@ -5,12 +5,12 @@ The recorder is not a pass/fail gate on numbers, but it must never write a
 baseline from missing data. This proves that it:
   - writes the documented JSON format (source identity, toolchain, runtime,
     host, instrumentation, per-title package size and per-geometry launch,
-    scene-update and memory observations) from scripted probe rows;
+    scene-update or display-link callback intervals and memory) from scripted probe rows;
   - keeps update gaps of a second or more out of the interval statistics and
     lists them;
   - fails, after deleting its owned simulator, when the gameplay test fails
     (with its N06/N09 classification) or the probe reports no launch, no
-    scene updates or no memory samples;
+    samples for the wrong renderer, no intervals or no memory samples;
   - injects the probe only into the UI target app through the xctestrun.
 The probe library itself is compiled for the iOS Simulator and must link
 nothing beyond Foundation, libobjc and libSystem, so loading it into other
@@ -81,6 +81,8 @@ class Harness:
             (app / target).write_bytes(b"\0" * 4096)
             (app / "Assets/data.bin").write_bytes(b"A" * 10000)
         elif command[:3] == ["xcrun", "simctl", "create"]:
+            # Each disposable device has its own log, including its launch PIDs.
+            self.launches = []
             text = f"OWNED-{len(self.created) + 1}"
             self.created.append(text)
         elif command[0] == "env" and "launch" in command:
@@ -92,6 +94,8 @@ class Harness:
             Path(command[command.index("-resultBundlePath") + 1]).mkdir()
             if self.scenario == "interaction-failure":
                 raise RuntimeError("Command failed (65): xcodebuild test-without-building")
+        elif command[:5] == ["xcrun", "xcresulttool", "get", "test-results", "summary"]:
+            text = json.dumps({"totalTestCount": 1, "passedTests": int(self.scenario != "skipped")})
         elif "log" in command and "show" in command:
             log.write_text(self.probe_rows() + "\n")
             return ""
@@ -122,8 +126,18 @@ class Harness:
                                      f"firstFrameMs={(900 if index == 0 else 450 + 10 * index)} "
                                      f"footprintBytes={20 * 1048576} peakBytes={20 * 1048576}"))
             rows.append(row(pid, "update hooked classes=1"))
-        rows.append(row(INTERACTION_PID, "update hooked classes=1"))
-        if self.scenario != "missing-updates":
+        if self.xctestrun.name.startswith("UnscrewTitle"):
+            # Neither cold launches nor SpriteKit samples can satisfy this test.
+            rows.append(row(self.launches[-1], "display seq=1 ms=99.0 gapsMs="))
+            rows.append(row(INTERACTION_PID, "update seq=1 ms=55.0 gapsMs="))
+            if self.scenario == "gaps-only":
+                rows.append(row(INTERACTION_PID, "display seq=1 ms= gapsMs=1100.0"))
+            elif self.scenario != "missing-display":
+                rows.append(row(INTERACTION_PID, "display seq=1 ms=16.5,17.0,22.0 gapsMs=1100.0"))
+        elif self.scenario == "missing-updates":
+            rows.append(row(INTERACTION_PID, "display seq=1 ms=12.0 gapsMs="))
+        else:
+            rows.append(row(INTERACTION_PID, "update hooked classes=1"))
             rows.append(row(INTERACTION_PID, "update seq=1 ms=16.60,16.70,16.70,40.00 gapsMs="))
             rows.append(row(INTERACTION_PID, "update seq=2 ms=16.65 gapsMs=1500.00"))
         if self.scenario != "missing-memory":
@@ -147,7 +161,7 @@ class Stream:
         pass
 
 
-def run_scenario(scenario):
+def run_scenario(scenario, target="BlockTitle"):
     with tempfile.TemporaryDirectory(prefix="gamecore-baseline-harness-") as temporary:
         root = Path(temporary)
         output = root / "evidence"
@@ -161,8 +175,8 @@ def run_scenario(scenario):
         with patch.object(recorder, "ProbeStream", Stream), \
                 patch.object(recorder.runner, "scan_input_faults", lambda bundle: {"archives": 1, "faults": []}), patch.object(recorder.time, "sleep", lambda seconds: None), \
                 patch.dict(os.environ, environment, clear=True), \
-                patch.object(sys, "argv", ["record-baselines.py", str(output), "--title", "BlockTitle",
-                                           "--model", "iphone12", "--launches", "3"]), \
+                patch.object(sys, "argv", ["record-baselines.py", str(output), "--launches", "3"]
+                             + (["--title", target, "--model", "iphone12"] if target else [])), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             try:
                 recorder.main()
@@ -225,6 +239,37 @@ def main():
     assert len(launches) == 4 and all("SIMCTL_CHILD_GAMECORE_BASELINE_PROBE_BUNDLE=local.gamecore.BlockTitle" in call
                                       for call in launches)
     print("PASS baseline JSON records source, toolchain, runtime, host, package size, launch, updates and memory")
+
+    harness, error, baseline, _ = run_scenario("pass", target=None)
+    assert error is None, error
+    assert baseline["schemaVersion"] == 2
+    assert set(baseline["titles"]) == {"BlockTitle", "TileTitle", "DevelopmentTitle", "UnscrewTitle"}
+    assert len(harness.created) == 8
+    for target, title in baseline["titles"].items():
+        assert set(title["geometries"]) == {"iphone12", "ipad9"}
+        for geometry in title["geometries"].values():
+            if target == "UnscrewTitle":
+                assert "sceneUpdates" not in geometry
+                callbacks = geometry["displayLinkCallbacks"]
+                assert callbacks["appProcesses"] == 1 and callbacks["count"] == 3 and callbacks["maxMs"] == 22.0
+                assert callbacks["gapsAtLeast1sMs"] == [1100.0], callbacks
+                assert callbacks["interaction"] == "UnscrewTitleUITests/UnscrewTitleUITests/testLargestTextAndReducedMotion"
+                assert any("-only-testing:" + callbacks["interaction"] in command for command in harness.calls)
+            else:
+                assert "displayLinkCallbacks" not in geometry
+                assert geometry["sceneUpdates"]["appProcesses"] == 1 and geometry["sceneUpdates"]["count"] == 5
+    print("PASS default run covers all four titles on both geometries with separate SpriteKit and SwiftUI measurements")
+    _, error, _, plan = run_scenario("pass", "UnscrewTitle")
+    assert error is None, error
+    assert plan["UnscrewTitleUITests"]["UITargetAppEnvironmentVariables"]["GAMECORE_BASELINE_SIGNAL"] == "display"
+    assert "GAMECORE_BASELINE_SIGNAL" not in plan["UnscrewTitleTests"]["EnvironmentVariables"]
+    for scenario, needle in (("missing-display", "no display-link callback intervals"),
+                             ("gaps-only", "no display-link callback intervals"),
+                             ("skipped", "expected one passing gameplay test"),
+                             ("missing-memory", "no footprint samples")):
+        _, error, baseline, _ = run_scenario(scenario, "UnscrewTitle")
+        assert error and needle in error and baseline is None, (scenario, error)
+        print(f"PASS UnscrewTitle {scenario}: no baseline written, owned simulator deleted ({needle})")
 
     for scenario, needle in (("interaction-failure", 'failed, so no baseline; simulator input faults: {"archives": 1'),
                              ("missing-launch", "no first frame from PID 6001"),

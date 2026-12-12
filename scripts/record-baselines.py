@@ -13,8 +13,8 @@ the Debug app (scripts/baseline-probe/BaselineProbe.m):
   - cold launch: process start to the first display-link frame after the app
     becomes active, over repeated `simctl launch` runs after `simctl terminate`
     (process cold, file cache warm; the first launch after install apart);
-  - scene-update intervals: time between successive -[SKScene update:] calls
-    while the title's fixed gameplay UI test runs;
+  - SpriteKit scene-update intervals or SwiftUI main-run-loop display-link
+    callback intervals during the title's fixed gameplay UI test;
   - process memory: phys_footprint of the simulated app's host process at
     first frame, and its lifetime peak during the gameplay test.
 The titles have no per-title frame diagnostics; the DEBUG action journal
@@ -43,13 +43,24 @@ import titles as title_manifests  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 PROBE_SOURCE = ROOT / "scripts/baseline-probe/BaselineProbe.m"
 PROBE_SUBSYSTEM = "gamecore.baseline-probe"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 # One existing UI test per title is its fixed gameplay interaction. A new
 # title needs an entry before it can be baselined.
 INTERACTIONS = {
-    "BlockTitle": "BlockTitleUITests/BlockTitleUITests/testClearFirstBoardThenRelaunchContinuesWithTheSecond",
-    "TileTitle": "TileTitleUITests/TileTitleUITests/testClearFirstBoardThenRelaunchContinuesWithTheSecond",
-    "DevelopmentTitle": "DevelopmentTitleUITests/DevelopmentTitleUITests/testNavigationSuccessFailureResumeAndRestart",
+    "BlockTitle": ("BlockTitleUITests/BlockTitleUITests/testClearFirstBoardThenRelaunchContinuesWithTheSecond", "update"),
+    "TileTitle": ("TileTitleUITests/TileTitleUITests/testClearFirstBoardThenRelaunchContinuesWithTheSecond", "update"),
+    "DevelopmentTitle": ("DevelopmentTitleUITests/DevelopmentTitleUITests/testNavigationSuccessFailureResumeAndRestart",
+                         "update"),
+    "UnscrewTitle": ("UnscrewTitleUITests/UnscrewTitleUITests/testLargestTextAndReducedMotion", "display"),
+}
+METRICS = {
+    "update": ("sceneUpdates", "scene-update",
+               "intervals between successive -[SKScene update:] calls (injected probe); recorded only "
+               "while a SpriteKit scene is shown and unpaused"),
+    "display": ("displayLinkCallbacks", "display-link callback",
+                "Main-run-loop CADisplayLink delivery intervals after the first callback in the UI test app. "
+                "Includes menu, startup work after activation, accessibility audit, moves, Undo and idle time. "
+                "This measures callback scheduling. It cannot establish rendered FPS or input latency."),
 }
 GAP_MS = 1000.0
 NOTICE = ("Simulator observations on the recorded host, runtime and geometry, measured with an injected test-only "
@@ -85,7 +96,7 @@ def parse_fields(message):
     return dict(re.findall(r"(\w+)=(\S*)", message))
 
 
-def parse_probe(ndjson):
+def parse_probe(ndjson, signal="update"):
     """Probe rows from `log show --style ndjson`, grouped by app process."""
     processes = {}
     for line in ndjson.splitlines():
@@ -106,14 +117,14 @@ def parse_probe(ndjson):
         if kind == "launch":
             entry["launch"] = {"activeMs": float(fields["activeMs"]), "firstFrameMs": float(fields["firstFrameMs"]),
                                "footprintBytes": int(fields["footprintBytes"])}
-        elif kind == "update" and "seq" in fields:
+        elif kind == signal and "seq" in fields:
             entry["intervals"] += [float(value) for value in fields.get("ms", "").split(",") if value]
             entry["gaps"] += [float(value) for value in fields.get("gapsMs", "").split(",") if value]
-        elif kind == "update" and "classes" in fields:
+        elif kind == signal == "update" and "classes" in fields:
             entry["hooked"] = int(fields["classes"])
             if not entry["hooked"]:
                 entry["unavailable"] = "no SKScene class implements update:"
-        elif kind == "update" and "reason" in fields:
+        elif kind == signal and "reason" in fields:
             entry["unavailable"] = message
         elif kind == "memory":
             entry["footprints"].append(int(fields["footprintBytes"]))
@@ -162,7 +173,8 @@ def probe_xctestrun(products, title, probe, bundle_identifier):
     if bundle not in plan or "UITargetAppEnvironmentVariables" not in plan[bundle]:
         raise RuntimeError(f"{candidates[0].name} has no UI target environment for {bundle}")
     plan[bundle]["UITargetAppEnvironmentVariables"].update(
-        {"DYLD_INSERT_LIBRARIES": str(probe), "GAMECORE_BASELINE_PROBE_BUNDLE": bundle_identifier})
+        {"DYLD_INSERT_LIBRARIES": str(probe), "GAMECORE_BASELINE_PROBE_BUNDLE": bundle_identifier,
+         "GAMECORE_BASELINE_SIGNAL": INTERACTIONS[title.target][1]})
     path = products / f"{title.target}-baseline-probe.xctestrun"
     with path.open("wb") as stream:
         plistlib.dump(plan, stream)
@@ -197,10 +209,10 @@ class ProbeStream:
             self.stream.close()
 
 
-def read_probe_log(device, since, path):
+def read_probe_log(device, since, path, signal):
     run(["xcrun", "simctl", "spawn", device, "log", "show", "--start", since, "--info", "--style", "ndjson",
          "--predicate", f'subsystem == "{PROBE_SUBSYSTEM}"'], log=path, timeout=300)
-    return parse_probe(path.read_text())
+    return parse_probe(path.read_text(), signal)
 
 
 def measure_geometry(title, model, device_type, runtime, app, xctestrun, probe, bundle_identifier,
@@ -232,7 +244,8 @@ def measure_geometry(title, model, device_type, runtime, app, xctestrun, probe, 
                 time.sleep(1)
         finally:
             stream.close()
-        interaction = INTERACTIONS[title.target]
+        interaction, signal = INTERACTIONS[title.target]
+        key, label, definition = METRICS[signal]
         result_bundle = output / f"{model}-interaction.xcresult"
         try:
             run(["xcodebuild", "-xctestrun", str(xctestrun), "-destination", f"platform=iOS Simulator,id={device}",
@@ -248,7 +261,13 @@ def measure_geometry(title, model, device_type, runtime, app, xctestrun, probe, 
             raise RuntimeError(f"{title.target} {model}: gameplay test {interaction} failed, so no baseline; "
                                f"simulator input faults: {json.dumps(faults)}; record on a quiet host. "
                                f"{str(error).splitlines()[0]}") from error
-        processes = read_probe_log(device, since, output / f"{model}-probe.ndjson")
+        # An idle display link can keep firing even if the interaction is skipped.
+        # Require one passing test, in addition to its actual app-process samples.
+        summary = json.loads(run(["xcrun", "xcresulttool", "get", "test-results", "summary",
+                                  "--path", str(result_bundle)], timeout=120))
+        if summary.get("totalTestCount") != 1 or summary.get("passedTests") != 1:
+            raise RuntimeError(f"{title.target} {model}: expected one passing gameplay test for {interaction}")
+        processes = read_probe_log(device, since, output / f"{model}-probe.ndjson", signal)
     finally:
         if device:
             for operation in ("shutdown", "delete"):
@@ -269,7 +288,7 @@ def measure_geometry(title, model, device_type, runtime, app, xctestrun, probe, 
         raise RuntimeError(f"{title.target} {model}: no probe records from the gameplay test's app process")
     if not intervals:
         detail = next((entry["unavailable"] for entry in interaction_processes if entry["unavailable"]), "none recorded")
-        raise RuntimeError(f"{title.target} {model}: no scene-update intervals during {interaction} ({detail})")
+        raise RuntimeError(f"{title.target} {model}: no {label} intervals during {interaction} ({detail})")
     if not peaks:
         raise RuntimeError(f"{title.target} {model}: no footprint samples during {interaction}")
     first_frame = [item["firstFrameMs"] for item in repeated]
@@ -282,9 +301,8 @@ def measure_geometry(title, model, device_type, runtime, app, xctestrun, probe, 
             "samplesMs": first_frame, "medianMs": round(statistics.median(first_frame), 2),
             "minMs": min(first_frame), "maxMs": max(first_frame),
             "becameActiveMedianMs": round(statistics.median(item["activeMs"] for item in repeated), 2)},
-        "sceneUpdates": {
-            "signal": "intervals between successive -[SKScene update:] calls (injected probe); recorded only "
-                      "while a SpriteKit scene is shown and unpaused",
+        key: {
+            "signal": definition,
             "interaction": interaction, "appProcesses": len(interaction_processes),
             **describe(intervals), "gapsAtLeast1sMs": [round(value, 1) for value in gaps]},
         "memory": {
@@ -385,8 +403,10 @@ def main():
             entry["geometries"][model] = measure_geometry(title, model, device_type, runtime, app, xctestrun, probe,
                                                           bundle_identifier, args.launches, title_output, owner)
             geometry = entry["geometries"][model]
+            key, label, _ = METRICS[INTERACTIONS[title.target][1]]
+            samples = geometry[key]
             print(f"RECORDED {title.target} {model}: launch median {geometry['coldLaunch']['medianMs']} ms, "
-                  f"scene update p95 {geometry['sceneUpdates']['p95Ms']} ms over {geometry['sceneUpdates']['count']}, "
+                  f"{label} p95 {samples['p95Ms']} ms over {samples['count']}, "
                   f"peak {geometry['memory']['interactionPeakMiB']} MiB (simulator observation)", flush=True)
         print(f"RECORDED {title.target} package: zip {entry['package']['zipBytes']} bytes, "
               f"executable {entry['package']['executableBytes']} bytes", flush=True)
