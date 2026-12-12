@@ -1,0 +1,33 @@
+# ADR-012 — Panel Shift
+
+2026-12-12 · Provisional playtest rules for [Epic 10](../epics/10-unscrew-title.md)
+
+The working name is **Panel Shift**. The stable title ID is `unscrew`.
+The first set tests whether a player can read an overlap and plan around a
+limited number of spare holes. There is no timer, score or penalty for undo.
+
+- A board has five columns and five rows. Straight panels occupy contiguous
+  cells horizontally or vertically. Each carries two end screws and may
+  carry a third between them. A panel on a higher layer covers any screw
+  beneath its entire footprint, even where an upper screw has been removed.
+- Tapping an exposed screw transfers it to the next empty hole in the rack.
+  Holes are interchangeable. Screws stay there until the last screw in their
+  panel comes out. That panel slides away and frees all its holes in the
+  same move. There is no falling, collision simulation or timed input.
+- An empty board wins, even if the last screw filled the rack. A full rack
+  with panels remaining stops play. Undo restores one whole move, including
+  any panel it released. End board records no progress. Restart resets the
+  board. A win is final and unlocks the following board. After all wins,
+  Next board wraps. Only completed levels persist.
+- Native buttons expose each available screw by panel and position. The
+  same rules guard every input. Presentation can animate changes, with a
+  reduced-motion path. Animation completion never drives gameplay.
+- Author panels from back to front. Record a solution as the sequence of
+  zero-based cells, numbered left to right, then top to bottom. The validator
+  replays it through the play rules. A cell can refer to a newly uncovered
+  screw later in the sequence. Same-layer overlap is invalid. Different
+  valid solutions are welcome.
+
+These are reversible design choices for local testing. The first six
+boards are an opening set. Assess difficulty and accessibility before
+settling the full level count or marking the epic complete.

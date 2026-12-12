@@ -12,6 +12,11 @@ This is an ordered backlog for an open-source Apple-platform monorepo. The goal 
 
 ## Ordered work
 
+The [active work log](roadmap/plans/continuous-improvement.md) tracks the next
+playable change, its checks and findings. Epic 10 is in progress under
+[ADR-012](roadmap/decisions/ADR-012-panel-shift.md). The ordered exit criteria
+below still apply.
+
 | ID | Type | Brief | Exit artifact |
 | --- | --- | --- | --- |
 | Preflight | Spike | [Open-source reuse audit](roadmap/spikes/preflight-open-source-reuse.md) | Build, privacy, license, and adoption decision for candidate repos |
