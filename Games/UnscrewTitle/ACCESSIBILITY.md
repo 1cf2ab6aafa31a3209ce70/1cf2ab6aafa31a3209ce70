@@ -2,6 +2,20 @@
 
 This is an opening-set check against the [accessibility checklist](../../docs/accessibility-checklist.md). The [board](PanelBoard.swift) gives each exposed screw a native button. A panel and its parked screws share a mark. A button states the mark, row and column. The layout summary gives the screws left and the number covered on each panel. The rack states its occupancy and names the parked screws.
 
+## Reading the later boards
+
+The legend below the rack uses the same six marks as the screws. Each
+count includes the screws covered by other panels. The layout speaks the
+full list, including completely hidden panels. Each exposed screw also
+has its own panel's remaining and covered counts. The visual legend is
+hidden from accessibility to avoid a second copy of the whole list.
+
+On the last board, take the bar screw first. Check that the hint changes
+to recommend Undo before the rack fills. Undo should remove the warning.
+Taking the top three hexagon screws instead exposes two more screws.
+Undo should put the panel back. The [layer checks](../../roadmap/audits/panel-counts.md)
+explain the counts, saves and new board numbering.
+
 ## Reproduce
 
 Pause acts immediately. End board opens a confirmation. With a full rack,
@@ -18,8 +32,19 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Overlap after relaunch | On board 2 the bar has one hidden screw. Removing both plus screws exposes it. Undo covers it again. |
 | Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
 | Largest text | DEBUG overrides request AX5 and reduced motion. Undo, replay and completion stay reachable by scrolling. |
+| All nine openings | Clear through the new sixth board. Relaunch at AX5 with reduced motion and try every initial screw on board 7. After each press the screw disappears, Undo is enabled and using it restores the opening counts. |
 
 ## Findings and limits
+
+At `8ec0e50`, the seven-board version passed three app-hosted tests
+and five UI tests on each of iPhone 12 and iPad (9th generation),
+iOS Simulator 26.0. The AX5 test checked all nine opening targets
+on the last board. On the phone, scrolling was needed for the complete
+legend and Pause. See the [current work log](../../roadmap/plans/continuous-improvement.md)
+for the remaining checks and the [board action audit](../../roadmap/audits/board-actions.md)
+for the confirmation and contrast changes.
+
+### Earlier six-board version
 
 On 2026-12-12 the inputs committed in `9125aa4` passed three app-hosted and three UI tests on each geometry without retries or skips. The runs used Xcode 27.2 and iOS Simulator 26.0, iPhone 12 and iPad (9th generation), in portrait. On both, the overlapping panels, full rack and first move were legible. At AX5 the iPhone put Undo below the rack and the iPad kept them on one line. The controls stayed reachable. The matching appearance of Pause and End board is tracked as [10.3b](../../roadmap/plans/continuous-improvement.md).
 

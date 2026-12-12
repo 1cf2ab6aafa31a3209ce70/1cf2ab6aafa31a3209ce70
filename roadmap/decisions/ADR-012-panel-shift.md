@@ -28,6 +28,8 @@ limited number of spare holes. There is no timer, score or penalty for undo.
   screw later in the sequence. Same-layer overlap is invalid. Different
   valid solutions are welcome.
 
-These are reversible design choices for local testing. The first six
-boards are an opening set. Assess difficulty and accessibility before
-settling the full level count or marking the epic complete.
+These are reversible design choices for local testing. The original six
+boards gained an intermediate board on 2026-12-12. The [opening analysis](../audits/panel-counts.md)
+records the new order and compatibility with earlier progress. Assess
+difficulty and accessibility before settling the full level count or
+marking the epic complete.

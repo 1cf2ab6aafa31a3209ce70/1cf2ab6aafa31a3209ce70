@@ -78,6 +78,13 @@ was observed. This covers the app-level text overrides. It does not certify
 system text sizes, hardware, VoiceOver speech, keyboard focus, iOS 18 or
 hosted CI. The Panel Shift results predate the additional board and legend.
 
+Review found that a previous win can remain in memory when writing it to
+disk fails. At `b7cf56a` the prompt says “Earlier wins won’t change.”
+This describes the exit action without promising that a save succeeded.
+The [later Panel Shift run](panel-counts.md) includes this wording.
+Recheck the system text sizes separately on a responsive simulator. A
+second app launch stalled after the portrait timeout and was interrupted.
+
 ## Reproduction
 
 Run `bash scripts/verify.sh <fresh-output>` and

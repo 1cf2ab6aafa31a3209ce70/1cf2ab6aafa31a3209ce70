@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-12",
+  "implementationRevision": "8ec0e5081cb8a4777b329ff2957e099280d1dcdf",
+  "inputFiles": 253,
+  "inputsSHA256": "7c77b603beb3d8f7361acbe39ce92f8ffceb3101489bba794e98187520b7e516",
+  "inputScope": "Non-Markdown runner inputs except .DS_Store. SHA-256 of sorted path, NUL, SHA-256 hex, LF as in record-baselines.py.",
+  "toolchain": {
+    "xcode": "Xcode 27.2 Build version 27B52",
+    "simulatorRuntime": "26.0 (23A5287g)",
+    "host": "arm64 macOS 27.3 (26C60)",
+    "sdk": "iOS 27.2"
+  },
+  "verify": {
+    "command": "bash scripts/verify.sh <fresh-output>",
+    "exit": 0,
+    "packageTestsPassed": {
+      "core": 34,
+      "platform": 40,
+      "DevelopmentContent": 7,
+      "BlockContent": 8,
+      "TileContent": 9,
+      "UnscrewContent": 9
+    }
+  },
+  "mobile": {
+    "command": "bash scripts/test-mobile.sh --title UnscrewTitle --model <model> <fresh-output>",
+    "runs": [
+      {
+        "model": "iphone12",
+        "title": "UnscrewTitle",
+        "testCasesPassed": 8,
+        "skippedTests": 0,
+        "retries": [],
+        "launchTimeouts": 0,
+        "network": {
+          "samplerTimeouts": 0,
+          "passed": true,
+          "samples": 718,
+          "samplesWithApp": 644,
+          "maxSampleGapSeconds": 29.023,
+          "logEntries": 56,
+          "violations": []
+        }
+      },
+      {
+        "model": "ipad9",
+        "title": "UnscrewTitle",
+        "testCasesPassed": 8,
+        "skippedTests": 0,
+        "retries": [],
+        "launchTimeouts": 0,
+        "network": {
+          "samplerTimeouts": 0,
+          "passed": true,
+          "samples": 839,
+          "samplesWithApp": 607,
+          "maxSampleGapSeconds": 9.129,
+          "logEntries": 56,
+          "violations": []
+        }
+      }
+    ]
+  }
+}

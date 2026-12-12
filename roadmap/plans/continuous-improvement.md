@@ -22,6 +22,11 @@ Keep this log short enough to read before opening Xcode.
    would unblock it and take independent work. Revisit an unchanged blocker
    only when new evidence is available.
 
+Use focused subagents for independent review, rules exploration and fixes
+in separate files. One integrator checks the combined changes, runs the
+simulators one device at a time and records the outcome. Use a fresh output
+directory for each run. Compare inputs before relying on an earlier result.
+
 After the current epic passes its gates, continue in roadmap order. After
 Epic 12, use the polishing list and repeat first play → mistake → recovery →
 finish → relaunch across the titles. Add work for observed friction or
@@ -34,10 +39,10 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Check the copy against failed saves. |
-| 10.4b | See how many screws a partly covered panel still needs | On boards 5 and 6 compare a grayscale preview with the existing VoiceOver layout summary. Expose the same counts visually, check that they update after Undo, and keep every exposed screw reachable at AX5. Leave the device filter check open until it runs. |
-| 10.4c | Encounter progressively harder choices after the tutorial | Use the opening analysis to design and verify the next set, including multiple viable routes. |
-| 10.5a | Detect regressions in Panel Shift responsiveness | The [baseline recorder](../../scripts/record-baselines.py) lacks an UnscrewTitle interaction and expects SpriteKit updates. Exercise a real removal and Undo. Record a meaningful SwiftUI measurement separately, keep missing samples fatal and verify the default all-title run. |
+| 10.3d | Pause without scrolling past the legend | The iPhone 12 captures on boards 5–7 show Pause partly below the first screen. Try putting Pause beside the heading. Keep the board stable, the rack visible and End board last. Test Pause and Resume after a wrong move, including AX5. |
+| 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Verify the revised wording during a failed save. |
+| 10.4d | Read the marks at the largest text size | At AX5 the count labels grow and the legend becomes one column, but the marks keep their original size. Compare larger marks or short names and verify the full legend while scrolling. Check actual VoiceOver speech and grayscale on hardware. |
+| 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
 ## Evidence
@@ -96,8 +101,8 @@ or a terminal outcome, and undo must exactly restore each unfinished move.
 | 6 | 588 | 6 of 9 | 0, 2, 4, 20, 22, 24 |
 
 The search counts legal choices. Player behaviour still needs observation.
-Board 2 needs a specific recovery hint after the bar screw goes in first.
-The jump on board 6 calls for a legibility check before adding harder levels.
+The bar-first mistake on board 2 now has a specific recovery hint.
+The original board 6 is now board 7 after the legibility and difficulty pass.
 
 ### 10.3b · Pause and End board · 2026-12-12
 
@@ -107,3 +112,30 @@ records the contrast fix, simulator failures and fresh runs. All 105 package
 tests, four release builds and their checks, and 86 app and UI tests across
 the three games passed on the recorded inputs. The phone and tablet runs
 used iOS Simulator 26.0. No app-originated network activity was observed.
+
+### 10.4b and 10.4c · Overlap, Undo and difficulty · 2026-12-12
+
+`63fe528` added a board between the last two puzzles and preserved prior
+achievement IDs. The three boards each start with nine available screws.
+Seven, five and three of those choices respectively can lead to a win
+without Undo. All nine content tests passed. Exhaustive search agreed
+with the recovery hint across 1,540 positions. `8ec0e50` exposes counts
+visually and on each available screw. See the [audit](../audits/panel-counts.md)
+for input identity, device coverage, compatibility and open questions.
+The earlier six-board table uses the original board numbers.
+
+All 107 package tests and all four titles' release checks passed. On iOS
+Simulator 26.0, eight Panel Shift tests passed on iPhone 12 and the same
+eight on iPad (9th generation), without retries or skips on the successful
+runs. No app-originated networking was observed. Two earlier attempts
+stalled at launch or boot. Grayscale screenshot review found the iPhone
+Pause placement and small marks at AX5 now in the queue.
+
+### 10.5a · Baseline recorder · 2026-12-12
+
+At `af1c3c8`, the schema 2 recorder requires a passing interaction and
+samples from the selected renderer. The default matrix of four titles on
+two geometries passed with mocked commands. The probe compiled and the
+negative cases rejected missing measurements and skipped play. A live
+baseline is still open. SwiftUI callback timing includes idle periods and
+does not measure tap latency or displayed frame rate.
