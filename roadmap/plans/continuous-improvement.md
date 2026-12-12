@@ -34,7 +34,6 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.1 | Understand the first move and clear the first panel | Replay all boards, reject invalid content, verify undo and a blocked rack |
 | 10.2 | Play the opening set, recover from mistakes and keep progress | Run the actual title on both geometries, including pause, restart and relaunch |
 | 10.3 | Read the board and find recovery controls at large sizes | Review normal and AX5 screens on both geometries and exercise the accessibility tree |
 | 10.4 | Encounter progressively harder choices after the tutorial | Inspect the opening levels for forced moves and traps, use the results to design the next set |
@@ -45,3 +44,13 @@ decisions.
 The starting point is integration `1705064`, promoted unchanged to main
 `9dad941`. Epics 09A and 09B are closed for rules, levels and play. Few
 Tiles scoring remains proposed under ADR-011. It does not block Epic 10.
+
+### 10.1 · Panel rules and opening set · 2026-12-12
+
+After `9c2dc7e`, Swift 6.4.2 on arm64 macOS passed
+`swift test --package-path Games/UnscrewContent` (6 tests) and
+`swift run --package-path Games/UnscrewContent UnscrewContentValidator`
+(6 boards). The validator replays each solution. Tests cover a full rack,
+illegal moves, exact undo, bad geometry, missing assets and progression.
+On board 5, a lower screw can occupy a newly vacated cell. Keep both
+panel and cell in the UI action identity to prevent stale input (10.2).

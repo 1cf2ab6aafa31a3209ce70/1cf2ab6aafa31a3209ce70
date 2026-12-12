@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "titleID": "unscrew",
+  "contentVersion": 1,
+  "levels": [
+    {
+      "id": "level-01",
+      "file": "Levels/level-01.json",
+      "gameType": "unscrew"
+    },
+    {
+      "id": "level-02",
+      "file": "Levels/level-02.json",
+      "gameType": "unscrew"
+    },
+    {
+      "id": "level-03",
+      "file": "Levels/level-03.json",
+      "gameType": "unscrew"
+    },
+    {
+      "id": "level-04",
+      "file": "Levels/level-04.json",
+      "gameType": "unscrew"
+    },
+    {
+      "id": "level-05",
+      "file": "Levels/level-05.json",
+      "gameType": "unscrew"
+    },
+    {
+      "id": "level-06",
+      "file": "Levels/level-06.json",
+      "gameType": "unscrew"
+    }
+  ],
+  "assets": [],
+  "localizationKeys": []
+}
