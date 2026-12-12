@@ -34,9 +34,10 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3b | Distinguish pausing from abandoning a board | Compare the adjacent, identically styled Pause and End board controls in all three games. Make the consequences clear, keep Pause easy to reach and test both outcomes with large text. |
-| 10.4b | See how many screws a partly covered panel still needs | Review boards 5 and 6 in grayscale. Make the counts available visually and to VoiceOver, then check whether the jump in losing openings needs a bridge board. |
+| 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Check the copy against failed saves. |
+| 10.4b | See how many screws a partly covered panel still needs | On boards 5 and 6 compare a grayscale preview with the existing VoiceOver layout summary. Expose the same counts visually, check that they update after Undo, and keep every exposed screw reachable at AX5. Leave the device filter check open until it runs. |
 | 10.4c | Encounter progressively harder choices after the tutorial | Use the opening analysis to design and verify the next set, including multiple viable routes. |
+| 10.5a | Detect regressions in Panel Shift responsiveness | The [baseline recorder](../../scripts/record-baselines.py) lacks an UnscrewTitle interaction and expects SpriteKit updates. Exercise a real removal and Undo. Record a meaningful SwiftUI measurement separately, keep missing samples fatal and verify the default all-title run. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
 ## Evidence
@@ -97,3 +98,12 @@ or a terminal outcome, and undo must exactly restore each unfinished move.
 The search counts legal choices. Player behaviour still needs observation.
 Board 2 needs a specific recovery hint after the bar screw goes in first.
 The jump on board 6 calls for a legibility check before adding harder levels.
+
+### 10.3b · Pause and End board · 2026-12-12
+
+At `217118e` Pause acts immediately. End board asks first in all three games.
+Cancelling preserved moves and Undo. The [audit](../audits/board-actions.md)
+records the contrast fix, simulator failures and fresh runs. All 105 package
+tests, four release builds and their checks, and 86 app and UI tests across
+the three games passed on the recorded inputs. The phone and tablet runs
+used iOS Simulator 26.0. No app-originated network activity was observed.

@@ -4,6 +4,12 @@ This is an opening-set check against the [accessibility checklist](../../docs/ac
 
 ## Reproduce
 
+Pause acts immediately. End board opens a confirmation. With a full rack,
+choose Keep playing and check that Undo releases one slot. At AX5 pause
+mid-board, resume, confirm the first screw stays parked, then end the
+attempt and check that no completion was recorded.
+See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
+
 Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift) keep portrait screenshots in each result bundle. Use `xcrun xcresulttool export attachments --path <model>.xcresult --output-path <directory>` to inspect them.
 
 | Case | Expected observation |

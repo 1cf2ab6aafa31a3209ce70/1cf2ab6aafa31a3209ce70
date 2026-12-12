@@ -27,7 +27,8 @@ The DEBUG launch arguments `--shell-large-text` (accessibility size AX3) and `--
 
 | Item | Check | Pass |
 | --- | --- | --- |
-| The play page reads top to bottom: title, renderer, save status, page heading, counts, pieces in row order, then Pause and the end action. | Test compares element positions as a proxy for reading order; Manual: step through the page with Accessibility Inspector's navigation | Order as listed |
+| The play page follows its visible order. For Blocky Marty and Few Tiles, Pause follows the heading ahead of the long list of piece buttons. Panel Shift has its buttons directly on the board, then the rack, Undo and the shell actions. End board comes last. | Compare element positions in tests and step through the page with Accessibility Inspector. | Players can pause without traversing a separate list of moves. |
+| A mistaken End board tap is reversible. | Open the confirmation with a move to undo. Choose Keep playing, then Undo. Repeat and confirm End board. Check both choices at large text sizes and from a keyboard. | Cancelling keeps the current moves. Only confirmation ends the attempt. Earlier completions are unchanged. |
 | After each page change (start, pause, resume, result, back to menu), focus lands on the new page, not on a removed element. | Manual: Accessibility Inspector on both geometries; VoiceOver in the hardware check | Focus is on the new page's content |
 
 ### 3. Large text
