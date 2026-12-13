@@ -1,0 +1,31 @@
+roadmap/polishing.md
+  s_0bb841341afc6a::t_4df3cea4192c7c 22
+roadmap/audits/mobile-navigation-contact.md
+  s_0bb841341afc6a::t_65aa835f3e77f2 335-342
+  s_0bb841341afc6a::t_4b669aa8bbd020 343-347
+  s_0bb841341afc6a::t_4df3cea4192c7c 366-382
+  s_0bb841341afc6a::t_45abdd91e2ee20 240-241,279-317
+  s_0bb841341afc6a::t_ddafeb6e3890aa 319-334,348-365
+  s_0bb841341afc6a::t_cca08ba1f5d199 318
+  s_0bb841341afc6a::t_d2c4085d8b248d 383
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_165ac1de661eaf 236-246
+  s_0bb841341afc6a::t_6389dadeaf82ab 42
+  s_0bb841341afc6a::t_4b669aa8bbd020 247-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6027f6d7949bff3ae82e19970bbce1d4ebb6961d",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
