@@ -194,6 +194,8 @@ final class UnscrewTitleUITests: XCTestCase {
         }
         func advance() {
             wait(app, "shell.result.success")
+            XCTAssertEqual(app.staticTexts["shell.result.success"].label, "Board cleared")
+            XCTAssertEqual(app.buttons["shell.result.retry"].label, "Next board")
             tap(app, "shell.result.retry")
             wait(app, "shell.play")
         }
@@ -333,6 +335,50 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertTrue(viewport.contains(status.frame))
         XCTAssertFalse(app.staticTexts["2 covered"].exists)
         XCTAssertEqual(layout.value as? String, opening)
+
+        // Finish the last board, using the newly exposed screw at each shared cell.
+        remove(5, 10, 12, 14)
+        remove(4, 4, 14, 24)
+        remove(3, 0, 10, 20)
+        remove(2, 20, 22, 24)
+        remove(1, 10, 14)
+        remove(0, 0, 2, 4)
+        wait(app, "shell.result.success")
+        let progress = app.staticTexts["save.progress"]
+        XCTAssertTrue(status.wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        capture("set-complete")
+        let completion = app.staticTexts["shell.result.success"]
+        let replay = app.buttons["shell.result.retry"]
+        let safeResult = scroll.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+        XCTAssertEqual(completion.label, "All 7 boards cleared")
+        XCTAssertEqual(replay.label, "Replay board 1")
+        XCTAssertTrue(safeResult.contains(completion.frame), "\(completion.frame) outside \(safeResult)")
+        XCTAssertTrue(safeResult.contains(replay.frame) && replay.isHittable, "\(replay.frame) outside \(safeResult)")
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
+
+        func assertFirstBoard(line: UInt = #line) {
+            wait(app, "shell.play")
+            XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 1 of 7", line: line)
+            XCTAssertEqual(screws.count, 2, line: line)
+            let visible = scroll.frame.intersection(app.windows.firstMatch.frame)
+            for id in ["panel.screw.0.11", "panel.screw.0.13"] {
+                let screw = app.buttons[id]
+                XCTAssertTrue(screw.isEnabled && screw.isHittable, id, line: line)
+                XCTAssertTrue(visible.contains(screw.frame), "\(id) outside \(visible)", line: line)
+            }
+        }
+
+        replay.press(forDuration: 0.15)
+        assertFirstBoard()
+        XCTAssertEqual(progress.label, "Completed levels: 7")
+        capture("set-replay")
+        app.terminate()
+        app.launch()
+        wait(app, "save.progress")
+        XCTAssertEqual(progress.label, "Completed levels: 7")
+        tap(app, "shell.start")
+        assertFirstBoard()
+        capture("set-relaunch")
     }
 
     @MainActor

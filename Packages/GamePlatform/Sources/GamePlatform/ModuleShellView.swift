@@ -29,7 +29,8 @@ public struct ModuleShellView<Module: GameModule>: View {
     public var body: some View {
         SharedShellView(controller: host.controller, presentation: host.module.presentation,
                         forceReducedMotion: forceReducedMotion,
-                        resultSummary: { host.module.session.resultSummary }) {
+                        resultSummary: { host.module.session.resultSummary },
+                        completedSetPresentation: { host.module.session.completedSetPresentation }) {
             host.module.makeGameplay()
                 .environment(\.playingController, host.controller.flow.inputIsActive ? host.controller : nil)
         } gameplayControls: { reducesMotion in

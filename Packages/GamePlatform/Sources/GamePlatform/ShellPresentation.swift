@@ -44,3 +44,14 @@ public struct ShellPresentation: Sendable {
         self.languageMessage = languageMessage
     }
 }
+
+/// Result copy when the next board restarts a completed set.
+public struct CompletedSetPresentation: Equatable, Sendable {
+    public let heading: String
+    public let replayLabel: String
+
+    public init(heading: String, replayLabel: String) {
+        self.heading = heading
+        self.replayLabel = replayLabel
+    }
+}

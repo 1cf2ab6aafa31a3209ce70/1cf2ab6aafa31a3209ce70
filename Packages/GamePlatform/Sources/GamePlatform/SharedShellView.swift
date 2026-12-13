@@ -28,18 +28,21 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     private let presentation: ShellPresentation
     private let forceReducedMotion: Bool
     private let resultSummary: () -> String?
+    private let completedSetPresentation: () -> CompletedSetPresentation?
     private let gameplayHost: () -> GameplayHost
     private let gameplayControls: (Bool) -> GameplayControls
 
     public init(controller: ShellController, presentation: ShellPresentation,
                 forceReducedMotion: Bool = false,
                 resultSummary: @escaping () -> String? = { nil },
+                completedSetPresentation: @escaping () -> CompletedSetPresentation? = { nil },
                 @ViewBuilder gameplayHost: @escaping () -> GameplayHost,
                 @ViewBuilder gameplayControls: @escaping (Bool) -> GameplayControls) {
         self.controller = controller
         self.presentation = presentation
         self.forceReducedMotion = forceReducedMotion
         self.resultSummary = resultSummary
+        self.completedSetPresentation = completedSetPresentation
         self.gameplayHost = gameplayHost
         self.gameplayControls = gameplayControls
     }
@@ -87,7 +90,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                                 .disabled(controller.isSaving)
                         }
                     }
-                    if !controller.progress.completedLevels.isEmpty {
+                    if displayedSetCompletion == nil && !controller.progress.completedLevels.isEmpty {
                         Text("Completed levels: \(controller.progress.completedLevels.count)").accessibilityIdentifier("save.progress")
                     }
                 }
@@ -152,6 +155,11 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         }
     }
 
+    private var displayedSetCompletion: CompletedSetPresentation? {
+        guard case .result(_, .success) = controller.flow.state else { return nil }
+        return completedSetPresentation()
+    }
+
     @ViewBuilder
     private var content: some View {
         switch controller.flow.state {
@@ -177,13 +185,18 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
             ShellActionButton("Back to menu", id: "shell.menu.back", action: controller.returnToMenu)
         case .result(_, let outcome):
-            ShellHeading(outcome == .success ? presentation.successHeading : presentation.failureHeading,
+            let completion = displayedSetCompletion
+            let heading = outcome == .success ? presentation.successHeading : presentation.failureHeading
+            let retryLabel = outcome == .success ? presentation.successRetryLabel : presentation.retryLabel
+            ShellHeading(completion?.heading ?? heading,
                          id: outcome == .success ? "shell.result.success" : "shell.result.failure")
-            Text(outcome == .success ? presentation.successMessage : presentation.failureMessage)
+            if completion == nil {
+                Text(outcome == .success ? presentation.successMessage : presentation.failureMessage)
+            }
             if let summary = resultSummary() {
                 Text(summary).accessibilityIdentifier("shell.result.summary")
             }
-            ShellActionButton(outcome == .success ? presentation.successRetryLabel : presentation.retryLabel,
+            ShellActionButton(completion?.replayLabel ?? retryLabel,
                               id: "shell.result.retry", prominent: true, action: controller.restart)
             ShellActionButton("Back to menu", id: "shell.result.menu", action: controller.returnToMenu)
         case .loadFailed(_, let message):

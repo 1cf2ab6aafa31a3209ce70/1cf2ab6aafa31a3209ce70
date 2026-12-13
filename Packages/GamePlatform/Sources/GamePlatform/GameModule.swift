@@ -78,9 +78,12 @@ public protocol ModuleSession: AnyObject {
     /// One line the result page shows under the outcome message, such as a
     /// score, read when the page draws. Optional; nil shows nothing.
     var resultSummary: String? { get }
+    /// Optional copy for a completed set. Read live on the success screen.
+    var completedSetPresentation: CompletedSetPresentation? { get }
 }
 
 extension ModuleSession {
     public func progressDidChange(_ progress: SaveProgress) {}
     public var resultSummary: String? { nil }
+    public var completedSetPresentation: CompletedSetPresentation? { nil }
 }

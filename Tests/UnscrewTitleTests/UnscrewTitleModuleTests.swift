@@ -182,8 +182,13 @@ final class UnscrewTitleModuleTests: XCTestCase {
                 session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
             }
             guard case .result(_, .success) = host.controller.flow.state else { return XCTFail(level.id) }
+            let expected = level.id == catalog.levels.last?.id
+                ? CompletedSetPresentation(heading: "All \(catalog.levels.count) boards cleared",
+                                           replayLabel: "Replay board 1") : nil
+            XCTAssertEqual(session.completedSetPresentation, expected)
             host.controller.restart()
             await waitUntil { session.playing }
+            XCTAssertNil(session.completedSetPresentation)
         }
         await host.controller.flushPersistence()
         XCTAssertEqual(host.controller.progress.completedLevels.count, catalog.levels.count)
@@ -192,6 +197,7 @@ final class UnscrewTitleModuleTests: XCTestCase {
         for cell in try XCTUnwrap(session.level).payload.solution {
             session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
         }
+        XCTAssertNil(session.completedSetPresentation)
         host.controller.restart()
         await waitUntil { session.playing }
         XCTAssertEqual(session.level?.id, "level-02")

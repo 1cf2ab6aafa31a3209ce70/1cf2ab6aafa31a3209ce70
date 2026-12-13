@@ -56,6 +56,11 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     private var finished = false
     private let loader: () async throws -> UnscrewContentCatalog
 
+    var completedSetPresentation: CompletedSetPresentation? {
+        guard game?.outcome == .cleared, number == total else { return nil }
+        return CompletedSetPresentation(heading: "All \(total) boards cleared", replayLabel: "Replay board 1")
+    }
+
     init(loader: @escaping () async throws -> UnscrewContentCatalog = { try BundledContent.load() }) {
         self.loader = loader
     }
