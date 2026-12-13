@@ -39,9 +39,8 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3f | Undo a wrong move where the warning appears | On board 7 at AX5, the iPhone shows the recovery hint but requires a swipe to reach Undo. Try putting the existing Undo action by the hint when space is tight. Keep a single accessible action, the screw targets and the iPad rack layout. Test recovery after Resume and with a full rack. |
+| 10.4d | Read the marks at the largest text size | On board 7 at AX5 the marks stay small beside enlarged counts. Compare larger marks or short names. The first iPhone swipe in `counts-06-AX5-scroll` shows only four complete rows. Capture the rest and check all six marks against the board. Verify speech and grayscale on hardware. |
 | 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Verify the revised wording during a failed save. |
-| 10.4d | Read the marks at the largest text size | At AX5 the count labels grow and the legend becomes one column, but the marks keep their original size. Compare larger marks or short names and verify the full legend while scrolling. Check actual VoiceOver speech and grayscale on hardware. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
@@ -164,3 +163,19 @@ iPhone audits after a short swipe in the test helper was fixed. All
 [audit](../audits/board-actions.md#resume-before-the-board) for the
 earlier failures and manual focus checks. In `paused-06-AX5-resumed`
 the iPhone still separates the Undo hint from its action. Try 10.3f next.
+
+### 10.3f · Undo beside the warning · 2026-12-12
+
+On the iPhone 12 at AX5, Undo now shares a row with Pause. The iPad
+(9th generation) kept Undo by the rack. On both, a direct press after
+Resume restored the bar screw on board 7. A direct press cleared a full
+rack warning on board 2. All nine openings worked after [reducing the
+padding](../../Games/UnscrewTitle/ACCESSIBILITY.md#undo-beside-pause)
+to fix two failed presses on the middle screw. The bottom row can still
+require scrolling on iPhone.
+
+With the board view and UI test changed from `bef5d91`, Xcode 27.2 ran
+`bash scripts/test-mobile.sh --title UnscrewTitle` on iOS Simulator 26.0.
+Both devices passed three app tests and five UI tests without skips or
+retries. No app network activity was observed. Hardware and focus checks
+remain open. Next, compare the small legend marks at AX5 in 10.4d.

@@ -22,6 +22,14 @@ private extension PanelGame.PanelCount {
 struct UnscrewTitleGameplayView: View {
     @ObservedObject var session: UnscrewTitleSession
     @Environment(\.pauseGameplay) private var pauseGameplay
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    // Keep Undo in one place for the entire attempt, including before
+    // the first move. A new warning must not insert another control.
+    private var undoInHeading: Bool {
+        horizontalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize
+    }
 
     private static let blocked = "Rack full. Undo a move or end the board."
     private static let recovery = "You can’t finish from here. Undo a move."
@@ -57,7 +65,7 @@ struct UnscrewTitleGameplayView: View {
             let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
             VStack(alignment: .leading, spacing: 12) {
                 if session.playing {
-                    boardHeading
+                    boardHeading(game)
                     if game.outcome == .blocked {
                         Label(Self.blocked, systemImage: "exclamationmark.triangle.fill")
                             .font(.headline)
@@ -74,16 +82,10 @@ struct UnscrewTitleGameplayView: View {
                     .disabled(!session.playing || game.outcome != .playing)
                     .accessibilityHidden(!session.playing)
                 if session.playing {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 16) {
-                            rack(game).fixedSize()
-                            Spacer()
-                            undo(game).fixedSize(horizontal: true, vertical: false)
-                        }
-                        VStack(alignment: .leading, spacing: 12) {
-                            rack(game)
-                            undo(game)
-                        }
+                    if undoInHeading {
+                        rack(game)
+                    } else {
+                        rackWithUndo(game)
                     }
                     if game.panels.count > 1 {
                         PanelCountsView(counts: counts)
@@ -104,9 +106,15 @@ struct UnscrewTitleGameplayView: View {
     }
 
     @ViewBuilder
-    private var boardHeading: some View {
+    private func boardHeading(_ game: PanelGame) -> some View {
         let heading = ShellHeading("Board \(session.number) of \(session.total)", id: "shell.play")
-        if let pauseGameplay {
+        if undoInHeading {
+            heading
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { headingActions(game) }
+                VStack(spacing: 12) { headingActions(game) }
+            }
+        } else if let pauseGameplay {
             let pause = BoardPauseButton(action: pauseGameplay)
             ViewThatFits(in: .horizontal) {
                 HStack {
@@ -121,6 +129,48 @@ struct UnscrewTitleGameplayView: View {
             }
         } else {
             heading
+        }
+    }
+
+    @ViewBuilder
+    private func headingActions(_ game: PanelGame) -> some View {
+        if let pauseGameplay {
+            headingAction("Pause", color: .teal, action: pauseGameplay)
+                .accessibilityIdentifier("shell.pause")
+                .accessibilityHint("Resume from the same position.")
+        }
+        headingAction("Undo", color: .accentColor, action: session.undo)
+            .accessibilityIdentifier("panel.undo")
+            .disabled(!game.canUndo)
+    }
+
+    // Reserve the row for the two full-size words. The system bordered
+    // buttons add enough padding to push the middle screws off the phone.
+    private func headingAction(_ title: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 10)
+                .background(color.opacity(0.18), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func rackWithUndo(_ game: PanelGame) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                rack(game).fixedSize()
+                Spacer()
+                undo(game).fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                rack(game)
+                undo(game)
+            }
         }
     }
 

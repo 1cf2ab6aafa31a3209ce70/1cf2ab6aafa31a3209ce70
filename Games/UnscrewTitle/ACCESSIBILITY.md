@@ -20,11 +20,15 @@ explain the counts, saves and new board numbering.
 
 Check for a single Pause button by the board number. On boards 5–7, the
 whole button should be visible before scrolling. At AX5, relaunch into
-board 7 and take the bar screw. Pause should still be visible above the
-recovery hint. Pause and check the complete Resume button before any
-swipe. Press it directly and check that the screw stays parked, the
-hint remains and Undo restores the board. With a full rack, select
-End board, choose Keep playing and check that Undo releases one slot.
+board 7. Look for one disabled Undo next to Pause on iPhone or by the
+rack on iPad. Take the bar screw. The recovery hint and the complete,
+enabled Undo button should be visible together. Pause and check the
+complete Resume button before any swipe. Press it directly and check
+that the screw stays parked and the hint remains. Press Undo without
+scrolling. The screw should return and the warning should disappear.
+
+On board 2, fill the rack with the bar and a plus screw. Select End
+board, choose Keep playing and check that Undo releases one slot.
 Ending the attempt should leave the completion count unchanged.
 See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
 
@@ -35,10 +39,38 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | First move | The left screw identifies the bar panel and has a target at least 44 points on each axis. Either screw starts the puzzle. |
 | Overlap after relaunch | On board 2 the bar has one hidden screw. Removing both plus screws exposes it. Undo covers it again. |
 | Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
-| Largest text | DEBUG overrides request AX5 and reduced motion. Undo, replay and completion stay reachable by scrolling. |
+| Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll as needed for replay and completion. |
 | All nine openings | Clear through the new sixth board. Relaunch at AX5 with reduced motion and try every initial screw on board 7. After each press the screw disappears, Undo is enabled and using it restores the opening counts. |
 
 ## Findings and limits
+
+### Undo beside Pause
+
+At compact widths with accessibility text, a single Undo stays in the
+heading for the whole attempt. The two labels share a row when they fit
+and stack otherwise. The iPhone 12 showed both words on one line at AX5
+after we reduced the padding. At standard size and on the full-width
+iPad, Undo stayed by the rack.
+
+Compare `counts-06-recovery`, `paused-06-AX5-resumed` and `rack-full-AX5`.
+On both simulators the warning and Undo were fully visible. A direct
+press after Resume restored the bar screw. A direct press on the full
+rack restored the plus screw. All nine opening moves on board 7 worked,
+including the middle screw. On iPhone, reaching the bottom row and
+returning to Undo can still require scrolling. Verify keyboard and
+VoiceOver focus separately.
+
+#### Earlier stacked layout
+
+The first AX5 layout stacked two bordered buttons on the iPhone 12.
+In `pause-06-AX5-opening` the middle screw on the hexagon panel was
+below the visible board. XCTest still reported it as hittable. The
+screw stayed in place on both attempts. The simulator log recorded
+both presses as edge touches delivered to the app, with no input fault
+reported by the runner. Keep the nine-screw test and its ordinary press
+behaviour when changing this layout.
+
+### Before moving Undo
 
 In 10.3e, both portrait simulators showed the entire Paused heading and
 Resume button on board 2 at standard size and board 7 at AX5. The iPhone
