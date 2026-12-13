@@ -344,6 +344,48 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testOpeningMoveKeepsScrewAndRackInView() {
+        let app = begin(["--shell-large-text", "--shell-reduced-motion"])
+        let first = app.buttons["panel.screw.0.11"]
+        let remaining = app.buttons["panel.screw.0.13"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let undo = app.buttons["panel.undo"]
+        let viewport = app.scrollViews["shell.scroll"].frame
+            .intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+        let opening = remaining.frame
+
+        func check(_ state: String) {
+            let target = remaining.frame
+            let rackFrame = rack.frame
+            print("FIRST MOVE \(state) viewport \(viewport) remaining \(target) rack \(rackFrame)")
+            capture("first-move-\(state)-AX5")
+            XCTAssertTrue(!target.isEmpty && viewport.contains(target) && remaining.isHittable,
+                          "\(state): remaining screw \(target) outside \(viewport)")
+            XCTAssertTrue(!rackFrame.isEmpty && viewport.contains(rackFrame),
+                          "\(state): rack \(rackFrame) outside \(viewport)")
+            XCTAssertEqual(target.midX, opening.midX, accuracy: 1, "\(state): screw moved horizontally")
+            XCTAssertEqual(target.midY, opening.midY, accuracy: 1, "\(state): screw moved vertically")
+        }
+
+        XCTAssertTrue(viewport.contains(first.frame) && first.isHittable)
+        check("before")
+        first.press(forDuration: 0.15)
+        XCTAssertTrue(first.waitForNonExistence(timeout: allowance))
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        check("parked")
+
+        XCTAssertTrue(undo.isEnabled && undo.isHittable)
+        undo.press(forDuration: 0.15)
+        XCTAssertTrue(first.waitForExistence(timeout: allowance))
+        XCTAssertTrue((rack.value as? String)?.hasPrefix("0 of 2 holes filled.") == true)
+        check("undone")
+
+        first.press(forDuration: 0.15)
+        remaining.press(forDuration: 0.15)
+        wait(app, "shell.result.success")
+    }
+
+    @MainActor
     func testLargestTextAndReducedMotion() throws {
         let app = begin(["--shell-large-text", "--shell-reduced-motion"])
         capture("opening-AX5")

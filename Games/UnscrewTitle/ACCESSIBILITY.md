@@ -65,7 +65,7 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 
 | Case | Expected observation |
 | --- | --- |
-| First move | The left screw identifies the bar panel and has a target at least 44 points on each axis. Either screw starts the puzzle. |
+| First move | The left screw identifies the bar panel and has a target at least 44 points on each axis. Either screw starts the puzzle. In portrait at AX5 on iPhone 12 and iPad (9th generation), remove one screw without scrolling. The remaining screw stays in place and the rack shows one Bar screw in two holes. Undo restores the opening. |
 | Overlap after relaunch | On board 2 the bar has one hidden screw. Removing both plus screws exposes it. Undo covers it again. |
 | Full rack | Take the bar screw and one plus screw. Further removal stops. The legend reports one screw left on each panel, with Bar's remaining screw covered. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
 | Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll for the full legend and result explanation. |
@@ -80,6 +80,18 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Rotate with a screw parked | Park the first Plus on board 2. Rotate, scroll until the whole board and rack fit together, and remove the second Plus. Rotate back and Undo to restore the parked screw and cover Bar again. See the [landscape checks](../../roadmap/audits/panel-counts.md#see-the-rack-and-board-together-in-landscape). |
 
 ## Findings and limits
+
+### First move at the largest text size
+
+On compact screens at accessibility text sizes, board 1 shows
+“Tap either screw.” and “Tap the last screw.” The layout reserves the
+same space for both. The active prompt keeps the full explanation as
+its accessibility hint. The regular-width layout keeps the full text
+on screen.
+
+Compare `first-move-before-AX5`, `first-move-parked-AX5` and
+`first-move-undone-AX5`. Read the empty and occupied rack, compare
+the remaining screw's frame, press Undo and finish the board directly.
 
 ### Menu, Settings and Materials
 

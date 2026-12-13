@@ -39,8 +39,8 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Verify the first move and its rack feedback at AX5 | Capture the first board before and after a direct screw press. Measure the remaining screw and the occupied rack against the phone viewport. Repeat on iPad. Use the findings and the [remaining accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md) in the epic exit review. |
-| 10.5a | Measure Panel Shift on a quiet host | Resume after the host settles following boot and install. Record conditions before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
+| 10.5a | Measure Panel Shift on a quiet host | Retry the post-install check with a longer bounded settling window. Record host conditions before launch, during the repeats and through play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
+| 10.5 | Verify the Epic 10 exit criteria on the current revision | Run the full fixed-revision release and mobile gates. Reconcile the local result, [accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md), timing and available hosted evidence against the [epic criteria](../epics/10-unscrew-title.md). Take this step if timing conditions are unavailable. |
 
 ## Evidence
 
@@ -592,3 +592,44 @@ Next, check whether the opening lesson keeps the remaining screw and
 the occupied rack in view at AX5 after the first move. Device focus,
 VoiceOver speech, minimum-runtime execution and quiet-host timing
 remain open.
+
+### 10.5 · See the first screw enter the rack · 2026-12-13
+
+On iPhone 12 at DEBUG AX5, the second instruction wrapped to four
+lines at `f0c45fc`. It moved the remaining screw down 62 points and
+pushed the occupied rack below the usable viewport. Undo brought the
+opening back. On iPad (9th generation), the rack was fully visible
+and the remaining screw stayed in place in all three captures.
+
+The [opening lesson](../../Games/UnscrewTitle/ACCESSIBILITY.md#first-move-at-the-largest-text-size)
+uses two shorter prompts and reserves room for both on compact
+accessibility layouts. The full explanations remain in the active
+accessibility hint. The regression presses a screw and Undo without
+scrolling, checks the remaining screw and the occupied rack against the
+viewport, and then clears the board.
+
+The iPhone 12 test leaves a 44-point margin at the bottom of the
+844-point window. The occupied rack ended at y=890.9 in the baseline
+and y=766.9 with the shorter prompts, clearing that margin by 33.1
+points. The remaining screw and rack held their positions when the
+first screw was removed and restored.
+
+Eight focused UI cases passed without retries on Xcode 27.2 (27B52)
+and iOS Simulator 26.0 (23A5287g), four per device. All 16 Play, Pause
+and result page audits had no persistent findings. No app-originated
+network activity was observed. Below the status area, the openings at
+standard text size matched the previous build pixel for pixel on both
+devices. The iPad AX5 view after the first move also matched.
+
+The revised simulator build matched 253 tracked inputs from `f0c45fc`
+plus this change (SHA-256
+`33024cd7e7c898dbf0d5153f05e96e9bf1101971937c9e74dc6cf27d3dd18fc0`).
+The foundation check and both unsigned Panel Shift Release builds
+passed. Required-reason API, bundle, capability, localization, provenance
+and reproducibility checks passed for the title. The second build
+differed only in debug-map paths.
+
+Next, retry the quiet-host recorder with a longer post-install settle.
+Review the full local exit gates if measurement conditions remain
+unavailable. Minimum-runtime execution, hardware focus and VoiceOver
+speech remain open.

@@ -132,7 +132,15 @@ struct UnscrewTitleGameplayView: View {
                             .accessibilityIdentifier("panel.tip")
                     } else {
                         ZStack(alignment: .topLeading) {
-                            if let reveal {
+                            if undoInHeading && session.level?.id == "level-01" {
+                                // Reserve both prompts so the remaining screw stays in place.
+                                let first = "Tap either screw."
+                                let last = "Tap the last screw."
+                                Text(game.parked.isEmpty ? last : first).hidden().accessibilityHidden(true)
+                                Text(game.parked.isEmpty ? first : last)
+                                    .accessibilityHint(hint)
+                                    .accessibilityIdentifier("panel.tip")
+                            } else if let reveal {
                                 // Keep the playfield in place as a hidden screw takes over a cell.
                                 Text(prompt).hidden().accessibilityHidden(true)
                                 let shortReveal = revealed.count == 1 ? "New screw in view." : "New screws in view."
