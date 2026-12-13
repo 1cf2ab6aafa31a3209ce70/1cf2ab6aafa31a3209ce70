@@ -46,6 +46,13 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
 
     private var reducesMotion: Bool { reduceMotion || forceReducedMotion }
 
+    private var saveStatus: String {
+        if controller.isSaving { return "Saving local data…" }
+        if controller.saveNeedsRetry { return "Save not confirmed" }
+        return controller.persistenceMessage == nil && controller.persistenceReady
+            ? "Local data saved" : "Local data needs attention"
+    }
+
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -68,14 +75,16 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                     gameplayHost()
                 }
                 if controller.hasPersistence {
-                    Text(controller.isSaving ? "Saving local data…" : (controller.persistenceMessage == nil && controller.persistenceReady ? "Local data saved" : "Local data needs attention"))
+                    Text(saveStatus)
                         .accessibilityIdentifier("save.status")
                     if let message = controller.persistenceMessage {
                         Text(message).accessibilityIdentifier("save.message")
                         if controller.recoveryRequired {
                             ShellActionButton("Use recovered save", id: "save.recover", action: controller.acknowledgeRecovery)
                         } else {
-                            ShellActionButton("Retry local data", id: "save.retry", action: controller.retryPersistence)
+                            ShellActionButton(controller.saveNeedsRetry ? "Retry save" : "Retry local data",
+                                              id: "save.retry", action: controller.retryPersistence)
+                                .disabled(controller.isSaving)
                         }
                     }
                     if !controller.progress.completedLevels.isEmpty {
@@ -339,6 +348,14 @@ private struct SharedShellSettingsView: View {
                     SettingsHeader(title: "Feedback")
                 }
                 .disabled(!controller.persistenceReady || controller.recoveryRequired)
+                if controller.saveNeedsRetry, let message = controller.persistenceMessage {
+                    Section {
+                        Text("Save not confirmed. \(message)")
+                            .accessibilityIdentifier("settings.save-message")
+                        ShellActionButton("Retry save", id: "settings.save-retry", action: controller.retryPersistence)
+                            .disabled(controller.isSaving)
+                    }
+                }
                 Section {
                     LabeledContent("Language", value: presentation.languageName)
                     Text(presentation.languageMessage)
@@ -350,7 +367,9 @@ private struct SharedShellSettingsView: View {
                 }
                 if controller.hasPersistence {
                     Section {
-                        if let message = controller.persistenceMessage {
+                        if controller.saveNeedsRetry {
+                            Text("Retry the save before exporting your changes.")
+                        } else if let message = controller.persistenceMessage {
                             Text(message).accessibilityIdentifier("settings.save-message")
                         }
                         Text("Export creates a JSON copy using Files. A provider you choose may transfer that copy. The developer receives nothing. Exported copies remain under your control after reset or deletion.")
@@ -364,7 +383,7 @@ private struct SharedShellSettingsView: View {
                         } label: {
                             LocalDataLabel(title: "Export local data", symbol: "square.and.arrow.up")
                         }.accessibilityIdentifier("save.export")
-                            .disabled(!controller.persistenceReady || controller.recoveryRequired || controller.isSaving)
+                            .disabled(!controller.canExportLocalData)
                         Button(role: .destructive) { confirmation = .reset } label: {
                             LocalDataLabel(title: "Reset progress", symbol: "arrow.counterclockwise")
                         }.accessibilityIdentifier("save.reset")

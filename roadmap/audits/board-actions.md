@@ -251,9 +251,9 @@ The app-hosted `testEndingNextBoardKeepsUnsavedWinAvailableForRetry`
 repeats the write failure in temporary storage on both devices. Ending
 board 2 before making a move leaves the first win in memory. A separate
 reader finds no win on disk. After removing the obstruction, retrying
-and relaunching restores the win and opens board 2. The warning shown
-after a write failure still suggests resetting or deleting data. See
-[10.3g](../plans/continuous-improvement.md#queue).
+and relaunching restores the win and opens board 2. The original warning
+suggested resetting or deleting data. See the
+[retry checks](#retry-an-unconfirmed-save) for the updated flow.
 
 ### Run details on 2026-12-12
 
@@ -279,3 +279,82 @@ or skips. The network observer found no app-originated activity in
 801 phone and 747 tablet samples or in the seven focused runs. The
 longest gap was 1.132 seconds. These are local touch checks. Hardware,
 VoiceOver, keyboard focus, iOS 18 and hosted CI remain separate.
+
+## Retry an unconfirmed save
+
+At `b7d61db` a failed write suggested resetting or deleting data and
+included a system error number. Now the result says “Save not confirmed”
+and offers **Retry save**. Settings shows the same action below the
+feedback controls. A write can fail after the replacement reaches disk,
+so the warning makes no claim about which revision survived.
+
+Retry uses the current settings and progress. The player can continue
+to play, but closing the game before a successful retry may lose the
+changes. Export is disabled until the changes are saved.
+Otherwise a first failed write could produce a file with no progress.
+A late error from Files cannot displace the save warning.
+
+### Reproduce the recovery
+
+- Run `testEndingNextBoardKeepsUnsavedWinAvailableForRetry` in
+  `UnscrewTitleModuleTests`. Win board 1 with staging blocked and retry
+  while it is still blocked. The warning and progress must survive the
+  second failure and ending board 2. A fresh reader must see no win.
+  Unblock, retry and relaunch. The win should now open board 2.
+- In `LocalSaveStoreTests`, interrupt confirmation after promotion,
+  then retry and export. Discovering a future version on retry must
+  leave its bytes and warning intact. Failed loads and deletions must
+  keep their own messages.
+- For a visual check, use the [disposable fixture](#earlier-win-after-a-failed-save)
+  above on a fresh simulator. At standard size, end the second board and
+  check the retry action with the write still blocked. At system AX5,
+  win the first board in a new fixture. In another, turn off Sound
+  effects in Settings. Check the warning and button together, then
+  remove only the empty fixture obstruction and tap **Retry save**.
+  After relaunch, check the board number or the switch respectively.
+
+### Retry checks on 2026-12-12
+
+Xcode 27.2 (27B52), iOS Simulator 26.0 (23A5287g), iPhone 12 and
+iPad (9th generation). From `b7d61db`, the shared shell view and
+controller, local store tests and Panel Shift app tests changed.
+The [253-file digest](panel-counts.md#integrated-checks-on-2026-12-12)
+was `415a7fab4323df0e17c95054949afbd7ff85e664edfc54206e81dd7bbf3d618f`.
+`bash scripts/verify.sh <fresh-output>` passed 110 package tests and
+all four release checks. Rebuilds differed only in debug-map paths.
+
+The standard-size captures came from the first pass, before moving
+the Settings warning and guarding export. That tree had digest
+`a371e6389ac028059fe8cbd2495c17aa5b40af24c3de1d2ab79fe758300d7fa9`.
+On both devices, ending board 2 left one completion in memory and
+no committed file. The result showed the retry action without an
+error number or advice to delete the save.
+
+For the AX5 checks, a copy of the final inputs added two temporary
+tests to `UnscrewTitleUITests.swift` only. Each used its own UUID
+fixture in a disposable simulator container. The host blocked
+staging until the warning capture, then removed its empty directory.
+Neither the app nor the project gained a fault switch. Both result
+screens passed the hit region, description and clipping audit. On
+both devices the warning and button were visible together without
+scrolling on the result and after scrolling in Settings. Each retry
+wrote a file and relaunch restored board 2 or the muted switch.
+The extra [iPad Settings audit](mobile-navigation-contact.md#settings-retry-at-the-largest-text-size)
+failed on unnamed clipping findings even though the retry worked.
+The observer found no app networking during these extra runs, with
+a sampling gap of up to 15.063 seconds.
+
+`bash scripts/test-mobile.sh --title UnscrewTitle <fresh-output>` passed
+five app tests and five UI tests on each device. The phone needed
+[one retry on board 7](mobile-navigation-contact.md#bottom-screw-on-board-7).
+The iPad passed without retries. Neither skipped a test. The recorder
+found no app-originated network activity in 1,284 phone and 747 tablet
+samples. Its longest gap was 2.717 seconds.
+
+On iPhone 12, the same runner selected the six DevelopmentTitle
+`SavePersistenceTests` plus the UI cases for settings and progress,
+reset and delete cancellation, and export to Files with cancellation.
+All nine passed without retries or skips. Restarting the simulator
+also preserved the settings and progress. No app networking appeared
+in 503 samples. Hardware, VoiceOver, keyboard focus, iOS 18 and hosted
+CI remain separate checks.

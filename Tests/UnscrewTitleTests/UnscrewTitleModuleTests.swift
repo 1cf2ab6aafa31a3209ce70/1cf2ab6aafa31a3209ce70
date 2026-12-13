@@ -83,7 +83,13 @@ final class UnscrewTitleModuleTests: XCTestCase {
         await controller.flushPersistence()
         let warning = try XCTUnwrap(controller.persistenceMessage)
         let win = controller.progress
+        XCTAssertEqual(warning, "Retry before closing the game.")
         XCTAssertEqual(win.completedLevels, ["level-01"])
+
+        controller.retryPersistence()
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.persistenceMessage, warning)
+        XCTAssertEqual(controller.progress, win)
 
         controller.restart()
         await waitUntil { session.playing }

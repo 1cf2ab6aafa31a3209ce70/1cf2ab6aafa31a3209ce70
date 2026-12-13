@@ -207,6 +207,58 @@ the reported title frame (85, 56, 222, 62.5). The same test passed on
 retry with the banner gone. The alert appeared later in the test.
 No contrast exception or retry change was added.
 
+## Settings retry at the largest text size
+
+During [10.3g](board-actions.md#retry-an-unconfirmed-save) on 2026-12-12,
+a temporary iPhone 12 check compared the edges of two adjacent Settings
+rows. They differed by less than a trillionth of a point. The check now
+compares rounded edges. On the next attempt the clipping audit flagged
+the Retry save label with its arrow icon. The capture showed the full
+words with little space left. Settings now uses the same full-width
+button as the result screen.
+
+The full-width button passed the phone check. On iPad 9 the
+supplemental AX5 Settings audit reported clipping without an element
+or frame, including on retry. An initial attempt to align the views
+lost the Haptics anchor while scrolling and did not reliably clear the
+active fixture. Exclude that run from the recovery evidence.
+
+In a separate comparison, drag the form up 320 points and let it
+settle for one second. Haptics started at y = 317 in each state.
+XCTest reported one unnamed clip before changing Sound effects, three
+with a blocked save and one after retry and relaunch. In both captures
+Music extends under the navigation bar. With the warning, the Language
+heading reaches the lower sheet edge. The warning and button fit
+between y = 445.5 and 778.5, below the navigation bar and above the
+sheet edge at 860. No input fault appeared in the simulator
+log. The first post-audit event at (405, 585.75) landed above the
+visible button after the sheet shifted. On the next run the event at
+(405, 654.75) reached it and the muted setting survived relaunch.
+
+The raw audit still failed. The [S-3 observations](../../Games/BlockTitle/ACCESSIBILITY.md)
+at AX3 do not identify these AX5 reports. No exception was added.
+In 10.3i isolate the text behind the iPad sheet and compare the
+visible rows at the same scroll position. Check the action separately
+from the audit, which can shift the form.
+
+## Bottom screw on board 7
+
+On 2026-12-12 during [10.3g](board-actions.md#retry-an-unconfirmed-save),
+the first iPhone 12 run of
+`testCountsOnLayeredBoardsAndLargestTextRelaunch` failed on the
+postcondition that `panel.screw.2.22` had disappeared. The input
+scanner found no dropped contact. The archived event targeted
+(195, 838.67) for 150 ms in a 390 × 844 window. The simulator recorded
+one down and one up for Panel Shift, flagged as from the edge.
+
+The recording ends with just the top of the lower bar visible. Its
+middle screw is below the screen. The helper stopped scrolling when
+XCTest called the button hittable. The same test passed on retry.
+For [10.3h](../plans/continuous-improvement.md#queue), check the entire
+target against the scroll viewport and bottom safe area before a
+single press. Keep the removal and Undo assertions. This run does
+not establish that tapping a fully visible screw ever failed.
+
 ## Current disposition and finite review ledger
 
 **U10 is addressed for full hosted acceptance of `0b85d51`.** The original six-case local trial, canceled hosted run, verified `cb11d71` pass, later same-input failure and `e8158f2` full iPad failure remain separate historical evidence. The instrumentation changes timing and improves observation. The `2dc849e` recurrence (N06) shows that repeat reliability is not established and narrows that failure to missing Button action entry after an on-target pressed contact. No production guard or action, contact duration, retry, strict postcondition or timeout allowance was changed by these diagnostics. Simulator logs later located N06 in XCTest's input injection, before the app (see Cause above). The collector now retries a failed case once and matches each failed run to an input fault; contacts and postconditions are unchanged, and only the Export wait grew. Epic 05 and Spike 06 are merged; [Epic 07](../epics/07-module-integration.md) is next.

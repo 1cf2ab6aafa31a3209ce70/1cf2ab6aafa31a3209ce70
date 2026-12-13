@@ -39,7 +39,8 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3g | Save an earlier win after a write fails | In [the failed write check](../audits/board-actions.md#earlier-win-after-a-failed-save), the result shows an error number and suggests deleting data. Explain that the change still needs saving and put retry first. Preserve warnings for damaged saves, unsupported versions and failed deletions. Verify retry and relaunch. |
+| 10.3h | Reach the bottom screw on board 7 at AX5 | [The first press missed](../audits/mobile-navigation-contact.md#bottom-screw-on-board-7) at the bottom edge of the phone. Reveal the full target before pressing it once. Verify removal and Undo on repeated runs and check the tablet. |
+| 10.3i | Read the full Settings sheet at AX5 | Isolate the [unnamed iPad clipping reports](../audits/mobile-navigation-contact.md#settings-retry-at-the-largest-text-size) with and without the sheet over the menu. Check each visible row before changing the layout. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
@@ -206,3 +207,15 @@ All 20 Panel Shift tests, seven focused runs, 107 package tests and
 four release checks passed locally. Few Tiles on iPad needed one retry
 after a system banner covered its title. Hardware and keyboard checks
 remain open. Next, make retry clear after a failed write (10.3g).
+
+### 10.3g · Retry a failed save · 2026-12-12
+
+The result and Settings now offer [Retry save](../audits/board-actions.md#retry-an-unconfirmed-save)
+after a write error. Export stays unavailable while changes are pending.
+On both simulators, retry and relaunch restored the first win and a
+muted sound setting. The iPad Settings clipping audit remains open.
+
+All 110 package tests, four release checks, 20 Panel Shift cases and
+nine selected iPhone persistence tests passed. One phone case needed a
+retry. The recorded contact landed at the bottom edge, with the screw
+out of view. Next, check full target visibility before the press (10.3h).
