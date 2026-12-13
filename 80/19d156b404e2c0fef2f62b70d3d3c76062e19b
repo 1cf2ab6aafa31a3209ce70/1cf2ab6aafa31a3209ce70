@@ -1,0 +1,22 @@
+Packages/GamePlatform/Tests/GamePlatformTests/LocalSaveStoreTests.swift
+  s_0bb841341afc6a::t_d4ad031a0859d1 120-152
+  s_0bb841341afc6a::t_12d28212065e5e 119
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_0a36cabf2942a9 330-331,335-336,342-357,378,380
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8019d156b404e2c0fef2f62b70d3d3c76062e19b",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
