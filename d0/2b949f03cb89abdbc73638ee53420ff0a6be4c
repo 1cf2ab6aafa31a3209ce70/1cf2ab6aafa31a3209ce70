@@ -1,0 +1,34 @@
+Packages/GamePlatform/Sources/GamePlatform/ShellPresentation.swift
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 47-57
+Packages/GamePlatform/Sources/GamePlatform/GameModule.swift
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 81-82,88
+Packages/GamePlatform/Sources/GamePlatform/ModuleShellView.swift
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 32-33
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 197-198,350-357,371,373
+  s_0bb841341afc6a::t_3c322ec1682735 338-349,358-370,372,374-381
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_95baa6178ef935 60,62-63
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 59,61
+Tests/UnscrewTitleTests/UnscrewTitleModuleTests.swift
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 186-188,191,200
+  s_0bb841341afc6a::t_f6c6eade4ea08b 185
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_f81c8bbe5e86d6 31,38,45,93,158-162,188-191,193-195,199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d02b949f03cb89abdbc73638ee53420ff0a6be4c",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
