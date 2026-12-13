@@ -313,6 +313,7 @@ private struct PanelBoard: View {
     let counts: [PanelGame.PanelCount]
     let reducedMotion: Bool
     let remove: (Screw) -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     private let side = PanelGame.side
 
     private var layoutSummary: String {
@@ -374,7 +375,8 @@ private struct PanelBoard: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 22)
         )
-        .frame(maxWidth: 440)
+        // Leave room to see the rack with the board on short screens.
+        .frame(maxWidth: verticalSizeClass == .compact ? 300 : 440)
         .frame(maxWidth: .infinity)
     }
 

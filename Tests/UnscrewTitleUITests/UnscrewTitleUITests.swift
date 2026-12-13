@@ -665,3 +665,101 @@ final class UnscrewTitleUITests: XCTestCase {
         button.press(forDuration: 0.15)
     }
 }
+
+extension UnscrewTitleUITests {
+    @MainActor
+    func testRotateWhileUncoveringBar() throws {
+        let app = launch([])
+        let scroll = app.scrollViews["shell.scroll"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let layout = app.otherElements["panel.layout"]
+        let bar = app.buttons["panel.screw.0.13"]
+        let lastPlus = app.buttons["panel.screw.1.18"]
+        func viewport() -> CGRect {
+            scroll.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+        }
+        func rotate(landscape: Bool) {
+            XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                let frame = app.windows.firstMatch.frame
+                return !frame.isEmpty && (landscape ? frame.width > frame.height : frame.height > frame.width)
+            }, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: allowance), .completed)
+        }
+        func reveal(_ element: XCUIElement, alongside other: XCUIElement? = nil) {
+            XCTAssertTrue(element.waitForExistence(timeout: allowance))
+            if let other { XCTAssertTrue(other.waitForExistence(timeout: allowance)) }
+            let visible = viewport()
+            func combinedFrame() -> CGRect {
+                let frame = element.frame
+                return other.map { frame.union($0.frame.insetBy(dx: -10, dy: -10)) } ?? frame
+            }
+            let initial = combinedFrame()
+            XCTAssertLessThanOrEqual(initial.height, visible.height,
+                                     "Requested content \(initial) is taller than the viewport \(visible)")
+            for _ in 0..<10 {
+                let frame = combinedFrame()
+                if !frame.isEmpty && visible.contains(frame) { return }
+                let shift = frame.maxY > visible.maxY ? frame.maxY - visible.maxY : frame.minY - visible.minY
+                // A near-edge correction still needs enough travel to scroll.
+                let fraction = min(0.4, max(28, abs(shift) + 8) / scroll.frame.height)
+                let offset = (shift > 0 ? fraction : -fraction) / 2
+                let from = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 + offset))
+                let to = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5 - offset))
+                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            let final = combinedFrame()
+            XCTAssertTrue(!final.isEmpty && visible.contains(final), "\(element.identifier) \(final) outside \(visible)")
+        }
+        func press(_ id: String) {
+            let button = app.buttons[id]
+            reveal(button)
+            XCTAssertTrue(button.isEnabled && button.isHittable, id)
+            button.press(forDuration: 0.15)
+        }
+
+        press("shell.start")
+        wait(app, "shell.play")
+        press("panel.screw.0.11")
+        press("panel.screw.0.13")
+        wait(app, "shell.result.success")
+        press("shell.result.retry")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
+        press("panel.screw.1.8")
+        let parked = try XCTUnwrap(rack.value as? String)
+        let covered = try XCTUnwrap(layout.value as? String)
+        XCTAssertEqual(parked, "1 of 2 holes filled. Plus")
+        XCTAssertTrue(covered.contains("Bar panel, 2 screws left, 1 covered"))
+        func checkParked(_ name: String, landscape: Bool = false) {
+            reveal(rack, alongside: landscape ? layout : nil)
+            XCTAssertEqual(rack.value as? String, parked)
+            XCTAssertEqual(layout.value as? String, covered)
+            XCTAssertFalse(bar.exists)
+            XCTAssertFalse(app.buttons["panel.screw.1.8"].exists)
+            XCTAssertTrue(lastPlus.exists)
+            XCTAssertEqual(app.buttons.matching(identifier: "panel.undo").count, 1)
+            XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
+            capture(name)
+        }
+        checkParked("rotation-portrait-parked")
+        rotate(landscape: true)
+        checkParked("rotation-landscape-parked", landscape: true)
+        let visible = viewport()
+        for target in [app.buttons["panel.screw.0.10"], lastPlus] {
+            XCTAssertTrue(target.isEnabled && target.isHittable && visible.contains(target.frame))
+            XCTAssertGreaterThanOrEqual(min(target.frame.width, target.frame.height), 44)
+        }
+        lastPlus.press(forDuration: 0.15)
+        reveal(rack, alongside: layout)
+        XCTAssertTrue(bar.isEnabled && bar.isHittable && viewport().contains(bar.frame))
+        XCTAssertGreaterThanOrEqual(min(bar.frame.width, bar.frame.height), 44)
+        XCTAssertEqual(bar.value as? String, "2 screws left, 0 covered")
+        XCTAssertTrue((rack.value as? String)?.hasPrefix("0 of 2 holes filled") == true)
+        capture("rotation-landscape-reveal")
+        rotate(landscape: false)
+        XCTAssertTrue(bar.exists)
+        press("panel.undo")
+        checkParked("rotation-portrait-restored")
+    }
+}
