@@ -137,9 +137,9 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             controller.setReducedMotion(enabled)
         }
         .onChange(of: page) { _, _ in
-            // A scrolled menu or board must not push the new heading offscreen.
+            // Start compact menus and results with their first actions in view.
             // Moves, save updates and changes in pause reasons keep their offset.
-            if showsGameplayHost || (page == "menu" && menuActionsAboveInstructions) {
+            if showsGameplayHost || (usesCompactAccessibilityLayout && (page == "menu" || page == "result")) {
                 scrollPosition.scrollTo(edge: .top)
             }
             // A page change removes the control that has keyboard focus. Left
@@ -158,12 +158,12 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         }
     }
 
-    private var menuActionsAboveInstructions: Bool {
+    private var usesCompactAccessibilityLayout: Bool {
         widthClass == .compact && dynamicTypeSize.isAccessibilitySize
     }
 
     private var menuTitleIsHeading: Bool {
-        menuActionsAboveInstructions && page == "menu"
+        usesCompactAccessibilityLayout && page == "menu"
             && controller.flow.title.displayName == presentation.menuHeading
     }
 
@@ -187,11 +187,11 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 if !menuTitleIsHeading {
                     ShellHeading(presentation.menuHeading, id: "shell.menu")
                 }
-                if !menuActionsAboveInstructions { menuInstructions }
+                if !usesCompactAccessibilityLayout { menuInstructions }
                 ShellActionButton(presentation.startLabel, id: "shell.start", prominent: true, action: controller.start)
                     .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
-                if menuActionsAboveInstructions { menuInstructions }
+                if usesCompactAccessibilityLayout { menuInstructions }
             }
         case .loading:
             ProgressView(presentation.loadingMessage)
@@ -205,18 +205,24 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             ShellActionButton("Back to menu", id: "shell.menu.back", action: controller.returnToMenu)
         case .result(_, let outcome):
             let completion = displayedSetCompletion
+            let summary = resultSummary()
             let heading = outcome == .success ? presentation.successHeading : presentation.failureHeading
             let retryLabel = outcome == .success ? presentation.successRetryLabel : presentation.retryLabel
+            let message = outcome == .success ? presentation.successMessage : presentation.failureMessage
+            let actionBeforeMessage = usesCompactAccessibilityLayout && completion == nil && summary == nil
             ShellHeading(completion?.heading ?? heading,
                          id: outcome == .success ? "shell.result.success" : "shell.result.failure")
-            if completion == nil {
-                Text(outcome == .success ? presentation.successMessage : presentation.failureMessage)
+            if completion == nil && !actionBeforeMessage {
+                Text(message)
             }
-            if let summary = resultSummary() {
+            if let summary {
                 Text(summary).accessibilityIdentifier("shell.result.summary")
             }
             ShellActionButton(completion?.replayLabel ?? retryLabel,
                               id: "shell.result.retry", prominent: true, action: controller.restart)
+            if actionBeforeMessage {
+                Text(message)
+            }
             ShellActionButton("Back to menu", id: "shell.result.menu", action: controller.returnToMenu)
         case .loadFailed(_, let message):
             ShellHeading("Unable to start", id: "shell.load-error")

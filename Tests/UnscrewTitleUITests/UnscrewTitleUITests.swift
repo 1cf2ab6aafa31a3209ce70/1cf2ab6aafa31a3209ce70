@@ -164,6 +164,50 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testResultActionsAtLargestTextSize() {
+        let app = begin(["--shell-large-text"])
+        var issues: [String] = []
+        func playBoardTwo(after outcome: String, action: String) {
+            let headingID = "shell.result.\(outcome)"
+            wait(app, headingID)
+            let status = app.staticTexts["save.status"]
+            XCTAssertTrue(status.wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+            capture("result-\(outcome)-AX5")
+            let button = app.buttons["shell.result.retry"]
+            XCTAssertEqual(button.label, action)
+            XCTAssertTrue(button.isEnabled)
+            let window = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44)
+            let visible = app.scrollViews["shell.scroll"].frame.intersection(window)
+            let heading = app.staticTexts[headingID]
+            let framesFit = [heading.frame, button.frame].allSatisfy { !$0.isEmpty && visible.contains($0) }
+            let canPressDirectly = framesFit && button.isHittable
+            if canPressDirectly {
+                XCTAssertLessThanOrEqual(heading.frame.maxY, button.frame.minY)
+                button.press(forDuration: 0.15)
+            } else {
+                // Continue to the other result for evidence, but fail this case.
+                issues.append("\(outcome): heading \(heading.frame), \(action) \(button.frame), viewport \(visible)")
+                tap(app, "shell.result.retry")
+            }
+            wait(app, "shell.play")
+            XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
+            XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
+            XCTAssertTrue(app.buttons["panel.screw.0.10"].exists)
+        }
+
+        tap(app, "panel.screw.0.11")
+        tap(app, "panel.screw.0.13")
+        playBoardTwo(after: "success", action: "Next board")
+        tap(app, "panel.screw.0.10")
+        tap(app, "shell.fail")
+        let end = app.alerts.buttons["End board"]
+        XCTAssertTrue(end.waitForExistence(timeout: allowance))
+        end.tap()
+        playBoardTwo(after: "failure", action: "Try again")
+        XCTAssertTrue(issues.isEmpty, issues.joined(separator: "\n"))
+    }
+
+    @MainActor
     func testLargestTextAndReducedMotion() throws {
         let app = begin(["--shell-large-text", "--shell-reduced-motion"])
         capture("opening-AX5")
