@@ -18,6 +18,13 @@ final class SaveSnapshotTests: XCTestCase {
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(object["effectsEnabled"] as? Bool, false)
         XCTAssertNil(object["soundEnabled"])
+        XCTAssertNil(object["materialID"])
+        XCTAssertEqual(try JSONDecoder().decode(ShellSettings.self, from: data), settings)
+    }
+
+    func testMaterialIdentifierRoundTripsAlongsideOtherPreferences() throws {
+        let settings = ShellSettings(soundEnabled: false, materialID: "v1:SteelMagnolia")
+        let data = try JSONEncoder().encode(settings)
         XCTAssertEqual(try JSONDecoder().decode(ShellSettings.self, from: data), settings)
     }
 }

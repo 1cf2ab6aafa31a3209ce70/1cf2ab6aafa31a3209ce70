@@ -23,19 +23,21 @@ public struct TitleRegistration: Equatable, Sendable {
 public struct ShellSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case soundEnabled = "effectsEnabled"
-        case musicEnabled, hapticsEnabled, language
+        case musicEnabled, hapticsEnabled, language, materialID
     }
     public let soundEnabled: Bool
     public let musicEnabled: Bool
     public let hapticsEnabled: Bool
     public let language: String
+    public let materialID: String?
 
     public init(soundEnabled: Bool = true, musicEnabled: Bool = true,
-                hapticsEnabled: Bool = true, language: String = "en") {
+                hapticsEnabled: Bool = true, language: String = "en", materialID: String? = nil) {
         self.soundEnabled = soundEnabled
         self.musicEnabled = musicEnabled
         self.hapticsEnabled = hapticsEnabled
         self.language = language
+        self.materialID = materialID
     }
 }
 

@@ -218,14 +218,15 @@ public final class ShellController: ObservableObject {
 
     @discardableResult
     public func updateSettings(sound: Bool? = nil, music: Bool? = nil,
-                               haptics: Bool? = nil, language: String? = nil) -> Bool {
+                               haptics: Bool? = nil, language: String? = nil, materialID: String? = nil) -> Bool {
         guard persistenceReady, !recoveryRequired else { return false }
         let old = flow.settings
         guard flow.updateSettings(ShellSettings(
             soundEnabled: sound ?? old.soundEnabled,
             musicEnabled: music ?? old.musicEnabled,
             hapticsEnabled: haptics ?? old.hapticsEnabled,
-            language: language ?? old.language
+            language: language ?? old.language,
+            materialID: materialID ?? old.materialID
         )) else { return false }
         synchronizeSession()
         persistCurrentState()
