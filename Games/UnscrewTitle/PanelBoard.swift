@@ -225,14 +225,11 @@ struct UnscrewTitleGameplayView: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(Color.primary)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 10)
-                .background(color.opacity(0.18), in: Capsule())
-                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BoardActionStyle(fill: color.opacity(0.18)))
     }
 
     private func rackWithUndo(_ game: PanelGame) -> some View {
@@ -276,14 +273,26 @@ struct UnscrewTitleGameplayView: View {
         Button(action: session.undo) {
             Label("Undo", systemImage: "arrow.uturn.backward")
                 .font(.headline)
-                .foregroundStyle(.primary)
                 .frame(minHeight: 44)
                 .padding(.horizontal, 12)
-                .background(Color(.secondarySystemGroupedBackground), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BoardActionStyle(fill: Color(.secondarySystemGroupedBackground)))
         .disabled(!game.canUndo)
         .accessibilityIdentifier("panel.undo")
+    }
+}
+
+/// The plain button style dims the entire disabled label below readable contrast.
+private struct BoardActionStyle: ButtonStyle {
+    let fill: Color
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Color.primary.opacity(isEnabled ? 1 : 0.7))
+            .background(isEnabled ? fill : Color.primary.opacity(0.05), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

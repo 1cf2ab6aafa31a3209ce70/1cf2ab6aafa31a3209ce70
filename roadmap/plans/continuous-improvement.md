@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Reach every Panel Shift page with accessible controls | Audit ordinary play, Pause and the result pages. Check the [remaining accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md) and epic exit criteria. |
+| 10.5 | Verify the first move and its rack feedback at AX5 | Capture the first board before and after a direct screw press. Measure the remaining screw and the occupied rack against the phone viewport. Repeat on iPad. Use the findings and the [remaining accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md) in the epic exit review. |
 | 10.5a | Measure Panel Shift on a quiet host | Resume after the host settles following boot and install. Record conditions before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 
 ## Evidence
@@ -552,3 +552,43 @@ network activity.
 Next audit ordinary play, Pause and both result pages on the two
 geometries. Keep the unresolved Settings report, device accessibility
 and minimum-runtime checks open.
+
+### 10.5 · Read Undo from the opening board · 2026-12-13
+
+The first unseeded iPad audit at standard text size reported disabled
+Undo on both attempts. Both screenshots show the same gray lettering
+and arrow on the pale capsule. Solid rendered samples measured 3.97:1
+contrast, with no simulator input fault. A darker label and a neutral
+capsule signal disabled Undo with readable text. Undo stays in the
+same position and becomes available after the first screw. The final
+captures measured 7.70:1 on each device at both text sizes.
+
+The [Play and results check](../../Games/UnscrewTitle/ACCESSIBILITY.md#play-pause-and-ordinary-results)
+audits through End board and each Back to menu button. It resumes the
+parked screw, saves a win, advances and retries the ended board with
+the win intact. It verifies the remaining screw is hidden from
+accessibility while paused.
+
+On Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), six cases
+passed across iPhone 12 and iPad (9th generation). The iPad AX5 case
+passed on retry. Its first attempt reported unassigned text after an
+Apple Intelligence banner was captured over the result title. The
+finding screenshot after the banner went away matched the passing
+result. All 16 page audits had no persistent findings on their passing
+attempts. No app-originated network activity was observed.
+
+The iPhone AX5 result audit logged a contrast report while Back to
+menu was cut by the scroll edge. The report cleared when the whole
+button was in view. The full logs retain both observations.
+
+The final simulator build matched 253 tracked inputs from `137703c`
+plus this change (SHA-256
+`63373b105d58204524c875bc8d0b3bf08e2c7efd7e8c4229603aa5ba24ebd2d2`).
+Two unsigned Panel Shift Release builds passed required-reason,
+bundle, capability, localization, provenance and reproducibility
+checks. The reproducibility difference was limited to debug-map paths.
+
+Next, check whether the opening lesson keeps the remaining screw and
+the occupied rack in view at AX5 after the first move. Device focus,
+VoiceOver speech, minimum-runtime execution and quiet-host timing
+remain open.

@@ -113,6 +113,21 @@ The audit attaches opening and final screenshots, the findings, and
 the full log for each run. Actual VoiceOver speech and hardware focus
 remain part of the device check.
 
+### Play, Pause and ordinary results
+
+Start a fresh game and read Undo alongside the empty rack on iPad,
+or beside Pause at the largest text size on iPhone. Disabled Undo
+uses a neutral capsule and readable lettering. After the first screw,
+Undo is enabled. Pausing hides the frozen board from accessibility,
+and Resume keeps the screw parked.
+
+The unseeded audit checks overlapping viewports from the opening
+board through End board, and from Pause and both result pages through
+Back to menu. It clears board 1, waits for the win to save, advances,
+ends board 2 and starts it again with one saved win and an empty rack.
+The regular-size case includes Dynamic Type scaling. The largest-size
+case checks the layout with the DEBUG AX5 and reduced-motion settings.
+
 ### Bottom row on board 7
 
 On compact screens at accessibility text sizes, the last board uses

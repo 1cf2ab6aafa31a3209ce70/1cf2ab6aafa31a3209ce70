@@ -764,6 +764,64 @@ final class UnscrewTitleUITests: XCTestCase {
 
 extension UnscrewTitleUITests {
     @MainActor
+    func testAuditPlayAndResultsAtDefaultTextSize() throws {
+        try auditPlayAndResults(largeText: false)
+    }
+
+    @MainActor
+    func testAuditPlayAndResultsAtAccessibilityTextSize() throws {
+        try auditPlayAndResults(largeText: true)
+    }
+
+    @MainActor
+    private func auditPlayAndResults(largeText: Bool) throws {
+        let app = begin(largeText ? ["--shell-large-text", "--shell-reduced-motion"] : [])
+        XCTAssertFalse(app.buttons["seeded.violation"].exists)
+        let undo = app.buttons["panel.undo"]
+        XCTAssertTrue(undo.exists && !undo.isEnabled)
+
+        let types = largeText ? XCUIAccessibilityAuditType.all.subtracting(.dynamicType) : .all
+        let suffix = largeText ? "AX5" : "default"
+        let endBoard = app.buttons["shell.fail"]
+        var findings = try audit(app, page: "play-\(suffix)", through: endBoard, types: types)
+
+        tap(app, "panel.screw.0.11")
+        tap(app, "shell.pause")
+        wait(app, "shell.paused")
+        XCTAssertFalse(app.buttons["panel.screw.0.13"].exists)
+        findings += try audit(app, page: "pause-\(suffix)", through: app.buttons["shell.menu.back"], types: types)
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        XCTAssertFalse(app.buttons["panel.screw.0.11"].exists)
+        XCTAssertTrue(undo.isEnabled)
+        tap(app, "panel.screw.0.13")
+
+        wait(app, "shell.result.success")
+        let status = app.staticTexts["save.status"]
+        XCTAssertTrue(status.wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        let back = app.buttons["shell.result.menu"]
+        findings += try audit(app, page: "success-\(suffix)", through: back, types: types)
+        tap(app, "shell.result.retry")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
+
+        tap(app, "panel.screw.1.8")
+        tap(app, "shell.fail")
+        let confirm = app.alerts.buttons["End board"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: allowance))
+        confirm.tap()
+        wait(app, "shell.result.failure")
+        findings += try audit(app, page: "failure-\(suffix)", through: back, types: types)
+        tap(app, "shell.result.retry")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
+        XCTAssertTrue(app.buttons["panel.screw.1.8"].exists)
+        XCTAssertTrue(undo.exists && !undo.isEnabled)
+        XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
+    }
+
+    @MainActor
     func testAuditMenuAndSettingsAtDefaultTextSize() throws {
         try auditMenuAndSettings(largeText: false)
     }
