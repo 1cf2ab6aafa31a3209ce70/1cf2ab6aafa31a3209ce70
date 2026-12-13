@@ -24,6 +24,12 @@ explain the counts, saves and new board numbering.
 
 ## Reproduce
 
+On iPhone at AX5, Play and Settings should fit in the opening menu
+before scrolling. Confirm this on a fresh launch, after relaunching
+with six or seven completed boards, and after Back to menu from
+Pause. Scroll below the actions to read the instructions. The regular
+width layout keeps the instructions above the actions.
+
 Check for a single Pause button by the board number. On boards 5–7, the
 whole button should be visible before scrolling. At AX5, relaunch into
 board 7. Check that all nine screws fit before scrolling. Look for one

@@ -439,3 +439,53 @@ top 120 points matched the later captures, and the simulator log
 showed no input fault. This matches the system banner described
 in the [Epic 08 checks](epic-08-release-baseline.md). No audit
 exception was added.
+
+## Play and Settings on the large-text menu
+
+Open Panel Shift on iPhone 12 in portrait at AX5 and let the local
+save finish loading. Before the change, the menu repeated the game
+title and put the instructions above both actions. Play started at
+y = 858.3, below the 844-point screen. Both baseline attempts failed
+the opening viewport check before touching Play. The simulator log
+showed no input fault. The earlier set-replay test reached Play on
+relaunch only because its helper scrolled the menu.
+
+The compact accessibility layout makes Play and Settings the first
+menu actions after save information. The full original instructions
+follow. When the menu heading already matches the title, the visible
+title becomes the page heading. Returning to this menu starts at the
+top. The menu audits now follow whichever comes last in the rendered
+layout, Settings or the instructions.
+
+On iPhone 12 and iPad (9th generation), both controls fit before
+scrolling at AX5 with zero, six and seven completed boards. They
+also fit after Back to menu from a paused game. The two Panel Shift
+UI cases passed on each simulator without retries or skips.
+The network observer saw no app-originated activity in 1,242 samples.
+The widest sampling gap was 0.948 seconds.
+
+Xcode 27.2 and iOS Simulator 26.0 ran those tests with 253 tracked
+build inputs matching the checkout. The unsigned release checks and
+all 111 package tests passed. The full mobile suite, hardware
+VoiceOver and iOS 18 runtime remain separate checks.
+
+The large-text shell audits and their seeded checks passed on
+iPhone for Blocky Marty and Few Tiles. Few Tiles also passed the
+default-size shell audit. The new menu endpoint reached the
+instructions below Settings in the large-text layout.
+
+### Blocky Marty play contrast at standard text size
+
+The default shell audit reported contrast without an element on
+the first Play view. It failed in both attempts on the menu change.
+The same report appeared on an untouched copy of `1c756a1` and
+passed on that run's retry. The three failure screenshots matched
+pixel for pixel below the top 50 points. No input fault appeared
+in either simulator log.
+
+The audit also reported contrast on the partially visible control
+at row 3, column 1. Its frame ran from y = 794.3 to 871 on a
+844-point screen. The existing audit handled that identified
+clipped control. The unassigned report remains open as P-15.
+Next compare the starting view with a scroll that fully exposes
+the bottom row, using the same text size. No exception was added.

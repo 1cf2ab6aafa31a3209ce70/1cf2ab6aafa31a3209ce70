@@ -20,3 +20,4 @@ Each item keeps its detail in the record named; this list says what is left and 
 | P-12 | Panel Shift | Verify VoiceOver rack and reveal announcements, Full Keyboard Access, Voice Control and grayscale play across overlapping panels | Epic 10 | [Hardware check](../docs/hardware-check.md) |
 | P-13 | Panel Shift | Review working name, replace scaffold icon, finish audio and art, prepare store metadata and screenshots | Epic 10 | [Content record](../Games/UnscrewTitle/CONTENT.md) |
 | P-14 | Blocky Marty | Identify the intermittent iPad AX3 Pause text report with and without a prior Settings visit | 10.3i | [Pause comparison](audits/mobile-navigation-contact.md#blocky-marty-pause-on-ipad) |
+| P-15 | Blocky Marty | Identify the unassigned contrast report on the standard iPhone play page. Compare the starting view with the fully visible bottom row. | 10.5c | [Play contrast comparison](audits/board-actions.md#blocky-marty-play-contrast-at-standard-text-size) |

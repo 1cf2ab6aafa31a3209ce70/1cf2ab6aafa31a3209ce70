@@ -40,6 +40,7 @@ decisions.
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
+| 10.5d | Continue from an ordinary result at AX5 | Check Next board and Try again before scrolling on the phone, with healthy saved progress. Keep the warning and Retry save reachable if a write fails. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
 ## Evidence
@@ -155,6 +156,12 @@ recorder digest was
 `4fb16937cb19abd2869cf5621299b62a86856b1541e643a6eec8f5998ed4193b`
 across 263 inputs. Only the pre-existing local marker was untracked
 at run start.
+
+A retry at `1c756a1` started at one-minute load 1.69 and ended at
+82.56. Both Panel Shift interactions passed, with verified callback
+p95 measurements of 17.58 ms on iPhone and 18.05 ms on iPad. The
+quiet-host matrix remains open. An initial idle reading alone did
+not describe the conditions during the run.
 
 ### 10.3d · Pause without scrolling past the legend · 2026-12-12
 
@@ -315,3 +322,22 @@ Panel Shift cases, 111 package tests and the unsigned release checks
 passed. Next run the complete mobile suite on a fixed revision and
 check the remaining accessibility cases (10.5). The timing matrix
 still needs a quiet host (10.5a).
+
+### 10.5c · Reach Play and Settings at the largest text size · 2026-12-13
+
+On iPhone at AX5, Play started below the screen even on a fresh
+launch. The compact menu now places Play and Settings ahead of the
+instructions. The title doubles as the menu heading when their
+text matches. Save status and recovery actions appear first.
+
+The [menu viewport check](../audits/board-actions.md#play-and-settings-on-the-large-text-menu)
+checks both actions before any scroll on the fresh menu, two saved
+relaunches and the return from Pause. It opens Play and Settings
+using direct contact. The full instructions remain on the page.
+
+All four focused Panel Shift cases, 111 package tests and the
+unsigned release checks passed. The standard-size Blocky Marty
+play contrast report also reproduced before this change (P-15).
+Verify the ordinary result buttons at AX5 next (10.5d), then the full
+mobile and accessibility checks. Keep timing open until the host
+stays quiet during measurement.
