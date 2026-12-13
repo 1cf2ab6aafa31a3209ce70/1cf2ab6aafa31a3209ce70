@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3i | Read the full Settings sheet at AX5 | Isolate the [unnamed iPad clipping reports](../audits/mobile-navigation-contact.md#settings-retry-at-the-largest-text-size) with and without the sheet over the menu. Check each visible row before changing the layout. |
+| 10.3j | Find Retry save on a small screen | On [iPhone at AX5](../audits/mobile-navigation-contact.md#space-for-the-settings-warning), show the message and Retry together when a preference fails to save. Keep the switch reachable, preserve reading order and verify the setting after retry and relaunch. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
@@ -233,3 +233,19 @@ devices at system AX5. No retries, skips or app networking were observed
 on the final inputs (Xcode 27.2, iOS Simulator 26.0). The full rack and
 legend still need scrolling on the phone. Hardware and focus checks
 remain open. Next, isolate the iPad Settings clipping reports (10.3i).
+
+### 10.3i · Read the Settings warning on iPad · 2026-12-13
+
+Setting the native sheet to page size keeps the full warning and Retry
+save visible under Feedback on iPad at AX5. The old layout hid the
+button below the scroll edge. Keeping the page size at standard text
+sizes also works when a player increases text size while the sheet is
+open. Retry restored the setting after relaunch on both simulators.
+
+The [Settings comparison](../audits/mobile-navigation-contact.md#space-for-the-settings-warning)
+records the failed baseline, unfiltered clipping checks and verified
+swipe dismissal. All 22 Panel Shift tests, 110 package tests and the
+release checks passed. One Blocky Marty Pause audit passed on retry
+and is tracked as P-14. The iPhone still needs a scroll at AX5.
+Address that next (10.3j). iOS 18 runtime, hardware VoiceOver and Full
+Keyboard Access remain unverified for this change.

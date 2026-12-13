@@ -237,9 +237,8 @@ visible button after the sheet shifted. On the next run the event at
 
 The raw audit still failed. The [S-3 observations](../../Games/BlockTitle/ACCESSIBILITY.md)
 at AX3 do not identify these AX5 reports. No exception was added.
-In 10.3i isolate the text behind the iPad sheet and compare the
-visible rows at the same scroll position. Check the action separately
-from the audit, which can shift the form.
+See the [10.3i background comparison](#space-for-the-settings-warning)
+and the separate check of the action without the audit moving the form.
 
 ## Bottom screw on board 7
 
@@ -276,6 +275,111 @@ the phone, then on both devices with system text set to AX5 before
 the first board. Each run passed on the first attempt. Across the five
 device runs the network observer found no app activity in 2,835 samples.
 The longest sampling gap was 5.918 seconds.
+
+## Space for the Settings warning
+
+For 10.3i, open Panel Shift → Settings on iPad (9th generation) in
+portrait at system AX5. Change Sound effects while the first save is
+blocked in a disposable fixture. The original form ran from y = 210 to
+860. The explanation extended to 963.5 and Retry save ended at 1079.
+Even without an error, the Language cell extended to 973. The new
+`testMenuSettingsAtLargestTextSize` caught that last case twice on the
+original shell.
+
+### Separating the sheet from its background
+
+In a temporary copy of `1f79ed0`, compare the same form over the menu
+and over a plain background with only the presenting scroll view
+transparent. Drag up 320 points at slow speed, hold for 0.45 seconds,
+then wait one second. Both backgrounds gave one unnamed `.textClipped`
+finding with no save pending and four with the failed save. The native
+retry repeated those counts. Neither failed run logged a contact fault.
+Removing the visible menu did not eliminate the reports.
+
+In the blocked captures Haptics started at y = 317 on both backgrounds.
+The warning and button were now fully visible. The audit itself shifted
+the form, putting Haptics under the bar and English across the bottom
+edge in its own screenshot. Seven more captures followed the form
+through Language, the device storage notice, the warning about export,
+the Files explanation and all three local data buttons. The text could
+be read by scrolling. XCTest supplied no element or frame to identify
+the particular labels behind its reports.
+
+### Choosing the presentation
+
+A page-sized sheet showed the warning and Retry together. An inline
+title also fit, but made the Settings heading much smaller. A prototype
+that chose a size based on Dynamic Type worked on first presentation.
+When switching from Large to AX5 with the sheet open, the Sound effects
+row grew from 52 to 93.5 points while the form stayed at 580 × 650.
+The warning ran off the bottom again. Only the first attempt exercised
+the live transition. The original probe sent the size change just once.
+The revised probe sends it for each fresh fixture.
+
+Settings now requests the native page size at every text size. On the
+test iPad this is an 810 × 998 sheet. At Large, the normal form fits
+through Delete without scrolling. At AX5 the failed-save message and
+button occupy y ≈ 618–889, below the bar and above the bottom at 1080.
+The dimmed game title still peeks above the sheet.
+
+In a separate iPad run, open Settings, fail a write and change system
+text from Large to AX5 and back. The message stayed visible and Sound
+effects stayed off. After retry and relaunch, a 465-point downward
+drag from the navigation bar in paused Settings left the sheet open
+on both attempts. The archived log showed no input fault. A longer
+drag from near the top through 84% of the form height dismissed the
+sheet. The board stayed paused until Resume.
+
+### Checks on the final layout
+
+On Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), the
+253 tracked build inputs match digest
+`a6a2b89643156349367b35028c5d81ad7e2904123ac534926a9913cc408b7ad2`.
+Only the shared shell and the Panel Shift UI test changed since
+`1f79ed0`. The temporary tests extend the same UI test source.
+`scripts/verify.sh` passed 110 package tests and the unsigned
+release checks for all four targets.
+
+The full Panel Shift suite passed all 22 tests across iPhone 12 and
+iPad (9th generation) without retries. Across eight final simulator
+runs, the observer found no app-originated networking in 2,794 samples.
+The longest sampling gap was 7.9 seconds.
+
+- At system AX5, the unfiltered iPad clipping audit passed both at the
+  top and after the 320-point drag, with and without a failed save.
+  Each drag started from a newly opened sheet. Haptics landed at
+  y ≈ 189.5 in both states. Five further captures reached Delete.
+  This resolves the observed reproduction. The earlier reports remain
+  unnamed. No audit exception changed.
+- Check the action separately. In a new test UUID on each simulator,
+  create an empty `save.pending` directory before changing Sound effects.
+  Remove that empty directory after capturing the warning. Retry save,
+  return to the menu, relaunch and open Settings from the menu and from
+  Pause. Both devices retained the muted switch and resumed play.
+  On iPhone 12 at AX5 the message initially extends below the viewport.
+  Scrolling brings the message and Retry together to y ≈ 283–739.
+- These temporary copies added UI test steps only. Their application
+  inputs matched the checkout. The persistent regression checks the
+  opening switches, the iPad language row, the unfiltered clipping audit
+  and Done. Fault injection stays outside the app.
+
+### Shared shell checks
+
+The default and AX3 shell audits ran on iPad for Blocky Marty and Few
+Tiles. Neither Settings check reported clipping. The existing handling
+of contrast under the navigation bar and the S-3 Dynamic Type findings
+still applied. Full Keyboard Access to Done (S-6) needs its own check.
+
+#### Blocky Marty Pause on iPad
+
+In `testAuditsPassOnShellPagesAtAccessibilityTextSize`, both scans of
+the first Pause view reported potentially inaccessible text with no
+element or frame. The native test retry passed. The failed and passing
+captures had identical pixels below the top 50 points. The archived
+touch log showed no input fault. This happened on Pause after leaving
+Settings, starting a board and pausing. Keep it separate from S-4 in
+Settings. Compare the Pause reading order and accessibility tree with
+and without that visit to Settings before assigning a cause.
 
 ## Current disposition and finite review ledger
 
