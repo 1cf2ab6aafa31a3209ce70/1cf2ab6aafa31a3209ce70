@@ -1,5 +1,18 @@
 import Foundation
 
+/// A title supplies its own display names and stable save identifiers.
+public struct ShellMaterialOption: Identifiable, Sendable {
+    public let id: String
+    public let label: String
+    public let displayLabel: String
+
+    public init(id: String, label: String, displayLabel: String? = nil) {
+        self.id = id
+        self.label = label
+        self.displayLabel = displayLabel ?? label
+    }
+}
+
 /// Title-authored presentation copy for the shared flow. It contains no game rules.
 public struct ShellPresentation: Sendable {
     public let openingMessage: String
@@ -19,13 +32,16 @@ public struct ShellPresentation: Sendable {
     public let successRetryLabel: String
     public let languageName: String
     public let languageMessage: String
+    /// The first option is the default for this title.
+    public let materialOptions: [ShellMaterialOption]
 
     public init(openingMessage: String, menuHeading: String, menuMessage: String,
                 startLabel: String, loadingMessage: String, pauseMessage: String,
                 audioPauseMessage: String, restartLabel: String, successHeading: String,
                 successMessage: String, failureHeading: String, failureMessage: String,
                 retryLabel: String, successRetryLabel: String? = nil,
-                languageName: String, languageMessage: String) {
+                languageName: String, languageMessage: String,
+                materialOptions: [ShellMaterialOption] = []) {
         self.openingMessage = openingMessage
         self.menuHeading = menuHeading
         self.menuMessage = menuMessage
@@ -42,6 +58,7 @@ public struct ShellPresentation: Sendable {
         self.successRetryLabel = successRetryLabel ?? retryLabel
         self.languageName = languageName
         self.languageMessage = languageMessage
+        self.materialOptions = materialOptions
     }
 }
 

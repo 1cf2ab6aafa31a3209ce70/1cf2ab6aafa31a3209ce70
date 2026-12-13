@@ -365,8 +365,6 @@ public struct ShellHeading: View {
 
 @MainActor
 private struct SharedShellSettingsView: View {
-    private static let retryID = "settings.save-retry"
-
     @ObservedObject var controller: ShellController
     let presentation: ShellPresentation
     @Environment(\.dismiss) private var dismiss
@@ -382,7 +380,7 @@ private struct SharedShellSettingsView: View {
                 .onChange(of: revealRetry, initial: true) { _, reveal in
                     // Keep Feedback first. On narrow screens the warning
                     // appears below the fold at accessibility text sizes.
-                    if reveal { scroll.scrollTo(Self.retryID) }
+                    if reveal { scroll.scrollTo(SettingsSaveWarning.retryID) }
                 }
         }
     }
@@ -409,20 +407,30 @@ private struct SharedShellSettingsView: View {
                     SettingsHeader(title: "Feedback")
                 }
                 .disabled(!controller.persistenceReady || controller.recoveryRequired)
-                if controller.saveNeedsRetry, let message = controller.persistenceMessage {
-                    Section {
-                        Text("Save not confirmed. \(message)")
-                            .accessibilityIdentifier("settings.save-message")
-                        ShellActionButton("Retry save", id: Self.retryID, action: controller.retryPersistence)
-                            .disabled(controller.isSaving)
-                            .id(Self.retryID)
-                    }
-                }
+                SettingsSaveWarning(controller: controller)
                 Section {
                     LabeledContent("Language", value: presentation.languageName)
                     Text(presentation.languageMessage)
                 } header: {
                     SettingsHeader(title: "Language")
+                }
+                if let fallback = presentation.materialOptions.first {
+                    let options = presentation.materialOptions
+                    let selected = options.first { $0.id == controller.flow.settings.materialID } ?? fallback
+                    Section {
+                        NavigationLink {
+                            MaterialSettingsView(controller: controller, options: options, fallback: fallback)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Materials")
+                                Text(selected.displayLabel).foregroundStyle(Color.primary)
+                            }
+                        }
+                        .accessibilityLabel("Materials")
+                        .accessibilityValue(selected.label)
+                        .accessibilityIdentifier("settings.materials")
+                    }
+                    .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 }
                 Section {
                     Text(controller.hasPersistence ? "Settings and progress are saved on this device. Automatic backup and sync are disabled. Uninstalling the app or losing the device can erase them." : "Settings apply to this session and reset when the app closes.")
@@ -466,7 +474,7 @@ private struct SharedShellSettingsView: View {
                     confirmation = nil
                 }
             } message: {
-                Text(confirmation == .delete ? "Remove this title’s progress, preferences and recovery files from this device. Other titles and exported copies are unchanged." : "Remove this title’s progress and close the current session. Keep sound, music, haptics and language preferences. This cannot be undone.")
+                Text(confirmation == .delete ? "Remove this title’s progress, preferences and recovery files from this device. Other titles and exported copies are unchanged." : "Remove this title’s progress and close the current session. Keep all preferences. This cannot be undone.")
             }
             .fileExporter(isPresented: $showingExporter, document: exportDocument, contentType: .json, defaultFilename: "\(controller.flow.title.id)-save") { result in
                 if case .failure(let error) = result { controller.reportExportFailure(error) }
@@ -490,6 +498,77 @@ private struct SharedShellSettingsView: View {
             traits.userInterfaceStyle == .dark ? UIColor(red: 0.39, green: 0.69, blue: 1, alpha: 1)
                 : UIColor(red: 0, green: 0.35, blue: 0.8, alpha: 1)
         })
+    }
+}
+
+@MainActor
+private struct SettingsSaveWarning: View {
+    static let retryID = "settings.save-retry"
+    @ObservedObject var controller: ShellController
+    var retryScrollID = SettingsSaveWarning.retryID
+
+    var body: some View {
+        if controller.saveNeedsRetry, let message = controller.persistenceMessage {
+            Section {
+                Text("Save not confirmed. \(message)")
+                    .accessibilityIdentifier("settings.save-message")
+                ShellActionButton("Retry save", id: Self.retryID, action: controller.retryPersistence)
+                    .disabled(controller.isSaving)
+                    .id(retryScrollID)
+            }
+        }
+    }
+}
+
+@MainActor
+private struct MaterialSettingsView: View {
+    private static let retryScrollID = "materials.save-retry"
+    @ObservedObject var controller: ShellController
+    let options: [ShellMaterialOption]
+    let fallback: ShellMaterialOption
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            materialsForm
+                .onChange(of: controller.saveNeedsRetry, initial: true) { _, reveal in
+                    if reveal { scroll.scrollTo(Self.retryScrollID) }
+                }
+        }
+        .navigationTitle("Materials")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var materialsForm: some View {
+        let selected = options.first { $0.id == controller.flow.settings.materialID } ?? fallback
+        return Form {
+            if !controller.saveNeedsRetry, let message = controller.persistenceMessage {
+                Section {
+                    Text(message).accessibilityIdentifier("settings.save-message")
+                }
+            }
+            SettingsSaveWarning(controller: controller, retryScrollID: Self.retryScrollID)
+            Section {
+                ForEach(options) { option in
+                    Button {
+                        if option.id != selected.id { controller.updateSettings(materialID: option.id) }
+                    } label: {
+                        HStack {
+                            Text(option.displayLabel).foregroundStyle(Color.primary)
+                            Spacer()
+                            if option.id == selected.id {
+                                Image(systemName: "checkmark")
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                    .accessibilityLabel(option.label)
+                    .accessibilityIdentifier("settings.material.\(option.label)")
+                    .accessibilityAddTraits(option.id == selected.id ? .isSelected : [])
+                }
+            }
+            .disabled(!controller.persistenceReady || controller.recoveryRequired)
+        }
+        .accessibilityIdentifier("settings.materials-form")
     }
 }
 
