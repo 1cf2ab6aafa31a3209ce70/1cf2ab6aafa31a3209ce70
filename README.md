@@ -6,7 +6,7 @@ GameCore provides a shared iPhone and iPad shell for original offline puzzles. E
 | --- | --- |
 | `BlockTitle` | [Blocky Marty](roadmap/decisions/ADR-010-block-match-rules.md) · 30 block puzzles |
 | `TileTitle` | [Few Tiles](roadmap/decisions/ADR-011-tile-match-rules.md) · 30 layered tile puzzles |
-| `UnscrewTitle` | [Panel Shift](roadmap/decisions/ADR-012-panel-shift.md) · six opening boards in development. Remove every screw from a panel to empty its rack slots. |
+| `UnscrewTitle` | [Panel Shift](roadmap/decisions/ADR-012-panel-shift.md) · seven opening boards in development. Remove every screw from a panel to empty its rack slots. |
 | `DevelopmentTitle` | Practice the shell lifecycle, including restart, success and failure |
 
 ## Build and run

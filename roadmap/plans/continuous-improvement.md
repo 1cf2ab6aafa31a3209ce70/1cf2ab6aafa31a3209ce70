@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria. |
+| 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), including page audits and a seeded failure, and check the epic exit criteria. |
 | 10.5a | Measure Panel Shift on a quiet host | Resume after the host settles following boot and install. Record conditions before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 
 ## Evidence
@@ -422,3 +422,22 @@ All 111 package tests and the unsigned release checks passed.
 Next run the full fixed-revision mobile suite and check the Epic
 10 criteria. The post-install pilot ended before the game launched
 and timing remains open (10.5a).
+
+### 10.5 · Fixed-revision mobile suite · 2026-12-13
+
+At `7b1cb09`, Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g)
+passed 162 app-hosted and UI cases on iPhone 12 and iPad (9th generation).
+Each geometry passed 15 Panel Shift, 28 Practice, 17 Blocky Marty and 21
+Few Tiles cases. No tests retried or skipped. The network observer found
+no app-originated activity in these flows. Practice restored the same
+fixture after shutting down and booting each device, verified its
+unchanged save bytes, and removed the test fixture.
+
+The recorded suites share the same 253 tracked build inputs (aggregate
+SHA-256 `27ea1f16bee30455e3a6c6e2dca6b317143ad482141b9dcd0d97db73f4ed3804`). All 111
+package tests and all four unsigned release checks passed on that source.
+Panel Shift cleared the full seven-board set, replayed board 1, and
+restored seven completions on relaunch. The remaining [Panel Shift
+accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md) include
+page audits and a seeded failure. Minimum-runtime and hardware checks
+remain open, as does quiet-host timing (10.5a).
