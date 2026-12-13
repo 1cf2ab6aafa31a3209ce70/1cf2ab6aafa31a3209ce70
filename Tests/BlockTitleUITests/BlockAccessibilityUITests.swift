@@ -80,7 +80,7 @@ final class BlockAccessibilityUITests: XCTestCase {
         continueAfterFailure = false
         let app = launchBlockTitle(arguments: ["--ui-test-seed-accessibility-violation"])
         waitFor(app.buttons["seeded.violation"])
-        let findings = try audit(app, "menu-seeded", .all, through: app.buttons["shell.settings"])
+        let findings = try audit(app, "menu-seeded", .all, through: lastMenuElement(app))
         let seeded = findings.filter { $0.hasPrefix("FAIL") && $0.contains("seeded.violation") }
         XCTAssertFalse(seeded.isEmpty, "The audit gate did not report the seeded control: \(findings)")
     }
@@ -166,7 +166,7 @@ final class BlockAccessibilityUITests: XCTestCase {
         let app = launchBlockTitle(arguments: arguments)
         switch flow {
         case .shell:
-            findings += try audit(app, "menu-\(suffix)", types, through: app.buttons["shell.settings"])
+            findings += try audit(app, "menu-\(suffix)", types, through: lastMenuElement(app))
 
             tap(app, "shell.settings")
             let form = app.collectionViews["settings.form"]
@@ -300,6 +300,15 @@ final class BlockAccessibilityUITests: XCTestCase {
                       file: file, line: line)
         attachScreen("audit-\(screen)")
         return findings
+    }
+
+    @MainActor
+    private func lastMenuElement(_ app: XCUIApplication) -> XCUIElement {
+        let instructions = app.staticTexts["shell.menu.instructions"]
+        let settings = app.buttons["shell.settings"]
+        waitFor(instructions)
+        waitFor(settings)
+        return instructions.frame.maxY > settings.frame.maxY ? instructions : settings
     }
 
     @MainActor

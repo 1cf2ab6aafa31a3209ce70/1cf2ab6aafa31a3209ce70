@@ -25,7 +25,8 @@ final class UnscrewTitleUITests: XCTestCase {
     @MainActor
     func testMenuSettingsAtLargestTextSize() throws {
         let app = launch(["--shell-large-text"])
-        tap(app, "shell.settings")
+        assertMenuVisible(app, snapshot: "menu-fresh-AX5")
+        app.buttons["shell.settings"].press(forDuration: 0.15)
         let form = app.collectionViews["settings.form"]
         XCTAssertTrue(form.waitForExistence(timeout: allowance))
         capture("settings-largest-text")
@@ -268,7 +269,9 @@ final class UnscrewTitleUITests: XCTestCase {
         app.launchArguments += ["--shell-large-text", "--shell-reduced-motion"]
         app.launch()
         wait(app, "save.progress")
-        tap(app, "shell.start")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 6")
+        assertMenuVisible(app, snapshot: "menu-six-AX5")
+        app.buttons["shell.start"].press(forDuration: 0.15)
         wait(app, "shell.play")
         XCTAssertEqual(layout.value as? String, opening)
         assertPauseVisible(app)
@@ -372,11 +375,16 @@ final class UnscrewTitleUITests: XCTestCase {
         assertFirstBoard()
         XCTAssertEqual(progress.label, "Completed levels: 7")
         capture("set-replay")
+        tap(app, "shell.pause")
+        wait(app, "shell.paused")
+        tap(app, "shell.menu.back")
+        assertMenuVisible(app, snapshot: "menu-paused-return-AX5")
         app.terminate()
         app.launch()
         wait(app, "save.progress")
         XCTAssertEqual(progress.label, "Completed levels: 7")
-        tap(app, "shell.start")
+        assertMenuVisible(app, snapshot: "menu-seven-AX5")
+        app.buttons["shell.start"].press(forDuration: 0.15)
         assertFirstBoard()
         capture("set-relaunch")
     }
@@ -393,6 +401,30 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertTrue(viewport.contains(frame), "Undo \(frame) outside \(viewport)", line: line)
         XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, line: line)
         XCTAssertTrue(undo.isHittable, line: line)
+    }
+
+    @MainActor
+    private func assertMenuVisible(_ app: XCUIApplication, snapshot: String, line: UInt = #line) {
+        wait(app, "shell.menu")
+        let status = app.staticTexts["save.status"]
+        XCTAssertTrue(status.wait(for: \.label, toEqual: "Local data saved", timeout: allowance), line: line)
+        capture(snapshot)
+        let window = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44)
+        let visible = window.intersection(app.scrollViews["shell.scroll"].frame)
+        for id in ["shell.start", "shell.settings"] {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.exists, id, line: line)
+            let frame = button.frame
+            XCTAssertTrue(!frame.isEmpty && visible.contains(frame), "\(id) \(frame) outside \(visible)", line: line)
+            XCTAssertTrue(button.isEnabled && button.isHittable, id, line: line)
+        }
+        let instructions = app.staticTexts["shell.menu.instructions"]
+        XCTAssertTrue(instructions.exists, line: line)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Panel Shift")).count,
+                           1, line: line)
+            XCTAssertGreaterThanOrEqual(instructions.frame.minY, app.buttons["shell.settings"].frame.maxY, line: line)
+        }
     }
 
     @MainActor

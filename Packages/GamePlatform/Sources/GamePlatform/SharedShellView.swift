@@ -23,6 +23,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var showingSettings = false
     @State private var scrollPosition = ScrollPosition(edge: .top)
     private let presentation: ShellPresentation
@@ -59,10 +60,12 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                // Each page's ShellHeading is its one heading; the title's
-                // name repeats above every page.
-                Text(controller.flow.title.displayName)
-                    .font(.largeTitle.bold())
+                let title = Text(controller.flow.title.displayName).font(.largeTitle.bold())
+                if menuTitleIsHeading {
+                    title.accessibilityAddTraits(.isHeader).accessibilityIdentifier("shell.menu")
+                } else {
+                    title
+                }
                 // Keep Resume ahead of the frozen board and save details.
                 // The board stays mounted and the secondary actions stay last.
                 if case .paused(_, let reasons) = controller.flow.state {
@@ -136,7 +139,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         .onChange(of: page) { _, _ in
             // A scrolled menu or board must not push the new heading offscreen.
             // Moves, save updates and changes in pause reasons keep their offset.
-            if showsGameplayHost {
+            if showsGameplayHost || (page == "menu" && menuActionsAboveInstructions) {
                 scrollPosition.scrollTo(edge: .top)
             }
             // A page change removes the control that has keyboard focus. Left
@@ -155,6 +158,19 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         }
     }
 
+    private var menuActionsAboveInstructions: Bool {
+        widthClass == .compact && dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var menuTitleIsHeading: Bool {
+        menuActionsAboveInstructions && page == "menu"
+            && controller.flow.title.displayName == presentation.menuHeading
+    }
+
+    private var menuInstructions: some View {
+        Text(presentation.menuMessage).accessibilityIdentifier("shell.menu.instructions")
+    }
+
     private var displayedSetCompletion: CompletedSetPresentation? {
         guard case .result(_, .success) = controller.flow.state else { return nil }
         return completedSetPresentation()
@@ -168,11 +184,14 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 .accessibilityIdentifier("shell.splash")
         case .menu:
             VStack(alignment: .leading, spacing: 20) {
-                ShellHeading(presentation.menuHeading, id: "shell.menu")
-                Text(presentation.menuMessage)
+                if !menuTitleIsHeading {
+                    ShellHeading(presentation.menuHeading, id: "shell.menu")
+                }
+                if !menuActionsAboveInstructions { menuInstructions }
                 ShellActionButton(presentation.startLabel, id: "shell.start", prominent: true, action: controller.start)
                     .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
+                if menuActionsAboveInstructions { menuInstructions }
             }
         case .loading:
             ProgressView(presentation.loadingMessage)
