@@ -1,0 +1,25 @@
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_74c285fdf2656b 391-401
+  s_0bb841341afc6a::t_c379ff0d7813ad 361-377
+  s_0bb841341afc6a::t_8ff0dbc30606df 378-390
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_c379ff0d7813ad 43
+  s_0bb841341afc6a::t_8ff0dbc30606df 269-279
+  s_0bb841341afc6a::t_74c285fdf2656b 280-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "253650394d3471f0165556de969049261d3b0466",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
