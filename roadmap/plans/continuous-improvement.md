@@ -39,7 +39,6 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3j | Find Retry save on a small screen | On [iPhone at AX5](../audits/mobile-navigation-contact.md#space-for-the-settings-warning), show the message and Retry together when a preference fails to save. Keep the switch reachable, preserve reading order and verify the setting after retry and relaunch. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
@@ -249,3 +248,20 @@ release checks passed. One Blocky Marty Pause audit passed on retry
 and is tracked as P-14. The iPhone still needs a scroll at AX5.
 Address that next (10.3j). iOS 18 runtime, hardware VoiceOver and Full
 Keyboard Access remain unverified for this change.
+
+### 10.3j · Find Retry save on iPhone · 2026-12-13
+
+In compact Settings at accessibility text sizes, a failed save now
+brings the warning and Retry save into view. The form keeps the
+warning after Feedback. On iPhone 12 at system AX5, the whole warning
+fit alongside Retry without a gesture after the failure and when
+reopening Settings. Scrolling back reached Sound effects again.
+
+The [phone and tablet checks](../audits/mobile-navigation-contact.md#finding-retry-save-on-iphone)
+confirmed that retry saved the muted preference and relaunch restored
+it. The simulator clipping, hit region and element description audit
+passed on iPhone with the warning visible. All 44 GamePlatform tests
+and four selected Panel Shift UI cases passed. The full release gates
+remain open for milestone closure, along with hardware focus and the
+iOS 18 runtime check. Next, record Panel Shift timing on a quiet host
+(10.5a).

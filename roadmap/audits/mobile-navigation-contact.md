@@ -381,6 +381,49 @@ Settings, starting a board and pausing. Keep it separate from S-4 in
 Settings. Compare the Pause reading order and accessibility tree with
 and without that visit to Settings before assigning a cause.
 
+## Finding Retry save on iPhone
+
+On iPhone 12 in portrait at system AX5, open Panel Shift Settings and
+turn Sound effects off while writing the preference fails. Use a
+disposable simulator with a new title fixture UUID and insert an empty
+directory at `unscrew/save.pending` in that fixture before the change.
+The original sheet ends at y ≈ 844. The message started at y ≈ 650 and
+extended to y ≈ 991. Retry save was below the viewport. The no-gesture
+visibility assertion failed both times. The simulator logs showed no
+dropped touch.
+
+Settings keeps the warning and action after Feedback. Once writes
+settle with a retry pending, the native form scrolls to bring Retry
+into view on compact widths at accessibility text sizes. The scroll
+also runs when Settings opens with a pending write. There is no
+animation or explicit accessibility focus change. In the first iPhone
+capture the message and button occupied y ≈ 280–737 together. After
+reopening they were at y ≈ 336–793. The same form let the player scroll
+back to Sound effects.
+
+The direct-contact probe retried once with staging still blocked and
+found the warning still present. After reopening, it confirmed the
+full message and button again before removing the empty directory.
+The next Retry restored normal save status. The muted value survived
+relaunch, Settings from Pause, and Resume. The permanent package
+regression checks the previous snapshot while writing is blocked,
+then verifies the new setting and untouched progress from a fresh
+reader after retry.
+
+On Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), the
+supplemental failed-write case passed on iPhone 12 and iPad (9th
+generation) at system AX5. The iPad warning fit at y ≈ 618–889 and
+the Feedback switches stayed in place. The iPhone warning passed
+unfiltered clipping, hit region and element description checks.
+
+The final package run passed all 44 GamePlatform tests. The existing
+large-text Settings and completion/relaunch cases passed once on each
+device against matching build inputs. No retries or app networking
+appeared in those four cases. The full verification run was
+interrupted before its release checks completed. A standard-size
+failed-write comparison, hardware focus and iOS 18 runtime behavior
+remain unverified.
+
 ## Current disposition and finite review ledger
 
 **U10 is addressed for full hosted acceptance of `0b85d51`.** The original six-case local trial, canceled hosted run, verified `cb11d71` pass, later same-input failure and `e8158f2` full iPad failure remain separate historical evidence. The instrumentation changes timing and improves observation. The `2dc849e` recurrence (N06) shows that repeat reliability is not established and narrows that failure to missing Button action entry after an on-target pressed contact. No production guard or action, contact duration, retry, strict postcondition or timeout allowance was changed by these diagnostics. Simulator logs later located N06 in XCTest's input injection, before the app (see Cause above). The collector now retries a failed case once and matches each failed run to an input fault; contacts and postconditions are unchanged, and only the Export wait grew. Epic 05 and Spike 06 are merged; [Epic 07](../epics/07-module-integration.md) is next.
