@@ -1,0 +1,24 @@
+Packages/GamePlatform/Sources/GamePlatform/ShellPresentation.swift
+  s_0bb841341afc6a::t_964f504c4e8283 7,9,12
+  s_0bb841341afc6a::t_67d95689d29792 3-6,8,10-11,13-15,35-36,43-44,61
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_964f504c4e8283 426,556,564
+  s_0bb841341afc6a::t_67d95689d29792 383,410,417-425,427-434,477,504-555,557-563,565-573
+  s_0bb841341afc6a::t_f70fc00321374b 574
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05203705e5ea4c6902903458c372402ab2527a99",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
