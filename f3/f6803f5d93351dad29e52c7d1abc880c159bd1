@@ -1,0 +1,50 @@
+roadmap/audits/mobile-navigation-contact.md
+  s_0bb841341afc6a::t_0e4ce60cca40a7 229-233
+  s_0bb841341afc6a::t_d8fee16d8755f5 244-261
+  s_0bb841341afc6a::t_eb189def717cf3 210-228,234-243
+Packages/GamePlatform/Tests/GamePlatformTests/LocalSaveStoreTests.swift
+  s_0bb841341afc6a::t_d7ad38cbca4059 125,132-134,166
+  s_0bb841341afc6a::t_038a5f901c08f3 155-156,167
+  s_0bb841341afc6a::t_dfd3df6f1aa3c0 120,126,129-130,135-154,157-158
+  s_0bb841341afc6a::t_c20c680178fa94 112-119,121-124,127-128,131,159-165,168-194
+Tests/UnscrewTitleTests/UnscrewTitleModuleTests.swift
+  s_0bb841341afc6a::t_b62e04dffc139b 86,89-92
+  s_313c4d381e3c8d::t_bff9a6158a08f0 93
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_ae32f345e9fdf5 49-55,78,85-87
+  s_0bb841341afc6a::t_d7ad38cbca4059 351-358,370-372,386
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_16e28f445aee93 254-256,282-333,336-339,341,346-352
+  s_0bb841341afc6a::t_9ba041b2ad1a5b 334-335,340,342-345
+  s_0bb841341afc6a::t_51a7dffee5d66b 353-360
+Packages/GamePlatform/Sources/GamePlatform/ShellController.swift
+  s_0bb841341afc6a::t_d7ad38cbca4059 22-26
+  s_0bb841341afc6a::t_038a5f901c08f3 264,269-270
+  s_0bb841341afc6a::t_c95da70c7171a2 18,282,297,322-323,335,339-347
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_a9bb98ce3e1e53 42-43,210-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f3f6803f5d93351dad29e52c7d1abc880c159bd1",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_313c4d381e3c8d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e196a135-9f72-427e-b776-eecc8350800a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
