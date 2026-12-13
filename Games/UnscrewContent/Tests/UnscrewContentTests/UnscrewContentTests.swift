@@ -83,6 +83,7 @@ final class UnscrewContentTests: XCTestCase {
         XCTAssertTrue(game.remove(Screw(panel: 5, cell: 14)))
         XCTAssertEqual(game.panelCounts.map(\.panel), [4, 3, 2, 1, 0])
         XCTAssertEqual(game.panelCounts.map(\.covered), [0, 0, 2, 2, 2])
+        XCTAssertEqual(game.screwsRevealedByLastMove, [Screw(panel: 3, cell: 10), Screw(panel: 4, cell: 14)])
         XCTAssertTrue(game.undo())
         XCTAssertEqual(game.panelCounts, lastScrew)
         XCTAssertTrue(game.undo())
@@ -118,9 +119,19 @@ final class UnscrewContentTests: XCTestCase {
     func testStaleInputAfterUncoverCannotTakeNewScrewInSameCell() throws {
         var game = PanelGame(level: try BundledContent.load().levels[4])
         let stale = Screw(panel: 3, cell: 12)
-        for cell in [10, 14, 12] { XCTAssertTrue(game.remove(Screw(panel: 3, cell: cell))) }
+        let revealed = Screw(panel: 0, cell: 12)
+        for cell in [10, 14] { XCTAssertTrue(game.remove(Screw(panel: 3, cell: cell))) }
+        XCTAssertTrue(game.screwsRevealedByLastMove.isEmpty)
+        XCTAssertTrue(game.remove(stale))
+        XCTAssertEqual(game.screwsRevealedByLastMove, [revealed])
         XCTAssertFalse(game.remove(stale))
-        XCTAssertTrue(game.remove(Screw(panel: 0, cell: 12)))
+        XCTAssertEqual(game.screwsRevealedByLastMove, [revealed])
+        XCTAssertTrue(game.remove(revealed))
+        XCTAssertTrue(game.screwsRevealedByLastMove.isEmpty)
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game.screwsRevealedByLastMove, [revealed])
+        XCTAssertTrue(game.undo())
+        XCTAssertTrue(game.screwsRevealedByLastMove.isEmpty)
     }
 
     func testRejectsForeignCatalogDuplicateIDAndMissingAsset() throws {

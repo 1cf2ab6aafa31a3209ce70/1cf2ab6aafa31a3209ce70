@@ -58,14 +58,24 @@ struct UnscrewTitleGameplayView: View {
         }
     }
 
+    private func revealMessage(for screws: [Screw]) -> String? {
+        guard !screws.isEmpty else { return nil }
+        let names = Set(screws.map(\.panel)).sorted().map { PanelStyle.names[$0] }
+        let marks = names.formatted(.list(type: .and))
+        return screws.count == 1 ? "New \(marks) screw." : "New \(marks) screws."
+    }
+
     var body: some View {
         if let game = session.game {
             let counts = game.panelCounts
             let needsUndo = game.canUndo && game.outcome == .playing && game.needsUndo
             let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
+            let revealed = game.screwsRevealedByLastMove
+            let reveal = revealMessage(for: revealed)
             // Keep the bottom row on screen at the largest phone text size.
             // Both prompts leave the same space for the board after a move.
             let compactPrompt = undoInHeading && session.level?.id == "level-06"
+            let prompt = compactPrompt ? "Find a panel in full view." : hint
             VStack(alignment: .leading, spacing: compactPrompt ? 6 : 12) {
                 if session.playing {
                     boardHeading(game)
@@ -78,9 +88,20 @@ struct UnscrewTitleGameplayView: View {
                             .font(.headline)
                             .accessibilityIdentifier("panel.tip")
                     } else {
-                        Text(compactPrompt ? "Find a panel in full view." : hint)
-                            .accessibilityHint(compactPrompt ? hint : "")
-                            .accessibilityIdentifier("panel.tip")
+                        ZStack(alignment: .topLeading) {
+                            if let reveal {
+                                // Keep the playfield in place as a hidden screw takes over a cell.
+                                Text(prompt).hidden().accessibilityHidden(true)
+                                let shortReveal = revealed.count == 1 ? "New screw in view." : "New screws in view."
+                                Text(dynamicTypeSize.isAccessibilitySize ? shortReveal : reveal)
+                                    .accessibilityHint(dynamicTypeSize.isAccessibilitySize ? reveal : "")
+                                    .accessibilityIdentifier("panel.tip")
+                            } else {
+                                Text(prompt)
+                                    .accessibilityHint(compactPrompt ? hint : "")
+                                    .accessibilityIdentifier("panel.tip")
+                            }
+                        }
                     }
                 }
                 PanelBoard(game: game, counts: counts, reducedMotion: session.reducedMotion, remove: session.remove)
@@ -106,6 +127,11 @@ struct UnscrewTitleGameplayView: View {
                 if needed && session.playing {
                     UIAccessibility.post(notification: .announcement, argument: hint)
                 }
+            }
+            .onChange(of: game.remaining) { previous, remaining in
+                guard remaining.count < previous.count, game.outcome == .playing,
+                      session.playing, !needsUndo, let reveal else { return }
+                UIAccessibility.post(notification: .announcement, argument: reveal)
             }
         }
     }

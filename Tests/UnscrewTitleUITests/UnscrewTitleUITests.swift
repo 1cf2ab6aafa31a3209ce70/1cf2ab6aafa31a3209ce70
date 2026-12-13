@@ -244,6 +244,14 @@ final class UnscrewTitleUITests: XCTestCase {
             tap(app, "shell.result.retry")
             wait(app, "shell.play")
         }
+        func revealTip(for marks: [String]) -> String {
+            let tip = app.staticTexts["panel.tip"].label
+            if tip != "New screws in view." {
+                XCTAssertTrue(tip.hasPrefix("New "), tip)
+                for mark in marks { XCTAssertTrue(tip.contains(mark), tip) }
+            }
+            return tip
+        }
         remove(0, 11, 13)
         advance()
         remove(1, 8, 18)
@@ -292,9 +300,12 @@ final class UnscrewTitleUITests: XCTestCase {
         let last = app.buttons["panel.screw.5.14"]
         XCTAssertEqual(last.value as? String, "1 screw left, 0 covered")
         capture("counts-06-partial")
+        let releaseY = layout.frame.midY
         remove(5, 14)
         XCTAssertFalse(last.exists)
         XCTAssertEqual(app.buttons["panel.screw.4.14"].value as? String, "3 screws left, 0 covered")
+        _ = revealTip(for: ["Square", "Star"])
+        XCTAssertEqual(layout.frame.midY, releaseY, accuracy: 1)
         capture("counts-06-uncovered")
         tap(app, "panel.undo")
         XCTAssertTrue(last.exists)
@@ -302,10 +313,61 @@ final class UnscrewTitleUITests: XCTestCase {
 
         // Plus is the only mark with no exposed screw in the opening.
         remove(5, 14)
-        remove(4, 4, 14, 24)
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let empty = try XCTUnwrap(rack.value as? String)
+        XCTAssertTrue(empty.hasPrefix("0 of 3 holes filled."))
+        remove(4, 4, 24)
+        let star = app.buttons["panel.screw.4.14"]
         let plus = app.buttons["panel.screw.1.14"]
+        let covered = try XCTUnwrap(layout.value as? String)
+        let parked = "2 of 3 holes filled. Star, Star"
+        XCTAssertEqual(rack.value as? String, parked)
+        XCTAssertEqual(star.value as? String, "1 screw left, 0 covered")
+        XCTAssertTrue(star.isHittable && !plus.exists)
+
+        // Send both contacts to the same point without looking up the replacement button.
+        star.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        capture("counts-06-repeat")
+        XCTAssertFalse(star.exists)
+        // The second contact may still address Star or reach the newly visible Plus.
+        let tookPlus = !plus.exists
+        let repeatedLayout = try XCTUnwrap(layout.value as? String)
+        let repeatedRack = tookPlus ? "1 of 3 holes filled. Plus" : empty
+        XCTAssertEqual(rack.value as? String, repeatedRack)
+        XCTAssertEqual(app.staticTexts["panel.tip"].label.contains("Undo"), tookPlus)
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        wait(app, "shell.paused")
+        XCTAssertFalse(layout.exists || rack.exists || plus.exists || app.buttons["panel.undo"].exists)
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        capture("counts-06-repeat-resumed")
+        XCTAssertEqual(layout.value as? String, repeatedLayout)
+        XCTAssertEqual(rack.value as? String, repeatedRack)
+        XCTAssertEqual(plus.exists, !tookPlus)
+        XCTAssertEqual(app.staticTexts["panel.tip"].label.contains("Undo"), tookPlus)
+        if tookPlus { tap(app, "panel.undo") }
+        let revealed = try XCTUnwrap(layout.value as? String)
+        XCTAssertEqual(rack.value as? String, empty)
         XCTAssertTrue(plus.label.contains("Plus panel"))
         XCTAssertEqual(plus.value as? String, "2 screws left, 1 covered")
+        let starReveal = revealTip(for: ["Bar", "Plus", "Triangle"])
+        tap(app, "panel.undo")
+        XCTAssertEqual(layout.value as? String, covered)
+        XCTAssertEqual(rack.value as? String, parked)
+        XCTAssertTrue(star.exists && !plus.exists)
+
+        remove(4, 14)
+        remove(1, 14)
+        XCTAssertFalse(plus.exists)
+        XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. Plus")
+        XCTAssertTrue(app.staticTexts["panel.tip"].label.contains("Undo"))
+        tap(app, "panel.undo")
+        XCTAssertEqual(layout.value as? String, revealed)
+        XCTAssertEqual(rack.value as? String, empty)
+        XCTAssertTrue(plus.exists)
+        XCTAssertEqual(app.staticTexts["panel.tip"].label, starReveal)
         capture("counts-06-plus")
 
         XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
@@ -385,6 +447,12 @@ final class UnscrewTitleUITests: XCTestCase {
 
         // Finish the last board, using the newly exposed screw at each shared cell.
         remove(5, 10, 12, 14)
+        let largeReveal = app.staticTexts["panel.tip"]
+        XCTAssertEqual(largeReveal.label, "New screws in view.")
+        // The preceding legend audit deliberately scrolled past the prompt.
+        for _ in 0..<2 where !safe.contains(largeReveal.frame) { scroll.swipeDown() }
+        XCTAssertTrue(safe.contains(largeReveal.frame))
+        capture("counts-06-reveal-AX5")
         remove(4, 4, 14, 24)
         remove(3, 0, 10, 20)
         remove(2, 20, 22, 24)

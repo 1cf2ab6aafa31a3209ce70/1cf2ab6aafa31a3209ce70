@@ -95,6 +95,16 @@ public struct PanelGame: Equatable, Sendable {
         return result.sorted { $0.cell < $1.cell }
     }
 
+    /// Newly exposed screws in board order. A release can reveal a different
+    /// screw at the very cell where the last screw was removed.
+    public var screwsRevealedByLastMove: [Screw] {
+        guard let last = moves.last, !remaining.contains(last.panel) else { return [] }
+        var previous = self
+        guard previous.undo() else { return [] }
+        let visibleBefore = Set(previous.exposed)
+        return exposed.filter { !visibleBefore.contains($0) }
+    }
+
     @discardableResult
     public mutating func remove(_ screw: Screw) -> Bool {
         guard outcome == .playing, exposed.contains(screw) else { return false }
