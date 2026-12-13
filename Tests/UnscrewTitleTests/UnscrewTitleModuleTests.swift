@@ -69,6 +69,42 @@ final class UnscrewTitleModuleTests: XCTestCase {
         XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
     }
 
+    func testEndingNextBoardKeepsUnsavedWinAvailableForRetry() async throws {
+        let host = try await launch()
+        let session = host.module.session
+        let controller = host.controller
+        let reader = try LocalSaveStore(titleID: "unscrew", root: root)
+        // Block the staging write in this test's temporary store. Reads still work.
+        let pending = reader.directory.appendingPathComponent("save.pending")
+        try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: false)
+        for cell in try XCTUnwrap(session.level).payload.solution {
+            session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+        }
+        await controller.flushPersistence()
+        let warning = try XCTUnwrap(controller.persistenceMessage)
+        let win = controller.progress
+        XCTAssertEqual(win.completedLevels, ["level-01"])
+
+        controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-02")
+        session.fail()
+        guard case .result(_, .failure) = controller.flow.state else { return XCTFail("No failure result") }
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.persistenceMessage, warning)
+        XCTAssertEqual(controller.progress, win)
+        let saved = try await reader.load()
+        XCTAssertTrue(saved.snapshot.progress.completedLevels.isEmpty)
+
+        try FileManager.default.removeItem(at: pending)
+        controller.retryPersistence()
+        await controller.flushPersistence()
+        XCTAssertNil(controller.persistenceMessage)
+        let relaunched = try await launch()
+        XCTAssertEqual(relaunched.controller.progress, win)
+        XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
+    }
+
     func testRestartAndEndRestoreTheSameBoardWithoutCreditingAWin() async throws {
         let host = try await launch()
         let session = host.module.session

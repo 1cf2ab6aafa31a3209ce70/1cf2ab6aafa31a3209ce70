@@ -207,3 +207,75 @@ between that inventory and the final one,
 On those inputs `bash scripts/verify.sh <fresh-output>` passed all 107
 package tests and the four titles' build and release checks. Only
 debug-map paths differed on rebuild.
+
+## Native confirmation at system text sizes
+
+At `be2988e`, the iPhone 12 passed the AX5 test even when the native
+alert hid the last word of the warning below its button area. Both
+buttons worked. The app's large-text override alone left the alert at
+the default size and missed the problem.
+
+The shared message now says “You can’t resume this attempt.” It applies
+before the first move and makes no claim about writes to disk. On both
+devices the complete message fit above both choices at AX5. Keep playing
+preserved the missing screw and Undo. The test opened the alert again,
+chose End board and reached the failure result.
+
+### Reproduce
+
+Use fresh portrait simulators. Follow the [system size commands](#finding)
+after boot and before `xcodebuild test-without-building`. Read back
+`content_size` again after each run. Use `-only-testing:` with the UI test
+target, class and method separated by slashes. Keep the runner's device
+cleanup, network observation and retry reporting.
+
+| Title | System size | UI test | Screenshot |
+| --- | --- | --- | --- |
+| Panel Shift | AX5 | `UnscrewTitleUITests.testPauseAndEndDecisionAtLargestTextSize` | `end-confirmation-AX5` |
+| Blocky Marty | AX3 | `BlockAccessibilityUITests.testAuditsPassOnResultPagesAtAccessibilityTextSize` | `block-end-large-text` |
+| Few Tiles | AX3 | `TileAccessibilityUITests.testAuditsPassOnResultPagesAtAccessibilityTextSize` | `tile-end-large-text` |
+
+### Earlier win after a failed save
+
+For the extra iPhone run at standard size, start
+`testBlockedRackUndoAndFailure` on a new simulator. In the new UI test
+fixture only, create an empty directory named `unscrew/save.pending`
+before the first win. This blocks the staging write while leaving reads
+available. Use only disposable test storage. Compare `end-confirmation`
+and `end-board-result`. The first completion remained in memory and no
+`save.json` existed. Cancelling allowed Undo and confirming left the
+warning and retry available. A simulator notification covered the top
+of the result capture, above the warning.
+
+The app-hosted `testEndingNextBoardKeepsUnsavedWinAvailableForRetry`
+repeats the write failure in temporary storage on both devices. Ending
+board 2 before making a move leaves the first win in memory. A separate
+reader finds no win on disk. After removing the obstruction, retrying
+and relaunching restores the win and opens board 2. The warning shown
+after a write failure still suggests resetting or deleting data. See
+[10.3g](../plans/continuous-improvement.md#queue).
+
+### Run details on 2026-12-12
+
+Xcode 27.2 (27B52), iOS Simulator 26.0 (23A5287g), iPhone 12 and
+iPad (9th generation). All six system-size runs read back the expected
+size before and after the selected test. The three titles showed the
+complete message and choices. The Few Tiles iPad result audit
+[passed on retry](mobile-navigation-contact.md#system-banner-over-the-few-tiles-title).
+Panel Shift exercised both choices at AX5. The two AX3 audits captured
+both choices and selected End board.
+
+The [253-file digest](panel-counts.md#integrated-checks-on-2026-12-12)
+for the new runs on the modified `be2988e` tree was
+`72812b580851ef4d83d24c3a4377add4584af423f32010c8855a255a35a7d723`.
+Only the shared shell view and the Panel Shift app and UI tests
+changed among those inputs. `bash scripts/verify.sh <fresh-output>`
+passed 107 package tests and all four titles' release checks. Rebuilds
+differed only in debug-map paths.
+
+`bash scripts/test-mobile.sh --title UnscrewTitle <fresh-output>`
+passed five app tests and five UI tests on each device without retries
+or skips. The network observer found no app-originated activity in
+801 phone and 747 tablet samples or in the seven focused runs. The
+longest gap was 1.132 seconds. These are local touch checks. Hardware,
+VoiceOver, keyboard focus, iOS 18 and hosted CI remain separate.

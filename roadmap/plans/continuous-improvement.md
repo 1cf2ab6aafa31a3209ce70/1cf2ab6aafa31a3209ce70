@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3c | Read the system confirmation at accessibility sizes | Start with Panel Shift on a fresh iPhone at system AX5. Follow the [system text checks](../audits/board-actions.md) and confirm both choices are reachable. Check the wording after a simulated save failure even if system resizing stalls. |
+| 10.3g | Save an earlier win after a write fails | In [the failed write check](../audits/board-actions.md#earlier-win-after-a-failed-save), the result shows an error number and suggests deleting data. Explain that the change still needs saving and put retry first. Preserve warnings for damaged saves, unsupported versions and failed deletions. Verify retry and relaunch. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
@@ -193,3 +193,16 @@ five UI tests per device without retries or skips on Xcode 27.2 and
 iOS Simulator 26.0. No app network activity was observed. The longest
 phone sampling gap was 14.9 seconds. Hardware speech and grayscale
 remain open. Next, check the native End board alert at system AX5 (10.3c).
+
+### 10.3c · Read the full End board warning · 2026-12-12
+
+On iPhone 12 at system AX5, the native alert hid the last word while both
+choices remained tappable. The [shorter warning](../audits/board-actions.md#native-confirmation-at-system-text-sizes)
+fit on phone and iPad 9 in Panel Shift at AX5 and the other two puzzles
+at AX3. Ending the next board after a failed save preserved the first
+win in memory. Retry saved it and relaunch restored it.
+
+All 20 Panel Shift tests, seven focused runs, 107 package tests and
+four release checks passed locally. Few Tiles on iPad needed one retry
+after a system banner covered its title. Hardware and keyboard checks
+remain open. Next, make retry clear after a failed write (10.3g).

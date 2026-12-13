@@ -67,6 +67,7 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.fail")
         let keep = app.alerts.buttons["Keep playing"]
         XCTAssertTrue(keep.waitForExistence(timeout: allowance))
+        XCTAssertTrue(app.alerts.staticTexts["You can’t resume this attempt."].exists)
         capture("end-confirmation")
         keep.tap()
         wait(app, "panel.blocked")
@@ -81,6 +82,7 @@ final class UnscrewTitleUITests: XCTestCase {
         end.tap()
         wait(app, "shell.result.failure")
         XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
+        capture("end-board-result")
     }
 
     @MainActor
@@ -95,9 +97,26 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.fail")
         let alert = app.alerts["End this board?"]
         XCTAssertTrue(alert.waitForExistence(timeout: allowance))
-        XCTAssertTrue(alert.buttons["Keep playing"].isHittable)
+        let message = alert.staticTexts["You can’t resume this attempt."]
+        let keep = alert.buttons["Keep playing"]
+        let end = alert.buttons["End board"]
+        // The native alert can scroll its message behind the fixed buttons
+        // even when both choices are hittable at the system text size.
+        let visible = app.windows.firstMatch.frame.intersection(alert.frame)
+        for element in [message, keep, end] {
+            let frame = element.frame
+            XCTAssertTrue(!frame.isEmpty && visible.contains(frame), "\(frame) outside \(visible)")
+        }
+        XCTAssertLessThanOrEqual(message.frame.maxY, min(keep.frame.minY, end.frame.minY))
+        XCTAssertTrue(keep.isHittable && end.isHittable)
         capture("end-confirmation-AX5")
-        alert.buttons["End board"].tap()
+        keep.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: allowance))
+        XCTAssertFalse(app.buttons["panel.screw.0.13"].exists)
+        XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
+        tap(app, "shell.fail")
+        XCTAssertTrue(end.waitForExistence(timeout: allowance))
+        end.tap()
         wait(app, "shell.result.failure")
         XCTAssertFalse(app.staticTexts["save.progress"].exists)
     }

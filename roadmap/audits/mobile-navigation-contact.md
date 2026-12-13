@@ -197,6 +197,16 @@ margin beside a centered board, using the scroll view height to set the
 distance. The full-frame assertion, audit criteria and retry limits stay
 unchanged. See the [audit results](board-actions.md#resume-before-the-board).
 
+## System banner over the Few Tiles title
+
+On 2026-12-12 during [10.3c](board-actions.md#native-confirmation-at-system-text-sizes),
+the iPad 9 simulator at system AX3 reported low contrast on “Few Tiles”
+twice on the success page. The log scan found no input fault. In
+`audit-fail-success-large-text-pass0` a system notification overlaps
+the reported title frame (85, 56, 222, 62.5). The same test passed on
+retry with the banner gone. The alert appeared later in the test.
+No contrast exception or retry change was added.
+
 ## Current disposition and finite review ledger
 
 **U10 is addressed for full hosted acceptance of `0b85d51`.** The original six-case local trial, canceled hosted run, verified `cb11d71` pass, later same-input failure and `e8158f2` full iPad failure remain separate historical evidence. The instrumentation changes timing and improves observation. The `2dc849e` recurrence (N06) shows that repeat reliability is not established and narrows that failure to missing Button action entry after an on-target pressed contact. No production guard or action, contact duration, retry, strict postcondition or timeout allowance was changed by these diagnostics. Simulator logs later located N06 in XCTest's input injection, before the app (see Cause above). The collector now retries a failed case once and matches each failed run to an input fault; contacts and postconditions are unchanged, and only the Export wait grew. Epic 05 and Spike 06 are merged; [Epic 07](../epics/07-module-integration.md) is next.
