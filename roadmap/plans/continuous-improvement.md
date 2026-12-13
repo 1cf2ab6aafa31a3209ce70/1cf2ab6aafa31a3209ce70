@@ -39,8 +39,8 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5a | Measure Panel Shift on a quiet host | Time-box a post-boot settling check on one Panel Shift phone simulator. Record load before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria. |
+| 10.5a | Measure Panel Shift on a quiet host | Resume after the host settles following boot and install. Record conditions before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 
 ## Evidence
 
@@ -161,6 +161,21 @@ A retry at `1c756a1` started at one-minute load 1.69 and ended at
 p95 measurements of 17.58 ms on iPhone and 18.05 ms on iPad. The
 quiet-host matrix remains open. An initial idle reading alone did
 not describe the conditions during the run.
+
+#### Post-install settling · 2026-12-13
+
+At `159efad`, one-minute load on the 12-CPU Mac reached 76.78 by
+the phone simulator’s install completion. It peaked at 101.14
+during settling. CPU idle fell to 0% during boot. At cleanup, load was
+33.17 and the last complete interval was 64% idle.
+
+The local preflight used four-second `iostat` samples and discarded
+the cumulative first row. It waited 120 seconds for two complete
+intervals with at least 70% CPU idle and one-minute load at most 12.
+These were diagnostic thresholds for this host. The wait ended
+before the game launched. The owned simulator was deleted and the
+timing matrix stays open. Use the fixed revision mobile suite for
+the next acceptance pass.
 
 ### 10.3d · Pause without scrolling past the legend · 2026-12-12
 
