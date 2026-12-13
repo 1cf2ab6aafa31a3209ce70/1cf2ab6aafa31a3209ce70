@@ -327,14 +327,34 @@ public struct ShellHeading: View {
 
 @MainActor
 private struct SharedShellSettingsView: View {
+    private static let retryID = "settings.save-retry"
+
     @ObservedObject var controller: ShellController
     let presentation: ShellPresentation
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var confirmation: LocalDataAction?
     @State private var exportDocument: SaveExportDocument?
     @State private var showingExporter = false
 
     var body: some View {
+        ScrollViewReader { scroll in
+            settingsPage
+                .onChange(of: revealRetry, initial: true) { _, reveal in
+                    // Keep Feedback first. On narrow screens the warning
+                    // appears below the fold at accessibility text sizes.
+                    if reveal { scroll.scrollTo(Self.retryID) }
+                }
+        }
+    }
+
+    private var revealRetry: Bool {
+        widthClass == .compact && textSize.isAccessibilitySize
+            && controller.saveNeedsRetry && !controller.isSaving
+    }
+
+    private var settingsPage: some View {
         NavigationStack {
             Form {
                 Section {
@@ -355,8 +375,9 @@ private struct SharedShellSettingsView: View {
                     Section {
                         Text("Save not confirmed. \(message)")
                             .accessibilityIdentifier("settings.save-message")
-                        ShellActionButton("Retry save", id: "settings.save-retry", action: controller.retryPersistence)
+                        ShellActionButton("Retry save", id: Self.retryID, action: controller.retryPersistence)
                             .disabled(controller.isSaving)
+                            .id(Self.retryID)
                     }
                 }
                 Section {

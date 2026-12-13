@@ -117,6 +117,40 @@ final class LocalSaveStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testFailedSoundChangeStaysInMemoryUntilRetryPersistsIt() async throws {
+        let writer = try store()
+        let initial = try await writer.load()
+        let saved = try await writer.save(settings: ShellSettings(), progress: progress, generation: initial.generation)
+        let shell = controller(for: writer)
+        shell.finishSplash()
+        await shell.flushPersistence()
+        XCTAssertTrue(shell.flow.settings.soundEnabled)
+
+        // Block staging in this test's store without affecting reads of the saved preferences.
+        let pending = file("save.pending")
+        try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: false)
+        XCTAssertTrue(shell.updateSettings(sound: false))
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.flow.settings.soundEnabled)
+        XCTAssertTrue(shell.saveNeedsRetry)
+        XCTAssertEqual(shell.persistenceMessage, "Retry before closing the game.")
+        XCTAssertFalse(shell.canExportLocalData)
+        let beforeRetry = try await store().load()
+        XCTAssertEqual(beforeRetry.snapshot, saved.snapshot)
+        XCTAssertTrue(beforeRetry.snapshot.settings.soundEnabled)
+
+        try FileManager.default.removeItem(at: pending)
+        shell.retryPersistence()
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.saveNeedsRetry)
+        XCTAssertNil(shell.persistenceMessage)
+        XCTAssertTrue(shell.canExportLocalData)
+        let restored = try await store().load()
+        XCTAssertFalse(restored.snapshot.settings.soundEnabled)
+        XCTAssertEqual(restored.snapshot.progress, progress)
+    }
+
+    @MainActor
     func testInterruptedConfirmationKeepsRetryUntilChangesCanBeExported() async throws {
         let writer = try store()
         let shell = controller(for: writer)
