@@ -3,6 +3,7 @@ import XCTest
 
 final class UnscrewTitleUITests: XCTestCase {
     private let allowance: TimeInterval = 30
+    private let failureAdvice = "Finish one panel first."
 
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
@@ -92,7 +93,7 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
-    func testBlockedRackUndoAndFailure() {
+    func testBlockedRackUndoAndFailure() throws {
         let app = begin()
         tap(app, "panel.screw.0.11")
         tap(app, "panel.screw.0.13")
@@ -124,11 +125,11 @@ final class UnscrewTitleUITests: XCTestCase {
         end.tap()
         wait(app, "shell.result.failure")
         XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
-        capture("end-board-result")
+        try reopenAfterFailure(app, board: 2, screw: "panel.screw.0.10", snapshot: "end-board-result")
     }
 
     @MainActor
-    func testPauseAndEndDecisionAtLargestTextSize() {
+    func testPauseAndEndDecisionAtLargestTextSize() throws {
         let app = begin(["--shell-large-text"])
         tap(app, "panel.screw.0.13")
         tap(app, "shell.pause")
@@ -161,10 +162,56 @@ final class UnscrewTitleUITests: XCTestCase {
         end.tap()
         wait(app, "shell.result.failure")
         XCTAssertFalse(app.staticTexts["save.progress"].exists)
+        try reopenAfterFailure(app, board: 1, screw: "panel.screw.0.13", snapshot: "end-board-result-AX5")
     }
 
     @MainActor
-    func testResultActionsAtLargestTextSize() {
+    private func reopenAfterFailure(_ app: XCUIApplication, board: Int, screw: String, snapshot: String) throws {
+        capture(snapshot)
+        let advice = app.staticTexts[failureAdvice]
+        let back = app.buttons["shell.result.menu"]
+        XCTAssertEqual(back.label, "Back to menu")
+        let scroll = app.scrollViews["shell.scroll"]
+        let visible = scroll.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+        func fits() -> Bool {
+            [advice.frame, back.frame].allSatisfy { !$0.isEmpty && visible.contains($0) }
+        }
+        try app.performAccessibilityAudit(for: .textClipped)
+        let needsScroll = !fits()
+        for _ in 0..<3 {
+            if fits() { break }
+            if back.frame.maxY > visible.maxY { scroll.swipeUp() } else { scroll.swipeDown() }
+        }
+        capture("\(snapshot)-advice")
+        if needsScroll { try app.performAccessibilityAudit(for: .textClipped) }
+        let frames = "Advice \(advice.frame), Back to menu \(back.frame), viewport \(visible)"
+        XCTAssertTrue(fits(), frames)
+        XCTAssertLessThanOrEqual(advice.frame.maxY, back.frame.minY)
+        XCTAssertTrue(back.isEnabled && back.isHittable, frames)
+        back.press(forDuration: 0.15)
+        wait(app, "shell.menu")
+        let progress = app.staticTexts["save.progress"]
+        if board == 1 { XCTAssertFalse(progress.exists) }
+        else { XCTAssertEqual(progress.label, "Completed levels: 1") }
+        let play = app.buttons["shell.start"]
+        XCTAssertTrue(play.isEnabled && play.isHittable)
+        XCTAssertTrue(visible.contains(play.frame), "Play \(play.frame) outside \(visible) after Back to menu")
+        play.press(forDuration: 0.15)
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board \(board) of 7")
+        let target = app.buttons[screw]
+        XCTAssertTrue(target.isEnabled && target.isHittable)
+        let rack = app.descendants(matching: .any)["panel.rack"].value as? String
+        XCTAssertTrue(rack?.hasPrefix("0 of ") == true)
+        XCTAssertFalse(app.buttons["panel.undo"].isEnabled)
+        XCTAssertFalse(app.staticTexts["panel.blocked"].exists)
+        target.press(forDuration: 0.15)
+        XCTAssertTrue(target.waitForNonExistence(timeout: allowance))
+        XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
+    }
+
+    @MainActor
+    func testResultActionsAtLargestTextSize() throws {
         let app = begin(["--shell-large-text"])
         var issues: [String] = []
         func playBoardTwo(after outcome: String, action: String) {
@@ -179,6 +226,12 @@ final class UnscrewTitleUITests: XCTestCase {
             let window = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44)
             let visible = app.scrollViews["shell.scroll"].frame.intersection(window)
             let heading = app.staticTexts[headingID]
+            if outcome == "failure" {
+                let advice = app.staticTexts[failureAdvice].frame
+                if advice.isEmpty || !visible.contains(advice) {
+                    issues.append("Advice \(advice), viewport \(visible)")
+                }
+            }
             let framesFit = [heading.frame, button.frame].allSatisfy { !$0.isEmpty && visible.contains($0) }
             let canPressDirectly = framesFit && button.isHittable
             if canPressDirectly {
@@ -204,6 +257,12 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertTrue(end.waitForExistence(timeout: allowance))
         end.tap()
         playBoardTwo(after: "failure", action: "Try again")
+        tap(app, "panel.screw.0.10")
+        tap(app, "shell.fail")
+        XCTAssertTrue(end.waitForExistence(timeout: allowance))
+        end.tap()
+        wait(app, "shell.result.failure")
+        try reopenAfterFailure(app, board: 2, screw: "panel.screw.0.10", snapshot: "end-board-result-saved-AX5")
         XCTAssertTrue(issues.isEmpty, issues.joined(separator: "\n"))
     }
 

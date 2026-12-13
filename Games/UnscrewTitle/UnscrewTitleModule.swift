@@ -23,7 +23,7 @@ final class UnscrewTitleModule: GameModule {
             audioPauseMessage: "Paused for an audio interruption. Resume when you’re ready.",
             restartLabel: "Restart board", successHeading: "Board cleared",
             successMessage: "Every panel is off the board.", failureHeading: "Board ended",
-            failureMessage: "Try a different order to leave room in the rack.", retryLabel: "Try again",
+            failureMessage: "Finish one panel first.", retryLabel: "Try again",
             successRetryLabel: "Next board",
             languageName: "English", languageMessage: "Panel Shift currently supports English.")
     }
