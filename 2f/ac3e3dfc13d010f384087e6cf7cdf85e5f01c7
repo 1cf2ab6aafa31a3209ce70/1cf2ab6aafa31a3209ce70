@@ -1,0 +1,24 @@
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_ba00579ad2dd4e 119-121
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_a0e9c30e42526f 1,8,14-19,25,27-31,34-36,40-41,43-45,49,51-53,55-57
+  s_0bb841341afc6a::t_d7505a63bec534 26,42,46-48,50
+  s_0bb841341afc6a::t_17cb85d26ac9ed 32-33,37-39,54
+  s_0bb841341afc6a::t_a01370b0199564 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2fac3e3dfc13d010f384087e6cf7cdf85e5f01c7",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
