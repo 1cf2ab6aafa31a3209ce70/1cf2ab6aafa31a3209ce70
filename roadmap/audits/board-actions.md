@@ -489,3 +489,68 @@ at row 3, column 1. Its frame ran from y = 794.3 to 871 on a
 clipped control. The unassigned report remains open as P-15.
 Next compare the starting view with a scroll that fully exposes
 the bottom row, using the same text size. No exception was added.
+
+## Ordinary results at the largest text size
+
+On iPhone 12 at AX5, launch Panel Shift with a clean test save. Remove
+both screws on board 1. Before this change the Next board button ran
+from y = 771.7 to 857 on an 844-point screen. The test checks the scroll
+viewport inside the top and bottom 44 points of the window. Both
+baseline attempts failed that check. The simulator log had no input
+fault. Try again fit on the earlier layout at its retained offset.
+
+At compact widths with accessibility text, the result opens at the
+top. On an ordinary result the primary action follows the heading and
+precedes the explanation. Save status and recovery controls appear
+above the result heading.
+
+Run `testResultActionsAtLargestTextSize` in UnscrewTitleUITests. Check
+the heading and button frames before pressing Next board. On board 2,
+take the bar screw and confirm End board. Check the heading and button
+before pressing Try again. Each press reaches board 2 with one saved
+win and the bar screw restored. The test reports any use of the scroll
+helper as a failure. Compare the `result-success-AX5` and
+`result-failure-AX5` attachments on both models. The full-set case
+`testCountsOnLayeredBoardsAndLargestTextRelaunch` also checks the last
+board and plays board 1 after reopening the app.
+
+### Failed write and relaunch
+
+The supplementary UI case used a scratch copy of the app with an
+extra test. At system AX5 on each simulator, it opened a fresh
+`UIAutomationFixtures/<uuid>/unscrew` save and put an empty directory
+at `save.pending`. Clearing board 1 then showed **Save not confirmed**,
+the instruction to retry before closing, and **Retry save**. The
+warning and full retry button fit before scrolling. The harness
+confirmed that no save had been written, removed its empty directory
+and pressed Retry save. The status changed to **Local data saved** and
+the full **Next board** appeared without a swipe. After relaunch, menu
+progress showed one completed board and Play opened board 2.
+The app-hosted `testEndingNextBoardKeepsUnsavedWinAvailableForRetry`
+covers the related branch that ends the next board before retrying.
+
+### Local checks on 2026-12-13
+
+Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), in portrait.
+Each model passed seven app-hosted and two selected UI tests from the
+checkout and one failed-write case from the scratch copy. No retries or
+skips were recorded. The network observer saw no app-originated traffic
+in 1,509 samples across these four runs. The widest gap was 2.483 seconds.
+
+The 253 [build inputs](panel-counts.md#integrated-checks-on-2026-12-12)
+matched the checkout. The digest was
+`04464cdadb8455b57ddff346e329838c258ecf8689927da8dbf3afb7d175d39c`.
+The earlier failing run preceded the shell change and the final
+heading assertion. The supplementary copy added the fixture test to
+the same app inputs. All 111 package tests and unsigned checks for
+all four titles passed. The rebuilds differed only in debug-map paths.
+
+Blocky Marty and Few Tiles each passed the focused AX3 result-page
+audit and the first win and relaunch case on iPhone 12. The latter
+cases assert the score on the result and open board 2 on relaunch.
+These four cases passed without retries or skips. The observer found
+no app-originated network activity in 486 samples.
+
+The mobile coverage for this change was focused. Full page coverage,
+hosted iOS 18 execution, hardware VoiceOver and Full Keyboard Access
+remain separate checks.

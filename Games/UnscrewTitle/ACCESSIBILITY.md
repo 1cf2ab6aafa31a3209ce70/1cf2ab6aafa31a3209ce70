@@ -49,6 +49,12 @@ board, choose Keep playing and check that Undo releases one slot.
 Ending the attempt should leave the completion count unchanged.
 See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
 
+Win board 1 at AX5 and press Next board without scrolling. Remove the
+bar screw on board 2, then confirm End board. Press Try again without
+scrolling and check the screw is back and the earlier win is still
+saved. Check both button frames before tapping. The phone places the
+explanation below the primary action. The iPad keeps it above.
+
 Clear the last board at AX5. On the result page, check that
 “All 7 boards cleared” and “Replay board 1” are readable together
 before scrolling. Replay should open the first board's two screws.
@@ -62,8 +68,10 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | First move | The left screw identifies the bar panel and has a target at least 44 points on each axis. Either screw starts the puzzle. |
 | Overlap after relaunch | On board 2 the bar has one hidden screw. Removing both plus screws exposes it. Undo covers it again. |
 | Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
-| Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll as needed for replay and completion. |
+| Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll for the full legend and result explanation. |
 | All nine openings | Clear the first six boards. Relaunch at AX5 with reduced motion and press each initial screw on board 7 without scrolling. After each press the screw disappears, Undo is enabled and using it restores that screw and the opening counts. |
+| Ordinary result | The heading and Next board or Try again fit before scrolling on both simulators. Press directly and verify Board 2 of 7, one saved win and the original bar screw. |
+| Failed result save | Block the first win's write on a disposable fixture. Check the warning and Retry save, remove the block, retry and verify the win after relaunch. See the [result audit](../../roadmap/audits/board-actions.md#ordinary-results-at-the-largest-text-size). |
 | Completed set | Finish board 7. Read the completion heading and replay button, then verify board 1 on replay and after relaunch. The ordinary result still says Next board after earlier wins. |
 | Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
 

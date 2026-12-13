@@ -39,9 +39,9 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
-| 10.5d | Continue from an ordinary result at AX5 | Check Next board and Try again before scrolling on the phone, with healthy saved progress. Keep the warning and Retry save reachable if a write fails. |
-| 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
+| 10.5e | Resume after revealing a covered screw | Repeat a tap as a panel releases, background and resume, then Undo. Use the shared cell on board 7 to check screw identity, counts and the rack in the real title. |
+| 10.5a | Measure Panel Shift on a quiet host | Time-box a post-boot settling check on one Panel Shift phone simulator. Record load before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
+| 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria. |
 
 ## Evidence
 
@@ -341,3 +341,18 @@ play contrast report also reproduced before this change (P-15).
 Verify the ordinary result buttons at AX5 next (10.5d), then the full
 mobile and accessibility checks. Keep timing open until the host
 stays quiet during measurement.
+
+### 10.5d · Continue from an ordinary result at AX5 · 2026-12-13
+
+At `d7cc2a8`, the result heading and **Next board** or **Try again**
+fit before scrolling on iPhone 12 and iPad (9th generation). Each
+action opened board 2 with one saved win. Both full-set checks also
+reached replay and reopened with seven completions.
+
+The [result audit](../audits/board-actions.md#ordinary-results-at-the-largest-text-size)
+records the clipped baseline and the system AX5 check with a blocked
+write. Retry save restored the first win after relaunch on both
+simulators. All 20 focused Panel Shift checks, 111 package tests and
+four titles' unsigned release gates passed. Next cover rapid input
+and interruption when releasing a layered screw (10.5e). Complete
+the remaining mobile and accessibility checks for Epic 10.
