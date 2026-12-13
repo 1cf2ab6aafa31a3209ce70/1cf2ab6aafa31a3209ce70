@@ -61,6 +61,34 @@ final class BlockModuleTests: XCTestCase {
         XCTAssertEqual(relaunched.module.session.game?.levelID, "intro-02", "Saved progress chooses the next board")
     }
 
+    func testResetWhilePausedStartsAtTheFirstBoardWithoutRelaunching() async throws {
+        let host = try host()
+        await launchAndPlay(host)
+        let controller = host.controller
+        let session = host.module.session
+        for index in [3, 4, 5] { session.select(index) }
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.progress.completedLevels, ["intro-01"])
+        controller.restart()
+        await waitUntil { controller.flow.inputIsActive }
+        XCTAssertEqual(session.game?.levelID, "intro-02")
+
+        controller.pause()
+        controller.restart()
+        await waitUntil { controller.flow.inputIsActive }
+        XCTAssertEqual(session.game?.levelID, "intro-02", "Restart keeps the current board")
+
+        controller.pause()
+        guard case .paused = controller.flow.state else { return XCTFail("Board 2 did not pause") }
+        controller.resetProgress()
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.flow.state, .menu)
+        XCTAssertEqual(controller.progress, SaveProgress())
+        controller.start()
+        await waitUntil { controller.flow.inputIsActive }
+        XCTAssertEqual(session.game?.levelID, "intro-01")
+    }
+
     func testStuckBoardStaysInPlayForUndoAndEndingItRecordsNothing() async throws {
         try await seed(SaveProgress(completedLevels: ["intro-01"]))
         let host = try host()

@@ -73,11 +73,12 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         guard preparationEpoch == epoch, request.titleID == catalog.envelope.titleID else {
             throw ContentValidationError(message: "Superseded preparation or another title's catalog")
         }
-        let next: UnscrewContentLevel
-        if game?.outcome != .cleared, let current = catalog.levels.first(where: { $0.id == level?.id }) {
+        // A fresh or reset save starts at its first unfinished board.
+        // Once the set is complete, restart an uncleared replay in place.
+        var next = catalog.nextLevel(after: progress, following: level?.id)
+        if progress.completedLevels.contains(next.id),
+           game?.outcome != .cleared, let current = catalog.levels.first(where: { $0.id == level?.id }) {
             next = current
-        } else {
-            next = catalog.nextLevel(after: progress, following: level?.id)
         }
         let index = catalog.levels.firstIndex { $0.id == next.id } ?? 0
         staged = (request, next, index + 1, catalog.levels.count)

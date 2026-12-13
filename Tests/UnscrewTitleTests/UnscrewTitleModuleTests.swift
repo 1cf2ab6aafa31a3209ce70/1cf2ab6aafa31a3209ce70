@@ -130,6 +130,48 @@ final class UnscrewTitleModuleTests: XCTestCase {
         XCTAssertTrue(session.reducedMotion)
     }
 
+    func testResetProgressDiscardsPausedSecondBoard() async throws {
+        try await assertFreshStart { $0.resetProgress() }
+    }
+
+    func testDeleteLocalDataDiscardsPausedSecondBoard() async throws {
+        try await assertFreshStart { $0.deleteLocalData() }
+    }
+
+    private func assertFreshStart(_ clearProgress: (ShellController) -> Void) async throws {
+        let host = try await launch()
+        let session = host.module.session
+        let controller = host.controller
+        func winBoard() throws {
+            for cell in try XCTUnwrap(session.level).payload.solution {
+                session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+            }
+        }
+        try winBoard()
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.progress.completedLevels, ["level-01"])
+        controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-02")
+        controller.pause()
+        controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-02")
+
+        controller.pause()
+        clearProgress(controller)
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.flow.state, .menu)
+        XCTAssertEqual(controller.progress, SaveProgress())
+        controller.start()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-01")
+        try winBoard()
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.progress.completedLevels, ["level-01"])
+        XCTAssertEqual(controller.progress.unlockedLevels, ["level-02"])
+    }
+
     func testClearEveryBoardAndWrapThroughRealHost() async throws {
         let host = try await launch()
         let session = host.module.session
@@ -146,5 +188,16 @@ final class UnscrewTitleModuleTests: XCTestCase {
         await host.controller.flushPersistence()
         XCTAssertEqual(host.controller.progress.completedLevels.count, catalog.levels.count)
         XCTAssertEqual(session.level?.id, "level-01")
+
+        for cell in try XCTUnwrap(session.level).payload.solution {
+            session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+        }
+        host.controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-02")
+        host.controller.pause()
+        host.controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-02")
     }
 }
