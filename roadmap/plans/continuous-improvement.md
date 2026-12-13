@@ -40,6 +40,7 @@ decisions.
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
+| 10.5b | See when the Panel Shift set is complete | Play through the last board in the actual app. Clearly identify completion and what the replay action does. Verify the first board and all seven saved completions after relaunch. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
 ## Evidence
@@ -265,3 +266,19 @@ and four selected Panel Shift UI cases passed. The full release gates
 remain open for milestone closure, along with hardware focus and the
 iOS 18 runtime check. Next, record Panel Shift timing on a quiet host
 (10.5a).
+
+### 10.3k · Start on the first board after clearing progress · 2026-12-13
+
+After clearing progress mid-board, all three puzzles now use the saved
+progress to decide where Play begins. In Panel Shift the old path could
+show zero completions yet keep board 2. Resetting or deleting data
+now opens board 1 immediately on the next Play. A regular Restart
+continues to replay the current board.
+
+The [reset reproduction](../audits/board-actions.md#play-after-clearing-progress)
+records the failed baseline, the phone and tablet checks, and the
+relaunch result. All 34 selected simulator cases, 111 package tests,
+and the unsigned release checks passed. The host was busy when this
+run began, so the live timing baseline remains open (10.5a). The next
+independent playthrough should cover the last board and make the wrap
+back to board 1 clear in the game (10.5b).

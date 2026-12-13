@@ -358,3 +358,44 @@ All nine passed without retries or skips. Restarting the simulator
 also preserved the settings and progress. No app networking appeared
 in 503 samples. Hardware, VoiceOver, keyboard focus, iOS 18 and hosted
 CI remain separate checks.
+
+## Play after clearing progress
+
+In Panel Shift, clear board 1, open board 2, then Pause → Settings.
+Confirm Reset progress or Delete local data. Close Settings and press
+Play without quitting. Before the fix the menu showed zero completions,
+yet Play opened board 2. Clearing it recorded only level-02 and
+unlocked level-03. Both real-host tests reproduced this on iPad
+(9th generation), including on retry, with no simulator input fault.
+The same selection rule was present in Blocky Marty and Few Tiles.
+
+Each puzzle title now chooses the first unfinished board from the
+current progress. That makes either clear action start at board 1.
+Once the full set is complete, an uncleared replay can still be
+restarted on its own board. Clearing that replay advances through the
+catalog as before. The change uses the existing save format and the
+existing confirmation controls.
+
+On iPhone 12 and iPad (9th generation), the Panel Shift checks
+confirmed both actions in Settings. Play opened board 1 without
+relaunching. After winning it, the saved completion count was one
+and relaunch correctly opened board 2. Both device runs passed seven
+app-hosted cases plus the temporary UI case. No cases retried or
+skipped, and no app-originated networking appeared in 582 samples.
+The widest sampling gap was 2.625 seconds.
+
+The simulator used Xcode 27.2 (27B52) and iOS 26.0 (23A5287g).
+The temporary copy matched all tracked build inputs except for the
+added UI test. The chooser and its permanent regression tests were
+the same as the checkout.
+
+Blocky Marty passed eight module cases and Few Tiles passed ten on
+iPad, including their new reset and deletion cases. Neither retried
+or skipped. Both confirmed regular Restart holds the current board.
+Panel Shift also checked restarting board 2 after completing the set
+and wrapping back to board 1.
+
+`scripts/verify.sh` passed all 111 package tests and the unsigned
+release checks for all four targets. Release rebuilds differed only
+in debug-map paths. iOS 18 runtime, hardware and the full mobile
+suite remain separate from these focused checks.
