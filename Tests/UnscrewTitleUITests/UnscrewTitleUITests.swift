@@ -240,11 +240,23 @@ final class UnscrewTitleUITests: XCTestCase {
         wait(app, "shell.paused")
         XCTAssertFalse(app.buttons["shell.pause"].exists)
         capture(snapshot)
-        tap(app, "shell.resume")
+        // Check the scroll viewport before pressing directly. The tap helper
+        // could otherwise reveal a clipped action and hide the regression.
+        let viewport = app.windows.firstMatch.frame.intersection(app.scrollViews["shell.scroll"].frame)
+        let paused = app.staticTexts["shell.paused"].frame
+        let resume = app.buttons["shell.resume"]
+        let button = resume.frame
+        XCTAssertTrue(!paused.isEmpty && viewport.contains(paused), "Paused \(paused) outside \(viewport)")
+        XCTAssertTrue(viewport.contains(button), "Resume \(button) outside \(viewport)")
+        XCTAssertGreaterThanOrEqual(min(button.width, button.height), 44)
+        XCTAssertTrue(resume.isEnabled && resume.isHittable)
+        resume.press(forDuration: 0.15)
         wait(app, "shell.play")
+        assertPauseVisible(app)
         XCTAssertFalse(app.buttons[screw].exists)
         XCTAssertEqual(app.staticTexts["panel.tip"].label, recovery)
         XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
+        capture("\(snapshot)-resumed")
     }
 
     @MainActor

@@ -24,6 +24,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingSettings = false
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     private let presentation: ShellPresentation
     private let forceReducedMotion: Bool
     private let resultSummary: () -> String?
@@ -52,6 +53,17 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 // name repeats above every page.
                 Text(controller.flow.title.displayName)
                     .font(.largeTitle.bold())
+                // Keep Resume ahead of the frozen board and save details.
+                // The board stays mounted and the secondary actions stay last.
+                if case .paused(_, let reasons) = controller.flow.state {
+                    ShellHeading("Paused", id: "shell.paused")
+                    Text(reasons.contains(.audioInterruption) ? presentation.audioPauseMessage : presentation.pauseMessage)
+                    if let message = controller.resumeMessage {
+                        Text(message).foregroundStyle(.secondary)
+                    }
+                    ShellActionButton("Resume", id: "shell.resume", prominent: true, action: controller.resume)
+                        .disabled(reasons.contains(.applicationInactive))
+                }
                 if showsGameplayHost {
                     gameplayHost()
                 }
@@ -76,6 +88,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             .padding(24)
             .frame(maxWidth: .infinity)
         }
+        .scrollPosition($scrollPosition)
         .accessibilityIdentifier("shell.scroll")
         .background(Color(.systemGroupedBackground))
         .overlay(alignment: .top) {
@@ -106,6 +119,11 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             controller.setReducedMotion(enabled)
         }
         .onChange(of: page) { _, _ in
+            // A scrolled menu or board must not push the new heading offscreen.
+            // Moves, save updates and changes in pause reasons keep their offset.
+            if showsGameplayHost {
+                scrollPosition.scrollTo(edge: .top)
+            }
             // A page change removes the control that has keyboard focus. Left
             // alone, Full Keyboard Access keeps its highlight on the removed
             // control whenever nothing takes its place, so ask the focus system
@@ -142,14 +160,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             ShellActionButton("Back to menu", id: "shell.menu.back", action: controller.returnToMenu)
         case .playing:
             gameplayControls(reducesMotion)
-        case .paused(_, let reasons):
-            ShellHeading("Paused", id: "shell.paused")
-            Text(reasons.contains(.audioInterruption) ? presentation.audioPauseMessage : presentation.pauseMessage)
-            if let message = controller.resumeMessage {
-                Text(message).foregroundStyle(.secondary)
-            }
-            ShellActionButton("Resume", id: "shell.resume", prominent: true, action: controller.resume)
-                .disabled(reasons.contains(.applicationInactive))
+        case .paused:
             ShellActionButton(presentation.restartLabel, id: "shell.restart", action: controller.restart)
             ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
             ShellActionButton("Back to menu", id: "shell.menu.back", action: controller.returnToMenu)

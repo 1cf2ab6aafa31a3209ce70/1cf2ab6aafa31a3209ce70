@@ -21,8 +21,9 @@ explain the counts, saves and new board numbering.
 Check for a single Pause button by the board number. On boards 5–7, the
 whole button should be visible before scrolling. At AX5, relaunch into
 board 7 and take the bar screw. Pause should still be visible above the
-recovery hint. Pause and resume, then check that the screw stays parked,
-the hint remains and Undo restores the board. With a full rack, select
+recovery hint. Pause and check the complete Resume button before any
+swipe. Press it directly and check that the screw stays parked, the
+hint remains and Undo restores the board. With a full rack, select
 End board, choose Keep playing and check that Undo releases one slot.
 Ending the attempt should leave the completion count unchanged.
 See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
@@ -38,6 +39,15 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | All nine openings | Clear through the new sixth board. Relaunch at AX5 with reduced motion and try every initial screw on board 7. After each press the screw disappears, Undo is enabled and using it restores the opening counts. |
 
 ## Findings and limits
+
+In 10.3e, both portrait simulators showed the entire Paused heading and
+Resume button on board 2 at standard size and board 7 at AX5. The iPhone
+also showed the full title after starting from a scrolled menu. Compare
+`counts-06-recovery`, `paused-06-AX5` and `paused-06-AX5-resumed`. The
+resumed iPhone view needed one swipe for Undo. The iPad showed Undo
+alongside the rack. Touch tests leave keyboard and VoiceOver focus open.
+
+### Before moving Resume
 
 In 10.3d, the iPhone 12 stacked Pause below the board number at AX5.
 The iPad (9th generation) kept both on one line. After a wrong first

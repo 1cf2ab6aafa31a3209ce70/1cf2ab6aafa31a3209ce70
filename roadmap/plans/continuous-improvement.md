@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3e | See Resume as soon as play pauses | At AX5 take the bar on board 7 and pause. In `paused-06-AX5`, Resume is offscreen on iPhone 12 and partly visible on iPad. Check the full frame and focus before scrolling. Preserve the board, then resume and undo. Check the menu scroll offset on entry. |
+| 10.3f | Undo a wrong move where the warning appears | On board 7 at AX5, the iPhone shows the recovery hint but requires a swipe to reach Undo. Try putting the existing Undo action by the hint when space is tight. Keep a single accessible action, the screw targets and the iPad rack layout. Test recovery after Resume and with a full rack. |
 | 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Verify the revised wording during a failed save. |
 | 10.4d | Read the marks at the largest text size | At AX5 the count labels grow and the legend becomes one column, but the marks keep their original size. Compare larger marks or short names and verify the full legend while scrolling. Check actual VoiceOver speech and grayscale on hardware. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
@@ -151,3 +151,16 @@ Panel Shift tests passed on each of iPhone 12 and iPad (9th generation),
 iOS Simulator 26.0. The [audit](../audits/board-actions.md#pause-placement-checks)
 records the inputs, checks and limits. The AX5 phone needed a swipe to
 reach Resume, making 10.3e the next action.
+
+### 10.3e · Resume without scrolling · 2026-12-12
+
+At standard size and AX5, the complete Resume button now appears above
+the frozen board. Removing the bar screw, pausing and resuming preserved
+the mistake and Undo. The full title appeared after starting from a
+scrolled menu. Both iOS 26.0 simulators passed eight Panel Shift tests
+and three navigation tests each. Both other puzzles passed focused
+iPhone audits after a short swipe in the test helper was fixed. All
+107 package tests and four titles' release checks passed. See the
+[audit](../audits/board-actions.md#resume-before-the-board) for the
+earlier failures and manual focus checks. In `paused-06-AX5-resumed`
+the iPhone still separates the Undo hint from its action. Try 10.3f next.

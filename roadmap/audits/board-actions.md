@@ -152,3 +152,58 @@ activity from the app was observed during these flows.
 | --- | ---: | ---: | ---: |
 | iPhone 12 | 758 | 688 | 2.431 s |
 | iPad (9th generation) | 680 | 618 | 3.736 s |
+
+## Resume before the board
+
+At `8a93e93` the phone needed a swipe to reach Resume on board 7 at AX5.
+On iPad, tapping worked even though part of the button was cut off.
+The shared shell now shows the paused heading, message and Resume before
+the frozen board. Save details still precede Restart, Settings and Back
+to menu. The shell scrolls to the top on entering play or pause, including
+after starting from a scrolled menu. A move or a save does not trigger it.
+
+Run `bash scripts/test-mobile.sh --title UnscrewTitle <fresh-output>`.
+Remove the bar screw on board 2 at standard size and on board 7 at AX5
+after relaunch. Compare `paused-02` and `paused-06-AX5` with the earlier
+captures. Both cases check the full frames of the paused heading and
+Resume inside the viewport before a direct press. In the `-resumed`
+captures the screw is still out, the hint recommends Undo and the
+board number and Pause are visible. On iPhone the full title is visible
+in `pause-06-AX5-opening`. One swipe is still needed for Undo on board 7.
+On iPad the rack and Undo fit. The tests exercise touch. Full Keyboard
+Access, VoiceOver, minimum-runtime and hardware checks remain separate.
+
+### Local checks on 2026-12-12
+
+Xcode 27.2 (27B52), iOS Simulator 26.0 (23A5287g), portrait. Run
+`bash scripts/test-mobile.sh --navigation-only <fresh-output>` for the
+practice title, including backgrounding, explicit resume and rotation.
+For the two other puzzles, the local runner passed `-only-testing`
+selectors to xcodebuild for `testAuditsPassOnShellPagesAtDefaultTextSize`
+and `testAuditsPassOnShellPagesAtAccessibilityTextSize` in each title's
+accessibility suite on iPhone 12. These were focused checks.
+
+| Suite | iPhone 12 | iPad (9th generation) | Network samples, phone / tablet |
+| --- | ---: | ---: | --- |
+| Panel Shift | 8 | 8 | 744 / 706 |
+| Practice navigation | 3 | 3 | 243 / 204 |
+| Blocky Marty shell | 2 | — | 384 / — |
+| Few Tiles shell | 2 | — | 293 / — |
+
+The table covers passing runs with no skips, retries or observed
+app-originated networking. The first Blocky Marty audit exposed a
+[short test gesture](mobile-navigation-contact.md#n11-short-swipes-on-the-paused-page)
+on both attempts at default size. After the helper change, one launch
+stalled before a test began. It was interrupted after four minutes with
+no app process in 477 samples. A fresh simulator passed both audits.
+
+Using the [253-file digest](panel-counts.md#integrated-checks-on-2026-12-12),
+the Panel Shift, practice and first Blocky Marty runs on the modified
+`8a93e93` tree used
+`edce82bb30d118e0140667da6a8c837c9f0cfd078d4081f6aa756c905ac09728`.
+Only `BlockUITestSupport.swift` and `TileUITestSupport.swift` changed
+between that inventory and the final one,
+`8c89929c54781969e3d2cb6400e7288f2ff8919d1ce51fa6a9ccdf8ea5b7478c`.
+On those inputs `bash scripts/verify.sh <fresh-output>` passed all 107
+package tests and the four titles' build and release checks. Only
+debug-map paths differed on rebuild.

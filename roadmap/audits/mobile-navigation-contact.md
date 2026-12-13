@@ -178,6 +178,25 @@ The [promotion PR 28 run 39295644183](https://github.com/1cf2ab6aafa31a3209ce70/
 
 The collector now counts a failed run whose message names this launch timeout as explained, and records the count as `launchTimeouts` in `<model>-retries.json`. Against the retained bundles, it explains this retry and leaves the N09 classification unchanged.
 
+## N11 short swipes on the paused page
+
+On 2026-12-12 during [10.3e](board-actions.md#resume-before-the-board), the paused
+Blocky Marty board covered the middle of the iPhone 12 screen at standard
+size. The UI test avoided starting a swipe on SpriteKit by swiping on the
+save label. Both attempts at `testAuditsPassOnShellPagesAtDefaultTextSize`
+left Back to menu hittable but extending to y = 848.67 in an 844-point
+window. The AX3 case passed. The earlier N06 entry in the same iOS 26.0
+bundle occurred at 17:27:01, before either default-size attempt. The
+later backboardd events show touches delivered to BlockTitle.
+
+In the exported XCTest attachments, examine the coordinate pairs in
+the synthesized events. All 32 save-label gestures ran from y = 573.67
+to y = 563.33 in about 10 ms. The scroll view gestures travelled 200
+points. In both SpriteKit puzzles the helper now drags vertically in the
+margin beside a centered board, using the scroll view height to set the
+distance. The full-frame assertion, audit criteria and retry limits stay
+unchanged. See the [audit results](board-actions.md#resume-before-the-board).
+
 ## Current disposition and finite review ledger
 
 **U10 is addressed for full hosted acceptance of `0b85d51`.** The original six-case local trial, canceled hosted run, verified `cb11d71` pass, later same-input failure and `e8158f2` full iPad failure remain separate historical evidence. The instrumentation changes timing and improves observation. The `2dc849e` recurrence (N06) shows that repeat reliability is not established and narrows that failure to missing Button action entry after an on-target pressed contact. No production guard or action, contact duration, retry, strict postcondition or timeout allowance was changed by these diagnostics. Simulator logs later located N06 in XCTest's input injection, before the app (see Cause above). The collector now retries a failed case once and matches each failed run to an input fault; contacts and postconditions are unchanged, and only the Export wait grew. Epic 05 and Spike 06 are merged; [Epic 07](../epics/07-module-integration.md) is next.

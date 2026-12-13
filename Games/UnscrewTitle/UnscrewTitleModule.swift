@@ -19,7 +19,7 @@ final class UnscrewTitleModule: GameModule {
             openingMessage: "Opening Panel Shift", menuHeading: "Panel Shift",
             menuMessage: "Take out the screws to slide each panel away. Finish a panel to free its space in the rack.",
             startLabel: "Play", loadingMessage: "Setting up the board",
-            pauseMessage: "Paused. Resume when you’re ready.",
+            pauseMessage: "Resume when you’re ready.",
             audioPauseMessage: "Paused for an audio interruption. Resume when you’re ready.",
             restartLabel: "Restart board", successHeading: "Board cleared",
             successMessage: "Every panel is off the board.", failureHeading: "Board ended",
