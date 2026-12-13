@@ -10,6 +10,12 @@ full list, including completely hidden panels. Each exposed screw also
 has its own panel's remaining and covered counts. The visual legend is
 hidden from accessibility to avoid a second copy of the whole list.
 
+Enlarge the text and compare the shapes beside the counts. The symbols
+and their backgrounds grow together. The backgrounds range from 28 to
+64 points square to leave room for the covered count on narrow screens.
+This keeps the names in the spoken description and avoids adding a third
+line to each row.
+
 On the last board, take the bar screw first. Check that the hint changes
 to recommend Undo before the rack fills. Undo should remove the warning.
 Taking the top three hexagon screws instead exposes two more screws.
@@ -41,8 +47,26 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
 | Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll as needed for replay and completion. |
 | All nine openings | Clear through the new sixth board. Relaunch at AX5 with reduced motion and try every initial screw on board 7. After each press the screw disappears, Undo is enabled and using it restores the opening counts. |
+| Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
 
 ## Findings and limits
+
+### Legend at the largest text size
+
+Compare board 7 against `3ac7f89`. At standard text size the rendered
+pixels in `counts-06` matched below the top 50 points on each device.
+At AX5 the colored squares in `counts-06-AX5-scroll` grew from 28 to
+64 points. The symbols grew too. On the iPad, for example, the dark
+part of the bar grew from about 12 to 28 points wide.
+
+On the iPhone 12 the first swipe showed the hexagon, star, square and
+triangle. The next capture, `counts-06-AX5-bottom`, showed the triangle,
+plus and bar. On the iPad (9th generation) one swipe showed all six.
+In the grayscale preview the six shapes remained distinct. The counts
+matched the board, including the fully covered plus. The app-hosted
+test checks the rendered size of each square. Review the symbols in
+the captures since the visual legend has no separate VoiceOver stops.
+Hardware grayscale and VoiceOver speech still need a device check.
 
 ### Undo beside Pause
 

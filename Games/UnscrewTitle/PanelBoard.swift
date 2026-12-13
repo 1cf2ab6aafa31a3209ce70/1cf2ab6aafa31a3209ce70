@@ -212,22 +212,35 @@ struct UnscrewTitleGameplayView: View {
     }
 }
 
+struct PanelLegendMark: View {
+    let panel: Int
+    @ScaledMetric(relativeTo: .subheadline) private var scaledSide: CGFloat = 28
+
+    var body: some View {
+        // Leave room for the covered count even in a narrow, single-column legend.
+        let side = min(64, max(28, scaledSide))
+        Image(systemName: PanelStyle.marks[panel])
+            .font(.system(size: side / 2, weight: .black))
+            .foregroundStyle(PanelStyle.ink)
+            .frame(width: side, height: side)
+            .background(PanelStyle.colors[panel], in: RoundedRectangle(cornerRadius: side / 4))
+    }
+}
+
 /// Keep the legend below the rack so changing counts never resize the playfield.
 /// The layout summary and each screw already speak this information.
 private struct PanelCountsView: View {
     let counts: [PanelGame.PanelCount]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 104
+    @ScaledMetric(relativeTo: .subheadline) private var markSpacing: CGFloat = 6
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: columnWidth), spacing: 8, alignment: .leading)],
-                  alignment: .leading, spacing: 10) {
+        // Once only one column fits, let it shrink on smaller phones.
+        let column = GridItem(.adaptive(minimum: min(columnWidth, 260)), spacing: 8, alignment: .leading)
+        LazyVGrid(columns: [column], alignment: .leading, spacing: 10) {
             ForEach(counts, id: \.panel) { count in
-                HStack(spacing: 6) {
-                    Image(systemName: PanelStyle.marks[count.panel])
-                        .font(.system(size: 14, weight: .black))
-                        .foregroundStyle(PanelStyle.ink)
-                        .frame(width: 28, height: 28)
-                        .background(PanelStyle.colors[count.panel], in: RoundedRectangle(cornerRadius: 7))
+                HStack(spacing: min(markSpacing, 12)) {
+                    PanelLegendMark(panel: count.panel)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(count.left) left").font(.subheadline.bold())
                         Text(count.covered == 0 ? "All visible" : "\(count.covered) covered")

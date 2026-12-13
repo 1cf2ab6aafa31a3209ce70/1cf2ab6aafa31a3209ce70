@@ -1,5 +1,6 @@
 import GameCore
 import GamePlatform
+import SwiftUI
 import UnscrewContent
 import XCTest
 @testable import UnscrewTitle
@@ -26,6 +27,17 @@ final class UnscrewTitleModuleTests: XCTestCase {
         host.controller.start()
         await waitUntil { host.controller.flow.inputIsActive }
         return host
+    }
+
+    func testLegendMarksGrowWithAccessibilityText() throws {
+        for panel in 0..<6 {
+            let mark = PanelLegendMark(panel: panel)
+            let standard = try XCTUnwrap(ImageRenderer(content: mark.dynamicTypeSize(.large)).cgImage)
+            let largest = try XCTUnwrap(ImageRenderer(content: mark.dynamicTypeSize(.accessibility5)).cgImage)
+            XCTAssertEqual(standard.width, standard.height, "Panel \(panel)")
+            XCTAssertEqual(largest.width, largest.height, "Panel \(panel)")
+            XCTAssertGreaterThanOrEqual(largest.width, 2 * standard.width, "Panel \(panel)")
+        }
     }
 
     func testPauseInterruptDuplicateAndRelaunch() async throws {

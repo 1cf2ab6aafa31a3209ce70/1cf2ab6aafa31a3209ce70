@@ -193,6 +193,14 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertTrue(last.exists)
         XCTAssertFalse(app.buttons["panel.screw.4.14"].exists)
 
+        // Plus is the only mark with no exposed screw in the opening.
+        remove(5, 14)
+        remove(4, 4, 14, 24)
+        let plus = app.buttons["panel.screw.1.14"]
+        XCTAssertTrue(plus.label.contains("Plus panel"))
+        XCTAssertEqual(plus.value as? String, "2 screws left, 1 covered")
+        capture("counts-06-plus")
+
         XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
         app.terminate()
         app.launchArguments += ["--shell-large-text", "--shell-reduced-motion"]
@@ -232,9 +240,21 @@ final class UnscrewTitleUITests: XCTestCase {
             XCTAssertEqual(layout.value as? String, opening)
         }
         capture("counts-06-AX5")
-        app.scrollViews["shell.scroll"].swipeUp()
+        let scroll = app.scrollViews["shell.scroll"]
+        let viewport = app.windows.firstMatch.frame.intersection(scroll.frame)
+        scroll.swipeUp()
         capture("counts-06-AX5-scroll")
         try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
+        // The visual legend is hidden from VoiceOver. Its final row is
+        // just above the save status, beyond the first swipe on iPhone.
+        let status = app.staticTexts["save.status"]
+        if !viewport.contains(status.frame) {
+            scroll.swipeUp()
+            capture("counts-06-AX5-bottom")
+        }
+        XCTAssertTrue(viewport.contains(status.frame))
+        XCTAssertFalse(app.staticTexts["2 covered"].exists)
+        XCTAssertEqual(layout.value as? String, opening)
     }
 
     @MainActor

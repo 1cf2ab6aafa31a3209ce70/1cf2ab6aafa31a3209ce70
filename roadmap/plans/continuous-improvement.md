@@ -39,8 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.4d | Read the marks at the largest text size | On board 7 at AX5 the marks stay small beside enlarged counts. Compare larger marks or short names. The first iPhone swipe in `counts-06-AX5-scroll` shows only four complete rows. Capture the rest and check all six marks against the board. Verify speech and grayscale on hardware. |
-| 10.3c | Read the system confirmation at accessibility sizes | The app override leaves the alert at the device size. Repeat the [system text checks](../audits/board-actions.md) on a responsive simulator. Verify the revised wording during a failed save. |
+| 10.3c | Read the system confirmation at accessibility sizes | Start with Panel Shift on a fresh iPhone at system AX5. Follow the [system text checks](../audits/board-actions.md) and confirm both choices are reachable. Check the wording after a simulated save failure even if system resizing stalls. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
@@ -179,3 +178,18 @@ With the board view and UI test changed from `bef5d91`, Xcode 27.2 ran
 Both devices passed three app tests and five UI tests without skips or
 retries. No app network activity was observed. Hardware and focus checks
 remain open. Next, compare the small legend marks at AX5 in 10.4d.
+
+### 10.4d · Read the six panel marks · 2026-12-12
+
+On board 7 at AX5, the [legend symbols](../../Games/UnscrewTitle/ACCESSIBILITY.md#legend-at-the-largest-text-size)
+now grow with their counts. All six were distinct in grayscale across
+two swipes on iPhone 12 and one on iPad (9th generation). Removing the
+hexagon and star exposed the right plus screw and changed the covered
+count from two to one. The standard layout matched `3ac7f89`.
+
+With the board view and both test files changed from that revision,
+`bash scripts/test-mobile.sh --title UnscrewTitle` passed four app and
+five UI tests per device without retries or skips on Xcode 27.2 and
+iOS Simulator 26.0. No app network activity was observed. The longest
+phone sampling gap was 14.9 seconds. Hardware speech and grayscale
+remain open. Next, check the native End board alert at system AX5 (10.3c).
