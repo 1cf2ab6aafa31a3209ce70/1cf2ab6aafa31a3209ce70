@@ -1,0 +1,39 @@
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_2e709f07da3d01 155-209
+Tests/TileTitleUITests/TileUITestSupport.swift
+  s_0bb841341afc6a::t_330daaf91a40cb 50-52,56-67
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_a9f8594788cf9f 22
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_2e709f07da3d01 42,154-166
+docs/accessibility-checklist.md
+  s_0bb841341afc6a::t_76bbfdc1b138f6 30-31
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_b30b50a46d9121 243-253,255,259
+Tests/BlockTitleUITests/BlockUITestSupport.swift
+  s_0bb841341afc6a::t_d6cf94fa9b03d0 50-52,56-67
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_76bbfdc1b138f6 24-26,43-50
+  s_0bb841341afc6a::t_5e16f0090d027b 51
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_a9f8594788cf9f 27,56-66,91,122-126,163
+roadmap/audits/mobile-navigation-contact.md
+  s_0bb841341afc6a::t_0b7789b1454365 182,184-199
+  s_0bb841341afc6a::t_bd6f362f601759 181,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bef5d91efaa4ec459632c4ff296b50ebd3731e89",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
