@@ -399,3 +399,43 @@ and wrapping back to board 1.
 release checks for all four targets. Release rebuilds differed only
 in debug-map paths. iOS 18 runtime, hardware and the full mobile
 suite remain separate from these focused checks.
+
+## Finish and replay the Panel Shift set
+
+Clear the first six boards. Relaunch into board 7 at the largest
+accessibility text size and clear it through the normal screw
+controls. The real-host baseline wrapped to board 1 but the result
+never identified the completed set. A test expecting final result
+copy failed twice on iPad with no input fault.
+
+A first attempt added a sentence below the generic win message. The
+AX5 iPhone capture showed only its first line at the bottom and left
+Next board below the viewport. The revised success screen uses
+“All 7 boards cleared” and “Replay board 1” in place of the generic
+heading, body, and action. It omits the duplicate completion count
+while leaving save status and any Retry save action in place. Other
+results keep their ordinary labels and any score summary.
+
+On iPhone 12 and iPad (9th generation), the final heading and replay
+button fit in the first viewport at AX5. Each title run used the real
+17-move solution for board 7, audited the result for clipped text,
+small targets and missing descriptions, then pressed Replay board 1
+without a scroll. Both devices reopened the initial two screws after
+replay and after relaunch. Each relaunch read seven saved completions.
+
+The final iOS Simulator 26.0 runs passed all 16 selected Panel Shift
+cases with no retries or skips. All 253 tracked build inputs matched
+the checkout. The observer found no app-originated networking in
+1,114 samples, with a maximum sampling gap of 2.486 seconds. Xcode
+27.2 also completed all 111 package tests and the unsigned release
+checks. These simulator checks do not establish hardware VoiceOver
+focus, speech, or iOS 18 runtime behavior.
+
+The AX3 success and failure audit for Blocky Marty passed on iPad.
+Few Tiles passed on retry. The first run reported contrast on the
+app title and unassigned text. Its capture shows an Apple
+Intelligence notification over the title. The pixels below the
+top 120 points matched the later captures, and the simulator log
+showed no input fault. This matches the system banner described
+in the [Epic 08 checks](epic-08-release-baseline.md). No audit
+exception was added.

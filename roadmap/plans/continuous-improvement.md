@@ -40,7 +40,6 @@ decisions.
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
-| 10.5b | See when the Panel Shift set is complete | Play through the last board in the actual app. Clearly identify completion and what the replay action does. Verify the first board and all seven saved completions after relaunch. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
 
 ## Evidence
@@ -137,6 +136,25 @@ two geometries passed with mocked commands. The probe compiled and the
 negative cases rejected missing measurements and skipped play. A live
 baseline is still open. SwiftUI callback timing includes idle periods and
 does not measure tap latency or displayed frame rate.
+
+On 2026-12-13 a Panel Shift run at `2536503` completed both
+geometries on Xcode 27.2 and iOS Simulator 26.0. The 12-CPU host's
+one-minute load rose from 4.83 to 164.42. These are diagnostics from
+a loaded host. Keep 10.5a open and defer the all-title comparison.
+
+| Device | Median process launch (five repeats) | Display-link p95 | Process footprint peak |
+| --- | --- | --- | --- |
+| iPhone 12 | 438.09 ms | 17.96 ms (1,260 intervals) | 48.99 MiB |
+| iPad (9th generation) | 435.56 ms | 17.83 ms (1,197 intervals) | 45.67 MiB |
+
+Each geometry passed one gameplay test. Raw logs identify six launch
+processes and one gameplay process per device. The longest phone
+launch was 2,395.89 ms, with most of the time before the first probe
+log. The unsigned release payload ZIP measured 455,244 bytes. The
+recorder digest was
+`4fb16937cb19abd2869cf5621299b62a86856b1541e643a6eec8f5998ed4193b`
+across 263 inputs. Only the pre-existing local marker was untracked
+at run start.
 
 ### 10.3d · Pause without scrolling past the legend · 2026-12-12
 
@@ -282,3 +300,18 @@ and the unsigned release checks passed. The host was busy when this
 run began, so the live timing baseline remains open (10.5a). The next
 independent playthrough should cover the last board and make the wrap
 back to board 1 clear in the game (10.5b).
+
+### 10.5b · Complete and replay the Panel Shift set · 2026-12-13
+
+The last win now shows **All 7 boards cleared** and **Replay board 1**.
+The first layout placed the new message after the ordinary win text
+and pushed replay below the phone viewport. The revised layout
+keeps completion and replay in view together at AX5.
+
+The [full-set checks](../audits/board-actions.md#finish-and-replay-the-panel-shift-set)
+cleared all seven boards, pressed replay without scrolling, and
+confirmed seven completions after relaunch on both simulators. Sixteen
+Panel Shift cases, 111 package tests and the unsigned release checks
+passed. Next run the complete mobile suite on a fixed revision and
+check the remaining accessibility cases (10.5). The timing matrix
+still needs a quiet host (10.5a).

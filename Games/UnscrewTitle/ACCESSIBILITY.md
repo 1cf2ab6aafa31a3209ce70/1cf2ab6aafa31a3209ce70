@@ -43,6 +43,12 @@ board, choose Keep playing and check that Undo releases one slot.
 Ending the attempt should leave the completion count unchanged.
 See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
 
+Clear the last board at AX5. On the result page, check that
+“All 7 boards cleared” and “Replay board 1” are readable together
+before scrolling. Replay should open the first board's two screws.
+Close and reopen the app. The menu should still report seven
+completions, and Play should start on board 1.
+
 Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift) keep portrait screenshots in each result bundle. Use `xcrun xcresulttool export attachments --path <model>.xcresult --output-path <directory>` to inspect them.
 
 | Case | Expected observation |
@@ -52,6 +58,7 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
 | Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll as needed for replay and completion. |
 | All nine openings | Clear the first six boards. Relaunch at AX5 with reduced motion and press each initial screw on board 7 without scrolling. After each press the screw disappears, Undo is enabled and using it restores that screw and the opening counts. |
+| Completed set | Finish board 7. Read the completion heading and replay button, then verify board 1 on replay and after relaunch. The ordinary result still says Next board after earlier wins. |
 | Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
 
 ## Findings and limits
