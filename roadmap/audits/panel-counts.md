@@ -165,3 +165,45 @@ with digest
 Backgrounding followed the test's contact and snapshot. Coverage
 within the 160 ms animation window, hardware VoiceOver speech and
 minimum-runtime execution remain open.
+
+## See the rack and board together in landscape
+
+Win board 1 and park the first Plus screw on board 2. Rotate the
+simulator to landscape. Scroll to the rack. In the earlier phone
+capture the top of the board was out of view. On two attempts the
+board and rack measured 313 points together, beyond the test's
+302-point viewport with 44 points of clearance from each edge.
+The archived simulator trace identified no input fault.
+
+The board width is capped at 300 points in compact height. In the
+landscape replay, scroll until the complete board and rack fit
+together. Check the parked Plus, covered Bar screw and available
+Undo. The direct press on the second Plus frees the rack and
+uncovers the Bar screw. Both states fit in the same view. Rotate
+back and use Undo to restore the parked Plus and cover the Bar
+screw again. Compare the `rotation-landscape-parked`,
+`rotation-landscape-reveal` and `rotation-portrait-restored`
+attachments. The landscape screw targets in the check measure at least
+44 points on both axes.
+
+The first revised test measured the combined frame at 239 points,
+but small drags stopped two points below the viewport boundary.
+Its retry stopped at a measurement of the menu's Play button.
+The final case sets a minimum drag length, reads the final frame
+and checks target size on the landscape screws.
+
+### Local checks on 2026-12-13
+
+Three focused cases at standard system text size and one rotation
+case at system AX5 passed on each of iPhone 12 and iPad (9th
+generation). The system size matched before and after each run.
+All eight cases passed without retries or skips on Xcode 27.2
+(27B52) and iOS Simulator 26.0 (23A5287g). The observer saw no
+app-originated network activity in 751 samples.
+
+The [253 tracked build inputs](#integrated-checks-on-2026-12-12)
+matched the final code and tests. The digest was
+`27ea1f16bee30455e3a6c6e2dca6b317143ad482141b9dcd0d97db73f4ed3804`.
+All 111 package tests and the unsigned release checks passed.
+The mobile checks cover the exercised board and sizes on the
+simulators. The full matrix and hardware checks remain open.

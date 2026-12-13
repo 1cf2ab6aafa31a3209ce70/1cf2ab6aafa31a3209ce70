@@ -406,3 +406,19 @@ matrix and interactive device checks remain open.
 Next measure post-boot settling before recording Panel Shift
 timing (10.5a). Run the full mobile checks on a fixed revision
 while timing conditions are unavailable.
+
+### 10.5g · See the rack and board together in landscape · 2026-12-13
+
+At `f02488c`, short landscape screens show a smaller Panel Shift
+board. On iPhone 12, the whole board 2 and its rack fit together
+after scrolling. The case parks a Plus, rotates, uncovers the Bar
+screw, and rotates back to Undo. It checks the rack, layout and
+available moves in both orientations.
+
+The [landscape audit](../audits/panel-counts.md#see-the-rack-and-board-together-in-landscape)
+records the baseline viewport failure and eight passing focused
+cases on phone and tablet at standard size and system AX5.
+All 111 package tests and the unsigned release checks passed.
+Next run the full fixed-revision mobile suite and check the Epic
+10 criteria. The post-install pilot ended before the game launched
+and timing remains open (10.5a).

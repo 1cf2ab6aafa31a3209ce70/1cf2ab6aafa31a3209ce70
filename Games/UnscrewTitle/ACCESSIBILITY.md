@@ -61,7 +61,7 @@ before scrolling. Replay should open the first board's two screws.
 Close and reopen the app. The menu should still report seven
 completions, and Play should start on board 1.
 
-Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift) keep portrait screenshots in each result bundle. Use `xcrun xcresulttool export attachments --path <model>.xcresult --output-path <directory>` to inspect them.
+Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift) keep portrait and landscape screenshots in each result bundle. Use `xcrun xcresulttool export attachments --path <model>.xcresult --output-path <directory>` to inspect them.
 
 | Case | Expected observation |
 | --- | --- |
@@ -76,6 +76,7 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Completed set | Finish board 7. Read the completion heading and replay button, then verify board 1 on replay and after relaunch. The ordinary result still says Next board after earlier wins. |
 | Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
 | Reveal and resume | After removing the hexagon panel on board 7, read the prompt for the new Square and Star screws. At accessibility sizes, check the shorter prompt and the mark names in its accessibility hint. Background after a same-cell release, return through Resume, then check the rack, exposed screw and Undo. See the [reveal checks](../../roadmap/audits/panel-counts.md#reveal-feedback-after-a-panel-releases). |
+| Rotate with a screw parked | Park the first Plus on board 2. Rotate, scroll until the whole board and rack fit together, and remove the second Plus. Rotate back and Undo to restore the parked screw and cover Bar again. See the [landscape checks](../../roadmap/audits/panel-counts.md#see-the-rack-and-board-together-in-landscape). |
 
 ## Findings and limits
 
