@@ -116,6 +116,9 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             // set on the title's root view reaches it only through here.
             SharedShellSettingsView(controller: controller, presentation: presentation)
                 .dynamicTypeSize(dynamicTypeSize)
+                // Leave room for a save warning below Feedback even when
+                // the player increases text size with Settings open.
+                .presentationSizing(.page)
         }
         .onAppear {
             controller.finishSplash()

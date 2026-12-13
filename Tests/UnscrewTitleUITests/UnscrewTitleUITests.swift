@@ -1,18 +1,59 @@
+import UIKit
 import XCTest
 
 final class UnscrewTitleUITests: XCTestCase {
     private let allowance: TimeInterval = 30
 
     @MainActor
-    private func begin(_ arguments: [String] = []) -> XCUIApplication {
+    private func launch(_ arguments: [String]) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-fixture", UUID().uuidString] + arguments
         app.launch()
+        return app
+    }
+
+    @MainActor
+    private func begin(_ arguments: [String] = []) -> XCUIApplication {
+        let app = launch(arguments)
         tap(app, "shell.start")
         wait(app, "shell.play")
         return app
+    }
+
+    @MainActor
+    func testMenuSettingsAtLargestTextSize() throws {
+        let app = launch(["--shell-large-text"])
+        tap(app, "shell.settings")
+        let form = app.collectionViews["settings.form"]
+        XCTAssertTrue(form.waitForExistence(timeout: allowance))
+        capture("settings-largest-text")
+        let viewport = form.frame.intersection(app.windows.firstMatch.frame)
+        let barBottom = app.navigationBars.firstMatch.frame.maxY
+        for id in ["settings.sound", "settings.music", "settings.haptics"] {
+            let toggle = form.switches[id]
+            XCTAssertTrue(toggle.isEnabled && toggle.isHittable, id)
+            let frame = toggle.frame
+            XCTAssertGreaterThanOrEqual(frame.minY, barBottom, id)
+            XCTAssertTrue(!frame.isEmpty && viewport.contains(frame), "\(id) \(frame) outside \(viewport)")
+        }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // The old iPad sheet stopped halfway through the first row below Feedback.
+            let language = form.cells.containing(NSPredicate(
+                format: "label == 'English' OR value == 'English' OR label == 'Language, English'"
+            )).firstMatch
+            XCTAssertTrue(language.exists)
+            let frame = language.frame
+            XCTAssertTrue(!frame.isEmpty && viewport.contains(frame), "Language \(frame) outside \(viewport)")
+        }
+        try app.performAccessibilityAudit(for: .textClipped)
+        let done = app.buttons["settings.done"]
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+        XCTAssertTrue(form.waitForNonExistence(timeout: allowance))
+        wait(app, "shell.menu")
+        XCTAssertTrue(app.buttons["shell.settings"].isHittable)
     }
 
     @MainActor
