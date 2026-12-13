@@ -18,19 +18,19 @@ final class TileAccessibilityUITests: XCTestCase {
     /// the same entry in Games/TileTitle/ACCESSIBILITY.md. All are in the
     /// shared settings sheet (`SharedShellSettingsView` in GamePlatform).
     static let excuses: [Excuse] = [
-        Excuse(page: "settings", type: .contrast, elements: ["settings.done", "-"],
-               tracked: "S-2 Done on the sheet's bar and an unresolved element below 4.5:1 in the settings sheet"),
+        Excuse(page: "settings", type: .contrast,
+               elements: ["settings.done", "-"] + (ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26
+                                                  ? ["Settings"] : []),
+               tracked: "S-2 Settings bar and unresolved contrast reports"),
         Excuse(page: "settings", type: .dynamicType,
                elements: ["settings.done", "Export local data", "Reset progress", "Delete local data",
-                          "Export creates a JSON copy using Files. A provider you choose may transfer that copy. "
-                          + "The developer receives nothing. Exported copies remain under your control after reset or deletion."],
+                          "Local data", "settings.storage", "settings.backup", "settings.storage-loss",
+                          "settings.export-copy", "settings.export-transfer", "settings.export-retention"],
                tracked: "S-3 settings rows reported as not scaling"),
         Excuse(page: "settings", type: .dynamicType, elements: ["-"],
                tracked: "S-3 unresolved settings element reported as not scaling (iPad)"),
         Excuse(page: "settings", type: .textClipped,
-               elements: ["Export local data", "Reset progress", "Delete local data", "-",
-                          "Export creates a JSON copy using Files. A provider you choose may transfer that copy. "
-                          + "The developer receives nothing. Exported copies remain under your control after reset or deletion."],
+               elements: ["Export local data", "Reset progress", "Delete local data", "-"],
                tracked: "S-3 settings rows reported as clipped at larger sizes"),
         Excuse(page: "settings", type: .elementDetection, elements: ["-"],
                tracked: "S-4 text the audit cannot match to an element in the iPad settings sheet"),

@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Reach every Panel Shift page with accessible controls | Audit the unseeded menu, Settings and Materials first, then ordinary play, Pause and results. Check the [remaining accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md) and epic exit criteria. |
+| 10.5 | Reach every Panel Shift page with accessible controls | Audit ordinary play, Pause and the result pages. Check the [remaining accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md) and epic exit criteria. |
 | 10.5a | Measure Panel Shift on a quiet host | Resume after the host settles following boot and install. Record conditions before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 
 ## Evidence
@@ -504,3 +504,51 @@ sheet viewport to reach Delete local data and SteelMagnolia. Then cover
 ordinary play, Pause and result pages before reviewing the epic exit
 criteria. Keep keyboard, VoiceOver speech and minimum-runtime checks
 separate from the simulator audit.
+
+### 10.5 · Read Settings and local-data disclosures · 2026-12-13
+
+The original iPhone AX5 audit stopped partway through the long export
+paragraph on both attempts. Reset, Delete and Materials were beyond
+the captured viewport. The storage notice also exceeded the sheet’s
+visible height, and scrolled text showed through the navigation bar.
+Separate storage and export rows keep the backup, Files transfer and
+retention details available in shorter blocks. The former export row
+was 1,023 points tall in a 727-point viewport. The tallest new export
+row measured 465 points. Settings now uses an opaque bar background
+and a primary-colored language value.
+
+The unseeded regression checks the menu through its last item, all six
+disclosure rows and all three local-data buttons. It checks the selected
+material, audits through SteelMagnolia and returns through Back and
+Done. Settings audits retain the iOS 26 S-2 and S-3 reports alongside
+direct viewport checks at standard and largest text sizes.
+
+Both Panel Shift cases passed on both simulators with Xcode 27.2
+(27B52) and iOS Simulator 26.0 (23A5287g). At standard size both
+geometries passed on the first attempt. At DEBUG AX5 each passed
+on retry after an unassigned element-detection report in the Settings
+sheet. The first-attempt captures are retained and no input fault
+matched either report. The menu and Materials had no findings on the
+passing attempts. All nine Settings rows were fully visible during
+each scan. No app-originated network activity was observed.
+
+The Panel Shift run matched 251 tracked build inputs on the change
+from `2a1a05b` (SHA-256
+`d7dcd79bd3914115a270e55631f85ba2db75de12a242a9ac19448e9d68f8be1f`).
+The two other titles’ audit test files were updated separately
+after the Panel Shift build. All 112 package tests and all four
+unsigned release checks passed.
+
+Few Tiles passed its standard-size shell audit on both geometries.
+The iPhone Practice tests passed native Files cancellation and the
+reset and delete flows, including their cancellation checks.
+Blocky Marty passed its iPad shell audit. Its iPhone audit reported
+no unexpected Settings findings and still failed on the tracked
+play-page contrast report [P-15](../polishing.md). Both attempts
+matched the prior failure screenshots pixel for pixel below the
+status area. None of the compatibility runs observed app-originated
+network activity.
+
+Next audit ordinary play, Pause and both result pages on the two
+geometries. Keep the unresolved Settings report, device accessibility
+and minimum-runtime checks open.

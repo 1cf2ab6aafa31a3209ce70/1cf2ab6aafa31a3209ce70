@@ -63,6 +63,13 @@ Block Match has no open title-owned action. The settings sheet belongs to the sh
 | S-7 | Every page has two headings: the app name, which `SharedShellView` draws with the header trait above every page, then the page heading. On Block Match's menu both read "Block Match". The checklist asks for one heading per page. | The app-name `Text` in `SharedShellView.body` no longer carries `.isHeader`; each page keeps its `ShellHeading` | Fixed |
 | S-8 | Scrolled page content passes under the transparent status bar, and its text runs into the clock. On hosted iOS 26.5 with iPhone 12 geometry, the default-size audit of the play page after one scroll reported unresolved "Potentially inaccessible text" on both audit attempts and on XCTest's retry; the attached screen showed "Blocky Marty" overlapping the clock (run [39688066051](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/39688066051)). | `SharedShellView` covers the status bar region with the page background, so scrolled content passes behind it. | Fixed: at the same scroll position locally, the app name now passes behind the backdrop and the clock stands clear; both titles' tests pass on both geometries |
 
+The [Panel Shift Settings check](../UnscrewTitle/ACCESSIBILITY.md#menu-settings-and-materials)
+covers the same sheet at standard and largest text sizes. The language
+value now uses the primary color, and the Settings bar stays opaque
+while scrolling. S-2 still records the named title and Done reports and
+unresolved contrast messages on iOS 26. The S-3 audit references use the
+stable identifiers of the shorter storage and export rows.
+
 ## Manual steps
 
 | Step | Result |

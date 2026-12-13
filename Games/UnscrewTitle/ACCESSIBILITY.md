@@ -81,6 +81,23 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 
 ## Findings and limits
 
+### Menu, Settings and Materials
+
+The unseeded audit opens Settings from the menu and follows it through
+Delete local data, then opens Materials through SteelMagnolia. It keeps
+the native audits on the menu and Materials separate from the Settings
+sheet’s tracked reports. On both text-size runs, each storage and export
+disclosure and all three local-data actions must fit in the visible
+sheet at least once. The flow returns through Back and Done.
+
+The storage and export disclosures use shorter rows so each can be
+read in one viewport at the largest text size. The Settings bar keeps
+its own background when text scrolls below it, and the English value
+uses the primary text color. The default-size audit still records
+reports covered by the shared [S-2 and S-3 findings](../BlockTitle/ACCESSIBILITY.md#tracked-actions).
+On iOS 26 the Panel Shift test tracks them only on Settings and for
+the named labels or unresolved elements captured in the audit.
+
 ### Full rack and legend
 
 The board 2 audit starts above the warning and checks successive

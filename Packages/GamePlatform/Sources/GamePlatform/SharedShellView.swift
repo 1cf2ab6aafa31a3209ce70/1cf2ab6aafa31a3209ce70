@@ -409,7 +409,9 @@ private struct SharedShellSettingsView: View {
                 .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 SettingsSaveWarning(controller: controller)
                 Section {
-                    LabeledContent("Language", value: presentation.languageName)
+                    LabeledContent("Language") {
+                        Text(presentation.languageName).foregroundStyle(Color.primary)
+                    }
                     Text(presentation.languageMessage)
                 } header: {
                     SettingsHeader(title: "Language")
@@ -433,7 +435,16 @@ private struct SharedShellSettingsView: View {
                     .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 }
                 Section {
-                    Text(controller.hasPersistence ? "Settings and progress are saved on this device. Automatic backup and sync are disabled. Uninstalling the app or losing the device can erase them." : "Settings apply to this session and reset when the app closes.")
+                    if controller.hasPersistence {
+                        Text("Settings and progress stay on this device.")
+                            .accessibilityIdentifier("settings.storage")
+                        Text("Automatic backup and sync are disabled.")
+                            .accessibilityIdentifier("settings.backup")
+                        Text("Uninstalling the app or losing this device can erase local data.")
+                            .accessibilityIdentifier("settings.storage-loss")
+                    } else {
+                        Text("Settings apply to this session and reset when the app closes.")
+                    }
                 }
                 if controller.hasPersistence {
                     Section {
@@ -442,7 +453,12 @@ private struct SharedShellSettingsView: View {
                         } else if let message = controller.persistenceMessage {
                             Text(message).accessibilityIdentifier("settings.save-message")
                         }
-                        Text("Export creates a JSON copy using Files. A provider you choose may transfer that copy. The developer receives nothing. Exported copies remain under your control after reset or deletion.")
+                        Text("Export saves a JSON copy in Files.")
+                            .accessibilityIdentifier("settings.export-copy")
+                        Text("Your chosen Files provider may transfer the copy. The developer receives nothing.")
+                            .accessibilityIdentifier("settings.export-transfer")
+                        Text("You keep control of exported copies after resetting or deleting local data.")
+                            .accessibilityIdentifier("settings.export-retention")
                         Button {
                             Task {
                                 do {
@@ -467,6 +483,8 @@ private struct SharedShellSettingsView: View {
             }
             .accessibilityIdentifier("settings.form")
             .navigationTitle("Settings")
+            .toolbarBackground(Color(.systemGroupedBackground), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .alert(confirmation == .delete ? "Delete local data?" : "Reset progress?", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })) {
                 Button("Cancel", role: .cancel) { confirmation = nil }
                 Button(confirmation == .delete ? "Delete local data" : "Reset progress", role: .destructive) {
