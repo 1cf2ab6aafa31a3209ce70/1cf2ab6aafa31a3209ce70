@@ -77,6 +77,10 @@ final class UnscrewTitleModuleTests: XCTestCase {
         // Block the staging write in this test's temporary store. Reads still work.
         let pending = reader.directory.appendingPathComponent("save.pending")
         try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: false)
+        XCTAssertEqual(session.material, .futureMechanics)
+        XCTAssertTrue(controller.updateSettings(materialID: PanelMaterial.woodCarpentry.option.id))
+        XCTAssertTrue(controller.updateSettings(sound: false))
+        XCTAssertEqual(session.material, .woodCarpentry)
         for cell in try XCTUnwrap(session.level).payload.solution {
             session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
         }
@@ -109,6 +113,8 @@ final class UnscrewTitleModuleTests: XCTestCase {
         let relaunched = try await launch()
         XCTAssertEqual(relaunched.controller.progress, win)
         XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
+        XCTAssertEqual(relaunched.module.session.material, .woodCarpentry)
+        XCTAssertFalse(relaunched.module.session.settings.soundEnabled)
     }
 
     func testRestartAndEndRestoreTheSameBoardWithoutCreditingAWin() async throws {
@@ -131,14 +137,28 @@ final class UnscrewTitleModuleTests: XCTestCase {
     }
 
     func testResetProgressDiscardsPausedSecondBoard() async throws {
-        try await assertFreshStart { $0.resetProgress() }
+        try await assertFreshStart(keeping: .steelMagnolia) { $0.resetProgress() }
     }
 
     func testDeleteLocalDataDiscardsPausedSecondBoard() async throws {
-        try await assertFreshStart { $0.deleteLocalData() }
+        try await assertFreshStart(keeping: .futureMechanics) { $0.deleteLocalData() }
     }
 
-    private func assertFreshStart(_ clearProgress: (ShellController) -> Void) async throws {
+    func testUnknownMaterialUsesDefaultAndSurvivesOtherSettingsEdits() async throws {
+        let host = try await launch()
+        let unknown = "v2:FutureMaterial"
+        XCTAssertTrue(host.controller.updateSettings(materialID: unknown))
+        XCTAssertTrue(host.controller.updateSettings(music: false))
+        await host.controller.flushPersistence()
+
+        let relaunched = try await launch()
+        XCTAssertEqual(relaunched.module.session.material, .futureMechanics)
+        XCTAssertEqual(relaunched.module.session.settings.materialID, unknown)
+        XCTAssertFalse(relaunched.module.session.settings.musicEnabled)
+    }
+
+    private func assertFreshStart(keeping expectedMaterial: PanelMaterial,
+                                  _ clearProgress: (ShellController) -> Void) async throws {
         let host = try await launch()
         let session = host.module.session
         let controller = host.controller
@@ -147,6 +167,7 @@ final class UnscrewTitleModuleTests: XCTestCase {
                 session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
             }
         }
+        XCTAssertTrue(controller.updateSettings(materialID: PanelMaterial.steelMagnolia.option.id))
         try winBoard()
         await controller.flushPersistence()
         XCTAssertEqual(controller.progress.completedLevels, ["level-01"])
@@ -163,6 +184,7 @@ final class UnscrewTitleModuleTests: XCTestCase {
         await controller.flushPersistence()
         XCTAssertEqual(controller.flow.state, .menu)
         XCTAssertEqual(controller.progress, SaveProgress())
+        XCTAssertEqual(session.material, expectedMaterial)
         controller.start()
         await waitUntil { session.playing }
         XCTAssertEqual(session.level?.id, "level-01")

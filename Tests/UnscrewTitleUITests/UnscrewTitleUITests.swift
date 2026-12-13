@@ -50,12 +50,89 @@ final class UnscrewTitleUITests: XCTestCase {
             XCTAssertTrue(!frame.isEmpty && viewport.contains(frame), "Language \(frame) outside \(viewport)")
         }
         try app.performAccessibilityAudit(for: .textClipped)
+        let materials = form.buttons["settings.materials"]
+        revealSetting(materials, in: form, app: app)
+        materials.press(forDuration: 0.15)
+        let materialsForm = app.collectionViews["settings.materials-form"]
+        XCTAssertTrue(materialsForm.waitForExistence(timeout: allowance))
+        for material in ["FutureMechanics", "WoodCarpentry", "Twigs&Berries", "SteelMagnolia"] {
+            let choice = materialsForm.buttons["settings.material.\(material)"]
+            revealSetting(choice, in: materialsForm, app: app)
+            XCTAssertEqual(choice.label, material)
+            XCTAssertEqual(choice.isSelected, material == "FutureMechanics")
+        }
+        capture("materials-largest-text")
+        try app.performAccessibilityAudit(for: .textClipped)
+        app.navigationBars["Materials"].buttons.firstMatch.tap()
         let done = app.buttons["settings.done"]
         XCTAssertTrue(done.isHittable)
         done.tap()
         XCTAssertTrue(form.waitForNonExistence(timeout: allowance))
         wait(app, "shell.menu")
         XCTAssertTrue(app.buttons["shell.settings"].isHittable)
+    }
+
+    @MainActor
+    func testBoardMaterialsPersistPerFixture() {
+        let standard = "FutureMechanics"
+        func openMaterials(_ app: XCUIApplication, expecting name: String) {
+            let status = app.staticTexts["save.status"]
+            XCTAssertTrue(status.wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+            tap(app, "shell.settings")
+            let form = app.collectionViews["settings.form"]
+            XCTAssertTrue(form.waitForExistence(timeout: allowance))
+            let link = form.buttons["settings.materials"]
+            revealSetting(link, in: form, app: app)
+            XCTAssertTrue(link.label.contains(name) || (link.value as? String) == name, name)
+            link.press(forDuration: 0.15)
+            let selected = app.buttons["settings.material.\(name)"]
+            XCTAssertTrue(selected.waitForExistence(timeout: allowance) && selected.isSelected, name)
+        }
+
+        let app = begin()
+        tap(app, "panel.screw.0.11")
+        tap(app, "panel.screw.0.13")
+        wait(app, "shell.result.success")
+        tap(app, "shell.result.retry")
+        wait(app, "shell.play")
+        capture("board-default-continuity")
+        let screw = app.buttons["panel.screw.1.8"]
+        tap(app, "panel.screw.1.8")
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let rackValue = "1 of 2 holes filled. Plus"
+        XCTAssertEqual(rack.value as? String, rackValue)
+        capture("board-\(standard)")
+        var current = standard
+        for name in ["WoodCarpentry", "Twigs&Berries", "SteelMagnolia"] {
+            tap(app, "shell.pause")
+            wait(app, "shell.paused")
+            openMaterials(app, expecting: current)
+            let choice = app.buttons["settings.material.\(name)"]
+            XCTAssertTrue(choice.isEnabled && choice.isHittable && !choice.isSelected, name)
+            choice.press(forDuration: 0.15)
+            XCTAssertTrue(choice.wait(for: \.isSelected, toEqual: true, timeout: allowance), name)
+            XCTAssertFalse(app.buttons["settings.material.\(current)"].isSelected)
+            capture("materials-\(name)")
+            app.navigationBars["Materials"].buttons.firstMatch.tap()
+            tap(app, "settings.done")
+            tap(app, "shell.resume")
+            wait(app, "shell.play")
+            XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
+            XCTAssertFalse(screw.exists)
+            XCTAssertEqual(rack.value as? String, rackValue)
+            capture("board-\(name)")
+            current = name
+        }
+
+        XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        app.terminate()
+        app.launch()
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
+        openMaterials(app, expecting: current)
+        app.terminate()
+        let fresh = launch([])
+        openMaterials(fresh, expecting: standard)
     }
 
     @MainActor
@@ -637,6 +714,22 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["panel.tip"].label, recovery)
         XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
         capture("\(snapshot)-resumed")
+    }
+
+    @MainActor
+    private func revealSetting(_ setting: XCUIElement, in form: XCUIElement, app: XCUIApplication,
+                               line: UInt = #line) {
+        let navigation = app.navigationBars.firstMatch.frame
+        let visible = form.frame.intersection(app.windows.firstMatch.frame)
+        for _ in 0..<8 {
+            if setting.exists, setting.isHittable, visible.contains(setting.frame),
+               setting.frame.minY >= navigation.maxY { return }
+            let direction: CGFloat = setting.exists && setting.frame.minY < navigation.maxY ? -1 : 1
+            let from = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55 + direction * 0.15))
+            let to = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55 - direction * 0.15))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        XCTFail("Unreachable setting \(setting.identifier) at \(setting.frame) in \(visible)", line: line)
     }
 
     @MainActor

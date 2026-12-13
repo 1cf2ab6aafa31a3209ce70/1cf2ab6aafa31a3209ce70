@@ -4,6 +4,36 @@ import GameCore
 import GamePlatform
 import SwiftUI
 
+enum PanelMaterial: String, CaseIterable, Sendable {
+    case futureMechanics = "FutureMechanics"
+    case woodCarpentry = "WoodCarpentry"
+    case twigsAndBerries = "Twigs&Berries"
+    case steelMagnolia = "SteelMagnolia"
+
+    private static let storagePrefix = "v1:"
+
+    var option: ShellMaterialOption {
+        // Zero-width spaces let the full name wrap at a word boundary.
+        let displayLabel: String
+        switch self {
+        case .futureMechanics: displayLabel = "Future\u{200B}Mechanics"
+        case .woodCarpentry: displayLabel = "Wood\u{200B}Carpentry"
+        case .twigsAndBerries: displayLabel = "Twigs&\u{200B}Berries"
+        case .steelMagnolia: displayLabel = "Steel\u{200B}Magnolia"
+        }
+        return ShellMaterialOption(id: Self.storagePrefix + rawValue, label: rawValue, displayLabel: displayLabel)
+    }
+
+    init?(storageID: String) {
+        guard storageID.hasPrefix(Self.storagePrefix) else { return nil }
+        self.init(rawValue: String(storageID.dropFirst(Self.storagePrefix.count)))
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var panelMaterial: PanelMaterial = .futureMechanics
+}
+
 /// Panel Shift uses the shared shell for lifecycle, settings and local saves.
 @MainActor
 final class UnscrewTitleModule: GameModule {
@@ -25,7 +55,8 @@ final class UnscrewTitleModule: GameModule {
             successMessage: "Every panel is off the board.", failureHeading: "Board ended",
             failureMessage: "Finish one panel first.", retryLabel: "Try again",
             successRetryLabel: "Next board",
-            languageName: "English", languageMessage: "Panel Shift currently supports English.")
+            languageName: "English", languageMessage: "Panel Shift currently supports English.",
+            materialOptions: PanelMaterial.allCases.map(\.option))
     }
 
     func makeGameplay() -> some View { UnscrewTitleGameplayView(session: session) }
@@ -43,6 +74,9 @@ final class UnscrewTitleModule: GameModule {
 final class UnscrewTitleSession: ObservableObject, ModuleSession {
     @Published var playing = false
     @Published var settings = ShellSettings()
+    var material: PanelMaterial {
+        settings.materialID.flatMap(PanelMaterial.init(storageID:)) ?? .futureMechanics
+    }
     @Published var reducedMotion = false
     @Published private(set) var game: PanelGame?
     private(set) var level: UnscrewContentLevel?
