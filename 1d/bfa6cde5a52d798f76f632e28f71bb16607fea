@@ -1,0 +1,30 @@
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_2e06dc566ccc05 471-491
+  s_0bb841341afc6a::t_ad7b2d6465fb06 442-458
+  s_0bb841341afc6a::t_cfcd364e8a53b0 459-470
+roadmap/polishing.md
+  s_0bb841341afc6a::t_2e06dc566ccc05 23
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_cfcd364e8a53b0 43,337-338
+  s_0bb841341afc6a::t_55929e1289818f 325-336
+  s_0bb841341afc6a::t_2e06dc566ccc05 339-343
+  s_0bb841341afc6a::t_ad7b2d6465fb06 160-165
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_cfcd364e8a53b0 27-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1dbfa6cde5a52d798f76f632e28f71bb16607fea",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
