@@ -1,0 +1,44 @@
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_838eeece589c9f 84-100
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_fbe0bf3a5a95d3 412-414,438-447,456-457,459-461,486-487
+  s_0bb841341afc6a::t_3e98a16b632025 458
+Tests/TileTitleUITests/TileAccessibilityUITests.swift
+  s_0bb841341afc6a::t_e8558e9203e16f 21-24
+  s_0bb841341afc6a::t_cc0f5d0c8d6c8b 27-28,33
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_c23541d896662e 515-518
+  s_0bb841341afc6a::t_091c89c542b612 520-524
+  s_0bb841341afc6a::t_7b2df33730d7e7 543-544
+  s_0bb841341afc6a::t_f146da30f765ff 42,525-541,552-554
+  s_0bb841341afc6a::t_fb851ed61b05b7 542,551
+  s_0bb841341afc6a::t_cb1b75a52f742b 507-514,519
+  s_0bb841341afc6a::t_74d046a60e2454 545-550
+Tests/BlockTitleUITests/BlockAccessibilityUITests.swift
+  s_0bb841341afc6a::t_cc0f5d0c8d6c8b 27-28,33
+  s_0bb841341afc6a::t_e8558e9203e16f 21-24
+Games/BlockTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_e8558e9203e16f 66-72
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_b297a6c4cf66d0 797-799,896,922,933-936,941-944,946-947,994,1012
+  s_0bb841341afc6a::t_ad6b5fcaececbb 800-809,811-812,897-898,921,930,961-963,974-976,998,1001,1013
+  s_0bb841341afc6a::t_0789d35c428224 766-794,810,813-814,816-834,895,899-907,909-911,927-929,931,964,969
+  s_0bb841341afc6a::t_810a1778419910 795-796,815,924-925,948,1011
+  s_0bb841341afc6a::t_ea320f0ef3f517 937-940,945
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "137703c7b6754dbea1abb528b4b26d7212144910",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
