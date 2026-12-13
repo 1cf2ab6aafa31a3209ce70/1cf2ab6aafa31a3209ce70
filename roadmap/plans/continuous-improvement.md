@@ -39,7 +39,6 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.3h | Reach the bottom screw on board 7 at AX5 | [The first press missed](../audits/mobile-navigation-contact.md#bottom-screw-on-board-7) at the bottom edge of the phone. Reveal the full target before pressing it once. Verify removal and Undo on repeated runs and check the tablet. |
 | 10.3i | Read the full Settings sheet at AX5 | Isolate the [unnamed iPad clipping reports](../audits/mobile-navigation-contact.md#settings-retry-at-the-largest-text-size) with and without the sheet over the menu. Check each visible row before changing the layout. |
 | 10.5a | Measure Panel Shift on a quiet host | Run the [recorder](../../scripts/record-baselines.py) on Panel Shift first, then the default all-title run. Check its display-link samples separately from SpriteKit updates. Keep an incomplete run out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria |
@@ -219,3 +218,18 @@ All 110 package tests, four release checks, 20 Panel Shift cases and
 nine selected iPhone persistence tests passed. One phone case needed a
 retry. The recorded contact landed at the bottom edge, with the screw
 out of view. Next, check full target visibility before the press (10.3h).
+
+### 10.3h · Reach the bottom row on board 7 · 2026-12-12
+
+At AX5 the [bottom triangle](../../Games/UnscrewTitle/ACCESSIBILITY.md#bottom-row-on-board-7)
+now fits above the phone edge. Both simulators accepted all nine
+opening moves and restored each screw with Undo without scrolling.
+The new [clipping audit](../audits/mobile-navigation-contact.md#bottom-screw-on-board-7)
+caught a longer accessibility label. The explanation is now a hint.
+
+On the modified `f3f6803` tree, all 20 Panel Shift cases passed on
+iPhone 12 and iPad 9 combined, plus three focused runs, including both
+devices at system AX5. No retries, skips or app networking were observed
+on the final inputs (Xcode 27.2, iOS Simulator 26.0). The full rack and
+legend still need scrolling on the phone. Hardware and focus checks
+remain open. Next, isolate the iPad Settings clipping reports (10.3i).

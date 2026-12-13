@@ -254,10 +254,28 @@ one down and one up for Panel Shift, flagged as from the edge.
 The recording ends with just the top of the lower bar visible. Its
 middle screw is below the screen. The helper stopped scrolling when
 XCTest called the button hittable. The same test passed on retry.
-For [10.3h](../plans/continuous-improvement.md#queue), check the entire
-target against the scroll viewport and bottom safe area before a
-single press. Keep the removal and Undo assertions. This run does
-not establish that tapping a fully visible screw ever failed.
+The [10.3h test](../../Games/UnscrewTitle/ACCESSIBILITY.md#bottom-row-on-board-7)
+now checks the full opening targets before pressing any of them. It
+presses each screw once, directly, and checks its return after Undo.
+
+The first full iPhone 12 run with shorter prompts failed the new
+opening audit twice. No simulator input fault appeared in the log.
+Both element captures showed the entire two-line prompt. Its
+accessibility label still contained the longer sentence. Moving the
+explanation to the accessibility hint let the label follow the visible
+text. The same clipping audit then passed on the phone, with identical
+opening pixels below the top 50 points. No exception was added.
+
+The [253-file digest](panel-counts.md#integrated-checks-on-2026-12-12)
+was `1550e2468e1ff27e8a9cba5010b517626df70e32f56125a6527f71ef01fb041b`
+for the final runs. Only `PanelBoard.swift` and `UnscrewTitleUITests.swift`
+changed among those inputs since `f3f6803`. On Xcode 27.2 (27B52) and
+iOS Simulator 26.0 (23A5287g), the full Panel Shift suite passed on
+iPhone 12 and iPad (9th generation). The same case ran separately on
+the phone, then on both devices with system text set to AX5 before
+the first board. Each run passed on the first attempt. Across the five
+device runs the network observer found no app activity in 2,835 samples.
+The longest sampling gap was 5.918 seconds.
 
 ## Current disposition and finite review ledger
 

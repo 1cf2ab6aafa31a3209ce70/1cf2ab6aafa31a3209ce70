@@ -63,7 +63,10 @@ struct UnscrewTitleGameplayView: View {
             let counts = game.panelCounts
             let needsUndo = game.canUndo && game.outcome == .playing && game.needsUndo
             let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
-            VStack(alignment: .leading, spacing: 12) {
+            // Keep the bottom row on screen at the largest phone text size.
+            // Both prompts leave the same space for the board after a move.
+            let compactPrompt = undoInHeading && session.level?.id == "level-06"
+            VStack(alignment: .leading, spacing: compactPrompt ? 6 : 12) {
                 if session.playing {
                     boardHeading(game)
                     if game.outcome == .blocked {
@@ -71,11 +74,13 @@ struct UnscrewTitleGameplayView: View {
                             .font(.headline)
                             .accessibilityIdentifier("panel.blocked")
                     } else if needsUndo {
-                        Label(hint, systemImage: "arrow.uturn.backward")
+                        Label(compactPrompt ? "Dead end. Use Undo." : hint, systemImage: "arrow.uturn.backward")
                             .font(.headline)
                             .accessibilityIdentifier("panel.tip")
                     } else {
-                        Text(hint).accessibilityIdentifier("panel.tip")
+                        Text(compactPrompt ? "Find a panel in full view." : hint)
+                            .accessibilityHint(compactPrompt ? hint : "")
+                            .accessibilityIdentifier("panel.tip")
                     }
                 }
                 PanelBoard(game: game, counts: counts, reducedMotion: session.reducedMotion, remove: session.remove)

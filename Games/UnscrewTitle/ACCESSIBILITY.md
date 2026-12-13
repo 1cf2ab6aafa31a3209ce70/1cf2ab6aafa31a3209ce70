@@ -26,12 +26,17 @@ explain the counts, saves and new board numbering.
 
 Check for a single Pause button by the board number. On boards 5–7, the
 whole button should be visible before scrolling. At AX5, relaunch into
-board 7. Look for one disabled Undo next to Pause on iPhone or by the
-rack on iPad. Take the bar screw. The recovery hint and the complete,
-enabled Undo button should be visible together. Pause and check the
-complete Resume button before any swipe. Press it directly and check
-that the screw stays parked and the hint remains. Press Undo without
-scrolling. The screw should return and the warning should disappear.
+board 7. Check that all nine screws fit before scrolling. Look for one
+disabled Undo next to Pause on iPhone or by the rack on iPad. Take
+the bar screw. The recovery hint and the enabled Undo button should
+both be fully visible. Pause and check that the whole Resume button
+fits before any swipe. Press it directly and check that the screw stays
+parked and the hint remains. Press Undo without scrolling. The screw
+should return and the warning should disappear.
+
+Now press the triangle in the middle of the bottom row. Check that it
+leaves an empty hole without shifting the board. Undo should restore
+the triangle in that hole.
 
 On board 2, fill the rack with the bar and a plus screw. Select End
 board, choose Keep playing and check that Undo releases one slot.
@@ -46,10 +51,27 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Overlap after relaunch | On board 2 the bar has one hidden screw. Removing both plus screws exposes it. Undo covers it again. |
 | Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
 | Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll as needed for replay and completion. |
-| All nine openings | Clear through the new sixth board. Relaunch at AX5 with reduced motion and try every initial screw on board 7. After each press the screw disappears, Undo is enabled and using it restores the opening counts. |
+| All nine openings | Clear the first six boards. Relaunch at AX5 with reduced motion and press each initial screw on board 7 without scrolling. After each press the screw disappears, Undo is enabled and using it restores that screw and the opening counts. |
 | Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
 
 ## Findings and limits
+
+### Bottom row on board 7
+
+On compact screens at accessibility text sizes, the last board uses
+shorter prompts and six points between rows. The full explanation
+about exposed screws remains available as an accessibility hint.
+The earlier [edge press](../../roadmap/audits/mobile-navigation-contact.md#bottom-screw-on-board-7)
+prompted a test that checks all nine targets before any move. Each
+target must measure at least 44 points on both axes and fit in the
+scroll viewport, clear of the top and bottom 44 points of the window.
+
+Compare `bottom-target`, `bottom-removed` and `bottom-restored` on
+iPhone 12 and iPad (9th generation). On both simulators the board
+stayed in place when the hint changed. The first and last captures
+matched below the top 50 points. The standard-size view on both and
+the iPad AX5 opening also matched the earlier captures at `f3f6803`.
+On the AX5 phone scroll down for the full rack and legend.
 
 ### Legend at the largest text size
 
@@ -79,10 +101,9 @@ iPad, Undo stayed by the rack.
 Compare `counts-06-recovery`, `paused-06-AX5-resumed` and `rack-full-AX5`.
 On both simulators the warning and Undo were fully visible. A direct
 press after Resume restored the bar screw. A direct press on the full
-rack restored the plus screw. All nine opening moves on board 7 worked,
-including the middle screw. On iPhone, reaching the bottom row and
-returning to Undo can still require scrolling. Verify keyboard and
-VoiceOver focus separately.
+rack restored the plus screw. The [bottom row](#bottom-row-on-board-7)
+previously required scrolling on iPhone. Verify keyboard and VoiceOver
+focus separately.
 
 #### Earlier stacked layout
 

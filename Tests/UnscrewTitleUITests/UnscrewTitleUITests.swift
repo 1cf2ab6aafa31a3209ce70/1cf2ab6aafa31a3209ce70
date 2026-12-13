@@ -232,17 +232,32 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertFalse(app.buttons["panel.undo"].isEnabled)
         capture("pause-06-AX5-opening")
         let screws = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'panel.screw.'"))
-        XCTAssertEqual(screws.count, 9)
-        // Try the top bar before any Undo has scrolled the header away.
         let mistake = "panel.screw.0.2"
+        let bottom = "panel.screw.2.22"
         let targets = screws.allElementsBoundByIndex.map(\.identifier)
-        for id in [mistake] + targets.filter({ $0 != mistake }) {
+        XCTAssertEqual(targets.count, 9)
+        XCTAssertEqual(Set(targets).count, 9)
+        XCTAssertTrue(targets.contains(mistake) && targets.contains(bottom))
+        let scroll = app.scrollViews["shell.scroll"]
+        let safe = scroll.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+        // XCTest once called a screw hittable 5 points from the bottom edge.
+        // Check every cell before a contact or Resume can move the page.
+        let boardY = layout.frame.midY
+        for id in targets {
+            let frame = app.buttons[id].frame
+            XCTAssertTrue(!frame.isEmpty && safe.contains(frame), "\(id) \(frame) outside \(safe)")
+        }
+        for id in [mistake, bottom] + targets.filter({ $0 != mistake && $0 != bottom }) {
             let screw = app.buttons[id]
-            XCTAssertGreaterThanOrEqual(screw.frame.width, 44)
-            XCTAssertGreaterThanOrEqual(screw.frame.height, 44)
-            tap(app, id)
+            if id == bottom { capture("bottom-target") }
+            let frame = screw.frame
+            XCTAssertTrue(safe.contains(frame), "\(id) \(frame) outside \(safe)")
+            XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, id)
+            XCTAssertTrue(screw.isEnabled && screw.isHittable, id)
+            screw.press(forDuration: 0.15)
             XCTAssertFalse(screw.exists)
-            XCTAssertTrue(app.buttons["panel.undo"].isEnabled)
+            XCTAssertEqual(layout.frame.midY, boardY, accuracy: 1, "Board moved after \(id)")
+            if id == bottom { capture("bottom-removed") }
             let tip = app.staticTexts["panel.tip"].label
             XCTAssertEqual(tip.contains("Undo"), !id.hasPrefix("panel.screw.5."), id)
             if id == mistake {
@@ -250,16 +265,19 @@ final class UnscrewTitleUITests: XCTestCase {
                 assertUndoAvailable(app, beside: "panel.tip")
                 pauseAndResumeMistake(app, screw: id, snapshot: "paused-06-AX5")
                 assertUndoAvailable(app, beside: "panel.tip")
-                app.buttons["panel.undo"].press(forDuration: 0.15)
-                XCTAssertTrue(screw.waitForExistence(timeout: allowance))
+            }
+            let undo = app.buttons["panel.undo"]
+            XCTAssertTrue(undo.isEnabled && undo.isHittable, id)
+            undo.press(forDuration: 0.15)
+            XCTAssertTrue(screw.waitForExistence(timeout: allowance), id)
+            if id == bottom { capture("bottom-restored") }
+            if id == mistake {
                 XCTAssertFalse(app.staticTexts["panel.tip"].label.contains("Undo"))
-            } else {
-                tap(app, "panel.undo")
             }
             XCTAssertEqual(layout.value as? String, opening)
         }
         capture("counts-06-AX5")
-        let scroll = app.scrollViews["shell.scroll"]
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
         let viewport = app.windows.firstMatch.frame.intersection(scroll.frame)
         scroll.swipeUp()
         capture("counts-06-AX5-scroll")
