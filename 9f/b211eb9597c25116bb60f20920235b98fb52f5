@@ -1,0 +1,23 @@
+Packages/GameCore/Sources/GameCore/ShellFlow.swift
+  s_0bb841341afc6a::t_67d95689d29792 26,32,35,40
+Packages/GameCore/Tests/GameCoreTests/SaveSnapshotTests.swift
+  s_0bb841341afc6a::t_67d95689d29792 21-27
+Packages/GamePlatform/Sources/GamePlatform/ShellController.swift
+  s_0bb841341afc6a::t_67d95689d29792 221,228-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9fb211eb9597c25116bb60f20920235b98fb52f5",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
