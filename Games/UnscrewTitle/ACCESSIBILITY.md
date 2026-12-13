@@ -7,8 +7,8 @@ This is an opening-set check against the [accessibility checklist](../../docs/ac
 The legend below the rack uses the same six marks as the screws. Each
 count includes the screws covered by other panels. The layout speaks the
 full list, including completely hidden panels. Each exposed screw also
-has its own panel's remaining and covered counts. The visual legend is
-hidden from accessibility to avoid a second copy of the whole list.
+has its own panel's remaining and covered counts. Each legend entry
+groups its panel name and visible counts as one accessibility element.
 
 Enlarge the text and compare the shapes beside the counts. The symbols
 and their backgrounds grow together. The backgrounds range from 28 to
@@ -67,7 +67,7 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | --- | --- |
 | First move | The left screw identifies the bar panel and has a target at least 44 points on each axis. Either screw starts the puzzle. |
 | Overlap after relaunch | On board 2 the bar has one hidden screw. Removing both plus screws exposes it. Undo covers it again. |
-| Full rack | Take the bar screw and one plus screw. Further removal stops. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
+| Full rack | Take the bar screw and one plus screw. Further removal stops. The legend reports one screw left on each panel, with Bar's remaining screw covered. Undo restores one turn and the hint explains how to free the other rack hole. End board leaves completed progress unchanged. |
 | Largest text | DEBUG overrides request AX5 and reduced motion. Check Undo above the hint on compact screens, including when the rack is full. Scroll for the full legend and result explanation. |
 | All nine openings | Clear the first six boards. Relaunch at AX5 with reduced motion and press each initial screw on board 7 without scrolling. After each press the screw disappears, Undo is enabled and using it restores that screw and the opening counts. |
 | Ordinary result | The heading and Next board or Try again fit before scrolling on both simulators. Press directly and verify Board 2 of 7, one saved win and the original bar screw. |
@@ -80,6 +80,21 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Rotate with a screw parked | Park the first Plus on board 2. Rotate, scroll until the whole board and rack fit together, and remove the second Plus. Rotate back and Undo to restore the parked screw and cover Bar again. See the [landscape checks](../../roadmap/audits/panel-counts.md#see-the-rack-and-board-together-in-landscape). |
 
 ## Findings and limits
+
+### Full rack and legend
+
+The board 2 audit starts above the warning and checks successive
+viewports through End board. It checks both legend entries and confirms
+Undo releases a rack slot. At standard text size the original hidden
+legend produced a repeated inaccessible-text report. In the revised
+layout each legend entry stays available as Dynamic Type changes.
+
+The DEBUG fixture puts an unlabeled 20-point control on the menu. The
+same audit must report that control. Keep menu contrast checks on a
+separate, unseeded run because the fixture overlaps the Settings area.
+The audit attaches opening and final screenshots, the findings, and
+the full log for each run. Actual VoiceOver speech and hardware focus
+remain part of the device check.
 
 ### Bottom row on board 7
 
@@ -111,8 +126,8 @@ triangle. The next capture, `counts-06-AX5-bottom`, showed the triangle,
 plus and bar. On the iPad (9th generation) one swipe showed all six.
 In the grayscale preview the six shapes remained distinct. The counts
 matched the board, including the fully covered plus. The app-hosted
-test checks the rendered size of each square. Review the symbols in
-the captures since the visual legend has no separate VoiceOver stops.
+test checks the rendered size of each square. The UI test checks the
+Plus legend entry names the panel and says two screws are left and covered.
 Hardware grayscale and VoiceOver speech still need a device check.
 
 ### Undo beside Pause

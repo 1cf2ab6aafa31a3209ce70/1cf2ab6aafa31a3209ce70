@@ -570,15 +570,18 @@ final class UnscrewTitleUITests: XCTestCase {
         scroll.swipeUp()
         capture("counts-06-AX5-scroll")
         try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
-        // The visual legend is hidden from VoiceOver. Its final row is
-        // just above the save status, beyond the first swipe on iPhone.
+        // The legend's final row is just above the save status, beyond
+        // the first swipe on iPhone.
         let status = app.staticTexts["save.status"]
         if !viewport.contains(status.frame) {
             scroll.swipeUp()
             capture("counts-06-AX5-bottom")
         }
         XCTAssertTrue(viewport.contains(status.frame))
-        XCTAssertFalse(app.staticTexts["2 covered"].exists)
+        let plusLegend = app.descendants(matching: .any)["panel.legend.1"]
+        XCTAssertTrue(plusLegend.exists)
+        XCTAssertTrue(plusLegend.label.contains("Plus panel") && plusLegend.label.contains("2 left")
+                      && plusLegend.label.contains("2 covered"), plusLegend.label)
         XCTAssertEqual(layout.value as? String, opening)
 
         // Finish the last board, using the newly exposed screw at each shared cell.
@@ -760,6 +763,148 @@ final class UnscrewTitleUITests: XCTestCase {
 }
 
 extension UnscrewTitleUITests {
+    @MainActor
+    func testAuditGateFailsOnASeededViolation() throws {
+        let app = launch(["--ui-test-seed-accessibility-violation"])
+        wait(app, "shell.menu")
+        let seed = app.buttons["seeded.violation"]
+        XCTAssertTrue(seed.waitForExistence(timeout: allowance))
+        let findings = try audit(app, page: "menu-seeded", through: seed, types: .all)
+        XCTAssertTrue(findings.contains { $0.hasPrefix("seeded.violation, audit ") },
+                      "The audit did not report the seeded control: \(findings)")
+    }
+
+    @MainActor
+    func testAuditFullRackAtDefaultTextSize() throws {
+        try auditFullRack(largeText: false)
+    }
+
+    @MainActor
+    func testAuditFullRackAtAccessibilityTextSize() throws {
+        try auditFullRack(largeText: true)
+    }
+
+    @MainActor
+    private func auditFullRack(largeText: Bool) throws {
+        let arguments = largeText ? ["--shell-large-text", "--shell-reduced-motion"] : []
+        let app = begin(arguments)
+        XCTAssertFalse(app.buttons["seeded.violation"].exists)
+        tap(app, "panel.screw.0.11")
+        tap(app, "panel.screw.0.13")
+        wait(app, "shell.result.success")
+        tap(app, "shell.result.retry")
+        wait(app, "shell.play")
+        tap(app, "panel.screw.0.10")
+        tap(app, "panel.screw.1.8")
+        wait(app, "panel.blocked")
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        XCTAssertEqual(rack.value as? String, "2 of 2 holes filled. Bar, Plus")
+        XCTAssertFalse(app.buttons["panel.screw.1.18"].isEnabled)
+        assertUndoAvailable(app)
+
+        // The AX5 override pins the size, so let the default run test
+        // Dynamic Type scaling. Check clipping and the other audits in both.
+        let types = largeText ? XCUIAccessibilityAuditType.all.subtracting(.dynamicType) : .all
+        let page = largeText ? "full-rack-AX5" : "full-rack-default"
+        let findings = try audit(app, page: page, through: app.buttons["shell.fail"], types: types)
+        for (panel, name, visibility) in [(0, "Bar", "1 covered"), (1, "Plus", "All visible")] {
+            let entry = app.descendants(matching: .any)["panel.legend.\(panel)"]
+            XCTAssertTrue(entry.exists, "Missing \(name) legend entry")
+            XCTAssertTrue(entry.label.contains("\(name) panel") && entry.label.contains("1 left")
+                          && entry.label.contains(visibility), entry.label)
+        }
+
+        tap(app, "panel.undo")
+        XCTAssertFalse(app.staticTexts["panel.blocked"].exists)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        XCTAssertTrue(app.buttons["panel.screw.1.18"].isEnabled)
+        XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
+    }
+
+    @MainActor
+    private func audit(_ app: XCUIApplication, page: String, through last: XCUIElement,
+                       types: XCUIAccessibilityAuditType) throws -> [String] {
+        let scroll = app.scrollViews["shell.scroll"]
+        let title = app.staticTexts["Panel Shift"].firstMatch
+        func visibleFrame() -> CGRect { scroll.frame.intersection(app.windows.firstMatch.frame) }
+        func openingVisible() -> Bool {
+            let frame = title.frame
+            return title.isHittable && !frame.isEmpty && visibleFrame().contains(frame)
+        }
+        for _ in 0..<8 where !openingVisible() {
+            scroll.swipeDown()
+        }
+        XCTAssertTrue(openingVisible(), "\(page): missing first viewport")
+        capture("audit-\(page)-opening")
+
+        var log: [String] = []
+        var findings: Set<String> = []
+        var reachedLast = false
+        for pass in 0..<12 {
+            let window = app.windows.firstMatch.frame
+            let viewport = scroll.frame.intersection(window)
+            let lastFrame = last.frame
+            reachedLast = last.isHittable && !lastFrame.isEmpty && viewport.contains(lastFrame)
+            log.append("pass \(pass) viewport \(viewport), last control \(lastFrame), reached \(reachedLast)")
+
+            func inspect(attempt: Int) throws -> Set<String> {
+                var results: Set<String> = []
+                try app.performAccessibilityAudit(for: types) { issue in
+                    let id = issue.element.map { $0.identifier.isEmpty ? $0.label : $0.identifier } ?? "-"
+                    let frame = issue.element?.frame ?? .null
+                    let description = "\(id), audit \(issue.auditType.rawValue): \(issue.compactDescription)"
+                    log.append("pass \(pass).\(attempt) \(description), frame \(frame), viewport \(viewport): "
+                               + issue.detailedDescription)
+                    if !frame.isEmpty {
+                        // Only defer a finding if vertical scrolling can
+                        // bring the entire element into the viewport.
+                        if frame.minX >= viewport.minX && frame.maxX <= viewport.maxX
+                            && frame.height <= viewport.height
+                            && (frame.minY < viewport.minY || frame.maxY > viewport.maxY) {
+                            return true
+                        }
+                        if pass > 0 && issue.auditType == .contrast && frame.maxY < window.minY + 120 {
+                            return true
+                        }
+                    }
+                    results.insert(description)
+                    return true
+                }
+                return results
+            }
+
+            let first = try inspect(attempt: 0)
+            if !first.isEmpty {
+                Thread.sleep(forTimeInterval: 1)
+                let repeated = try inspect(attempt: 1)
+                let persistent = first.intersection(repeated)
+                if !persistent.isEmpty { capture("audit-\(page)-finding-\(pass)") }
+                findings.formUnion(persistent)
+            }
+            if reachedLast { break }
+            // Keep successive viewports overlapping so that a control cut
+            // by one scroll edge is available in full on another pass.
+            let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.75))
+            let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.37))
+            lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        let orderedFindings = findings.sorted()
+        let attachments = [
+            ("audit-log-\(page).txt", log.joined(separator: "\n")),
+            ("audit-findings-\(page).txt", orderedFindings.isEmpty ? "No findings" : orderedFindings.joined(separator: "\n")),
+        ]
+        for (name, contents) in attachments {
+            let report = XCTAttachment(string: contents)
+            report.name = name
+            report.lifetime = .keepAlways
+            add(report)
+        }
+        for entry in log { print("AUDIT \(page) \(entry)") }
+        capture("audit-\(page)")
+        XCTAssertTrue(reachedLast, "\(page): audit never reached \(last.identifier) at \(last.frame)")
+        return orderedFindings
+    }
+
     @MainActor
     func testRotateWhileUncoveringBar() throws {
         let app = launch([])

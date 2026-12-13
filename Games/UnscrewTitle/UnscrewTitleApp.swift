@@ -9,11 +9,12 @@ struct UnscrewTitleApp: App {
         WindowGroup {
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
+            let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"))
+                .modifier(SeededAccessibilityViolation(arguments: arguments))
             if arguments.contains("--shell-large-text") {
-                ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"))
-                    .dynamicTypeSize(.accessibility5)
+                shell.dynamicTypeSize(.accessibility5)
             } else {
-                ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"))
+                shell
             }
             #else
             ModuleShellView(host: host)
@@ -30,3 +31,21 @@ struct UnscrewTitleApp: App {
                           store: storage.store, storageError: storage.errorMessage)
     }
 }
+
+#if DEBUG
+/// The audit must detect this unlabeled, undersized button in a disposable UI test fixture.
+private struct SeededAccessibilityViolation: ViewModifier {
+    let arguments: [String]
+
+    func body(content: Content) -> some View {
+        if arguments.contains("--ui-test-fixture"), arguments.contains("--ui-test-seed-accessibility-violation") {
+            content.overlay {
+                Button {} label: { Rectangle().fill(Color(white: 0.9)).frame(width: 20, height: 20) }
+                    .accessibilityIdentifier("seeded.violation")
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif

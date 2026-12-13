@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), including page audits and a seeded failure, and check the epic exit criteria. |
+| 10.5 | Reach every Panel Shift page with accessible controls | Audit the unseeded menu, Settings and Materials first, then ordinary play, Pause and results. Check the [remaining accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md) and epic exit criteria. |
 | 10.5a | Measure Panel Shift on a quiet host | Resume after the host settles following boot and install. Record conditions before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 
 ## Evidence
@@ -470,3 +470,37 @@ network activity was observed during the runs.
 At `fe249e5`, the final run matched 253 tracked build inputs (aggregate
 SHA-256 `da9b74464b1ce5f7e94b8678333773b57e1040b6e8c6c5148d054b3abe2bf67f`).
 All 112 package tests and all four unsigned release checks passed.
+
+### 10.5 · Read the full-rack legend · 2026-12-13
+
+On board 2 at standard text size, the iPhone audit repeatedly reported
+visible text with no matching accessibility element. The failure
+capture shows the full legend and no system banner. Exposing each
+panel’s name and counts resolved that report, but the text scaling
+audit then reported the legend when enlarging the text. The legend now
+keeps the same entries mounted while it changes columns and wraps.
+The standard iPhone audit passed with no findings after that change.
+
+The audit fills the rack with Bar and Plus, reads both legend entries,
+and checks that Undo frees a slot. It starts at the top and checks
+overlapping viewports through End board. A disposable fixture proves
+the same audit reports an unlabeled 20-point control. The unsigned
+Panel Shift Release bundle and capability checks passed, and the
+Release binary excludes the seed.
+
+On iOS Simulator 26.0 (23A5287g) with Xcode 27.2 (27B52), both iPhone 12
+and iPad (9th generation) passed four cases without retries or skips.
+The full-rack audit reported no findings at standard text or the
+DEBUG AX5 size. Both seeded runs reported a missing description, and
+both Board 7 runs verified the fully covered Plus legend entry before
+finishing and replaying the set. No app network activity was observed.
+The final run used `90e23a2` plus this change, matching 253 tracked
+build inputs (SHA-256
+`fb5cbdb95c16e9865d6f0ac0574518701bd523434b4afd4a627b1d0352aec78c`).
+
+Next audit the unseeded menu and the Settings and Materials pages at
+both sizes. Start with each page’s first control and use the active
+sheet viewport to reach Delete local data and SteelMagnolia. Then cover
+ordinary play, Pause and result pages before reviewing the epic exit
+criteria. Keep keyboard, VoiceOver speech and minimum-runtime checks
+separate from the simulator audit.

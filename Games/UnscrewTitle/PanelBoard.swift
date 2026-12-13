@@ -304,19 +304,17 @@ struct PanelLegendMark: View {
 }
 
 /// Keep the legend below the rack so changing counts never resize the playfield.
-/// The layout summary and each screw already speak this information.
 private struct PanelCountsView: View {
     let counts: [PanelGame.PanelCount]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 104
     @ScaledMetric(relativeTo: .subheadline) private var markSpacing: CGFloat = 6
 
     var body: some View {
-        // Once only one column fits, let it shrink on smaller phones.
-        let column = GridItem(.adaptive(minimum: min(columnWidth, 260)), spacing: 8, alignment: .leading)
-        LazyVGrid(columns: [column], alignment: .leading, spacing: 10) {
+        PanelLegendLayout(minimumColumnWidth: min(columnWidth, 260)) {
             ForEach(counts, id: \.panel) { count in
                 HStack(spacing: min(markSpacing, 12)) {
                     PanelLegendMark(panel: count.panel)
+                        .accessibilityLabel("\(PanelStyle.names[count.panel]) panel")
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(count.left) left").font(.subheadline.bold())
                         Text(count.covered == 0 ? "All visible" : "\(count.covered) covered")
@@ -325,11 +323,53 @@ private struct PanelCountsView: View {
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("panel.legend.\(count.panel)")
             }
         }
         .frame(maxWidth: 440)
         .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
+    }
+}
+
+/// At most six entries. Keep them mounted when text scaling moves the legend below the fold.
+private struct PanelLegendLayout: Layout {
+    let minimumColumnWidth: CGFloat
+    private let columnSpacing: CGFloat = 8
+    private let rowSpacing: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? minimumColumnWidth
+        let layout = measure(width: width, subviews: subviews)
+        let height = layout.rowHeights.reduce(0, +) + CGFloat(layout.rowHeights.count - 1) * rowSpacing
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let layout = measure(width: bounds.width, subviews: subviews)
+        let cellProposal = ProposedViewSize(width: layout.columnWidth, height: nil)
+        var y = bounds.minY
+        for (index, view) in subviews.enumerated() {
+            let column = index % layout.columns
+            let x = bounds.minX + CGFloat(column) * (layout.columnWidth + columnSpacing)
+            view.place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: cellProposal)
+            if column == layout.columns - 1 {
+                y += layout.rowHeights[index / layout.columns] + rowSpacing
+            }
+        }
+    }
+
+    private func measure(width: CGFloat, subviews: Subviews) -> (columns: Int, columnWidth: CGFloat, rowHeights: [CGFloat]) {
+        let columns = max(1, Int((width + columnSpacing) / (minimumColumnWidth + columnSpacing)))
+        let columnWidth = (width - CGFloat(columns - 1) * columnSpacing) / CGFloat(columns)
+        let proposal = ProposedViewSize(width: columnWidth, height: nil)
+        var rowHeights = [CGFloat](repeating: 0, count: (subviews.count + columns - 1) / columns)
+        for (index, view) in subviews.enumerated() {
+            let row = index / columns
+            rowHeights[row] = max(rowHeights[row], view.sizeThatFits(proposal).height)
+        }
+        return (columns, columnWidth, rowHeights)
     }
 }
 
