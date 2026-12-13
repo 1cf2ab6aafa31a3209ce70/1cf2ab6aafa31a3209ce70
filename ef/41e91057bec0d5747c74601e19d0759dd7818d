@@ -1,0 +1,23 @@
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_763e55cc4d1743 42,425-443
+ROADMAP.md
+  s_0bb841341afc6a::t_7b88d30c362adc 40,55,79
+README.md
+  s_0bb841341afc6a::t_7b88d30c362adc 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef41e91057bec0d5747c74601e19d0759dd7818d",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
