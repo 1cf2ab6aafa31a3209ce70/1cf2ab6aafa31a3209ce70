@@ -1,0 +1,28 @@
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_964f504c4e8283 16-24
+  s_0bb841341afc6a::t_67d95689d29792 7-15,25-36,58-59,77-79
+Tests/UnscrewTitleTests/UnscrewTitleModuleTests.swift
+  s_0bb841341afc6a::t_67d95689d29792 80-83,116-117,140,144,147-161,170,187
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_67d95689d29792 8,10-56,164,259,291,300,302,337,343,345-347,351,360,422-425,427,443,447,454,462-579
+  s_0bb841341afc6a::t_0edc14b40721c2 9
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_67d95689d29792 53-66,75-137,719-732
+  s_0bb841341afc6a::t_b5d2669a646067 733-734
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fe249e562e314a2a57b74f17462994a59a91036e",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
