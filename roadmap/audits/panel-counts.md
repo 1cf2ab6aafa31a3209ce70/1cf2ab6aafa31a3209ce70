@@ -108,3 +108,60 @@ This is iOS 26.0 simulator evidence. Actual VoiceOver announcements, the
 device grayscale filter, minimum-runtime execution, hosted CI and hardware
 checks remain open. The offline browser review uses exported Swift states
 and an independent rendering of the puzzles.
+
+## Reveal feedback after a panel releases
+
+On board 7, remove the three hexagon screws. The last press exposes
+Square at cell 10 and Star at cell 14. The earlier iPhone capture kept
+the opening prompt, “Look for a panel with all its screws visible.”
+The new prompt names both marks. Compare `counts-06-uncovered` before
+and after the change. Outside the iPhone status bar, only the hint
+pixels differ. At accessibility text sizes a short prompt fits above
+the board, with the mark names in its accessibility hint. A
+successful release also requests an announcement when play is active.
+The rack and Undo warnings take priority.
+
+Using zero-based cells, remove Star 4 and 24, then press Star 14.
+Releasing the full panel uncovers Bar 4, Plus 14 and Triangle 24.
+The test sends a double tap to the original cell center.
+The rules distinguish the disappearing
+Star from the newly exposed Plus. If both physical contacts land on
+valid screws, the extra move parks one Plus and shows the Undo hint.
+The game accepts a deliberate press on Plus after the release.
+
+The app goes to the background after the contacts. On return, press
+Resume and check the layout, rack and target identity. Undo first
+restores the earlier reveal if Plus was taken. Undoing the Star release
+restores the two parked Stars and covers Plus again. Compare
+`counts-06-repeat`, `counts-06-repeat-resumed` and `counts-06-plus`.
+The [content test](../../Games/UnscrewContent/Tests/UnscrewContentTests/UnscrewContentTests.swift)
+replays a stale upper screw identity and checks both Undo states.
+
+### Local checks on 2026-12-13
+
+On iPhone 12 and iPad (9th generation), the tested double tap removed
+Star and left Plus in view. Backgrounding and Resume preserved that
+position. The separate, deliberate Plus press produced the Undo
+warning. Undo recovered the marked reveal and the empty rack.
+The board's vertical center held within one point when Hexagon
+released on both simulators.
+
+All 14 Panel Shift app and UI cases passed on each model, with no
+retries or skips, using Xcode 27.2 (27B52) and iOS Simulator 26.0
+(23A5287g). The network observer saw no app-originated activity in
+2,070 samples. All 111 package tests and the unsigned release
+checks passed. Only debug-map paths differed in the rebuilds.
+
+The [253-input digest](#integrated-checks-on-2026-12-12) for the
+full mobile suite was
+`84efaa35e9877d956bea18b3dd012570ce49969b506e22a01b22225a0c1beeb3`.
+The focused run added the assertion that the AX5 hint fits before
+capturing it. That case passed on both models without retries.
+The observer saw no app-originated network activity in 1,236 samples.
+Those inputs matched the committed code and tests,
+with digest
+`670a0ad724a4c26991d9defb6e4363d94e90a1369c46c043539b38068bfabc54`.
+
+Backgrounding followed the test's contact and snapshot. Coverage
+within the 160 ms animation window, hardware VoiceOver speech and
+minimum-runtime execution remain open.

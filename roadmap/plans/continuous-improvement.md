@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5e | Resume after revealing a covered screw | Repeat a tap as a panel releases, background and resume, then Undo. Use the shared cell on board 7 to check screw identity, counts and the rack in the real title. |
+| 10.5f | Read the recovery advice and return from a failed board | On the phone and tablet, audit the explanation and Back to menu at standard size and system AX5. Play again and check the board, saved wins and first screw. |
 | 10.5a | Measure Panel Shift on a quiet host | Time-box a post-boot settling check on one Panel Shift phone simulator. Record load before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria. |
 
@@ -356,3 +356,22 @@ simulators. All 20 focused Panel Shift checks, 111 package tests and
 four titles' unsigned release gates passed. Next cover rapid input
 and interruption when releasing a layered screw (10.5e). Complete
 the remaining mobile and accessibility checks for Epic 10.
+
+### 10.5e · Identify screws after a panel releases · 2026-12-13
+
+At `6344c07`, the board names newly exposed screws when a
+panel comes off. On board 7 a large-text prompt fits above the
+board. Its accessibility hint names the marks, and releasing
+the panel requests a VoiceOver announcement. Undo restores the
+earlier reveal and rack state.
+
+The [reveal audit](../audits/panel-counts.md#reveal-feedback-after-a-panel-releases)
+records the iPhone comparison and the same-cell input, background
+and Resume checks on both simulators. All 28 Panel Shift cases,
+two focused viewport checks, 111 package tests and unsigned
+release checks passed. VoiceOver speech and the exact interruption
+window during the animation remain open.
+
+Next check the recovery explanation and Back to menu after ending
+a board (10.5f). Finish Epic 10 with the full mobile matrix and a
+quiet-host recorder run.

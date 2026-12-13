@@ -74,6 +74,7 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Failed result save | Block the first win's write on a disposable fixture. Check the warning and Retry save, remove the block, retry and verify the win after relaunch. See the [result audit](../../roadmap/audits/board-actions.md#ordinary-results-at-the-largest-text-size). |
 | Completed set | Finish board 7. Read the completion heading and replay button, then verify board 1 on replay and after relaunch. The ordinary result still says Next board after earlier wins. |
 | Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
+| Reveal and resume | After removing the hexagon panel on board 7, read the prompt for the new Square and Star screws. At accessibility sizes, check the shorter prompt and the mark names in its accessibility hint. Background after a same-cell release, return through Resume, then check the rack, exposed screw and Undo. See the [reveal checks](../../roadmap/audits/panel-counts.md#reveal-feedback-after-a-panel-releases). |
 
 ## Findings and limits
 
