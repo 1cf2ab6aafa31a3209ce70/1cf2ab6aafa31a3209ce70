@@ -554,3 +554,42 @@ no app-originated network activity in 486 samples.
 The mobile coverage for this change was focused. Full page coverage,
 hosted iOS 18 execution, hardware VoiceOver and Full Keyboard Access
 remain separate checks.
+
+## Recovery advice and Back to menu after ending a board
+
+On iPhone 12 at system AX5, win board 1 and enter board 2. Take the
+bar screw and confirm End board. With one win on record, the old
+advice began at y = 665.7 and ended at y = 915 on an 844-point
+screen. Both baseline attempts exceeded the test's inset viewport,
+whose bottom is y = 800. The simulator trace had no input fault.
+The original case could still scroll to the advice and Back to menu.
+
+The new advice is **Finish one panel first.** Read it from the top
+of the result. At compact widths with accessibility text it follows
+Try again. On iPhone 12 at AX5 with a saved win, one swipe brings
+Back to menu into view alongside the advice. On iPad (9th generation)
+the advice and both actions fit on entry. Compare
+`result-failure-AX5` and `end-board-result-saved-AX5-advice`.
+
+The standard-size test fills the rack on board 2 after one win.
+The AX5 tests end board 1 after a move and board 2 after one win.
+Each checks the result for clipped text, rechecks full frames after
+any scroll, and presses Back to menu. The menu shows the same saved
+progress and Play opens the correct board with an empty rack. A
+direct press parks the restored screw and enables Undo.
+
+### Local checks on 2026-12-13
+
+On Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), one
+standard-size and two AX5 cases passed on each geometry. The system
+size was read back before and after each run. All six cases passed
+without retries or skips. The observer saw no app-originated
+network activity in 792 samples. All 111 package tests and the
+four titles’ unsigned release checks passed.
+
+Both final runs matched the 253 tracked build inputs. The
+[digest](panel-counts.md#integrated-checks-on-2026-12-12) was
+`36b76476c17aed43ee6e327d6553fccba22cd9fc03b48f330a259574c56c26bb`.
+The phone baseline used the app inputs from `08f3a15` with the
+new test checking the original advice. Hardware VoiceOver speech
+and keyboard focus remain open.

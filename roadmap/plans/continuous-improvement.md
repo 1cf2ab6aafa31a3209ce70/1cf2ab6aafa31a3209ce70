@@ -39,7 +39,6 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5f | Read the recovery advice and return from a failed board | On the phone and tablet, audit the explanation and Back to menu at standard size and system AX5. Play again and check the board, saved wins and first screw. |
 | 10.5a | Measure Panel Shift on a quiet host | Time-box a post-boot settling check on one Panel Shift phone simulator. Record load before launch, after the repeats and after play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 | 10.5 | Reach the last board and replay offline | Complete the [remaining accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md), rerun the full suite on a fixed revision, and check the epic exit criteria. |
 
@@ -375,3 +374,20 @@ window during the animation remain open.
 Next check the recovery explanation and Back to menu after ending
 a board (10.5f). Finish Epic 10 with the full mobile matrix and a
 quiet-host recorder run.
+
+### 10.5f · Read the recovery advice after ending a board · 2026-12-13
+
+At `2185595`, **Finish one panel first.** fits below Try again
+in the opening iPhone 12 viewport at AX5 with one saved win.
+After ending a board, Back to menu preserves completed progress.
+Play opens a fresh attempt and the first screw accepts a press.
+
+The [result audit](../audits/board-actions.md#recovery-advice-and-back-to-menu-after-ending-a-board)
+records the clipped baseline and six focused passes across phone
+and tablet at standard size and system AX5. All 111 package tests
+and four titles’ unsigned release checks passed. The full mobile
+matrix and interactive device checks remain open.
+
+Next measure post-boot settling before recording Panel Shift
+timing (10.5a). Run the full mobile checks on a fixed revision
+while timing conditions are unavailable.
