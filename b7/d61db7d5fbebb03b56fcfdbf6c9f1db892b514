@@ -1,0 +1,34 @@
+docs/accessibility-checklist.md
+  s_0bb841341afc6a::t_2657e310565cd1 32
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_0ee01bfbd0ae0a 42
+  s_0bb841341afc6a::t_61005e3ae6e057 196-208
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_7a2ce92c568bb6 70,85,100-111,113-119
+Tests/UnscrewTitleTests/UnscrewTitleModuleTests.swift
+  s_0bb841341afc6a::t_e1fd32f9d0b799 72-107
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_7a2ce92c568bb6 297
+roadmap/audits/board-actions.md
+  s_0bb841341afc6a::t_566a0be200b7f5 249-274
+  s_0bb841341afc6a::t_61005e3ae6e057 275-281
+  s_0bb841341afc6a::t_2657e310565cd1 210-248
+roadmap/audits/mobile-navigation-contact.md
+  s_0bb841341afc6a::t_0ee01bfbd0ae0a 200-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b7d61db7d5fbebb03b56fcfdbf6c9f1db892b514",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
