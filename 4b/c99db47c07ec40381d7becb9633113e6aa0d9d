@@ -1,0 +1,30 @@
+Tests/BlockTitleTests/BlockModuleTests.swift
+  s_0bb841341afc6a::t_ae8881ccf6d7d9 64-91
+Games/TileTitle/TileTitleModule.swift
+  s_0bb841341afc6a::t_eb5afce09df734 99-103
+Tests/UnscrewTitleTests/UnscrewTitleModuleTests.swift
+  s_0bb841341afc6a::t_c3f2897893b0ac 133-174
+  s_0bb841341afc6a::t_eb5afce09df734 191-201
+Games/BlockTitle/BlockModule.swift
+  s_0bb841341afc6a::t_eb5afce09df734 99-103
+Tests/TileTitleTests/TileTitleModuleTests.swift
+  s_0bb841341afc6a::t_8e941217a23080 65-93
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_eb5afce09df734 76-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4bc99db47c07ec40381d7becb9633113e6aa0d9d",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
