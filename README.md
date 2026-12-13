@@ -15,6 +15,11 @@ Use macOS with Xcode, an installed iOS Simulator runtime and Python 3.9 or newer
 
 Open `GameCore.xcworkspace`, choose a scheme above and an iPhone or iPad simulator, then run. No signing secret, remote dependency or runtime service is required for simulator development. To exercise only Panel Shift on both simulator geometries, run `bash scripts/test-mobile.sh --title UnscrewTitle`.
 
+In Panel Shift, open **Settings → Materials** from the menu or Pause.
+**FutureMechanics** is the original finish. Choose **WoodCarpentry**,
+**Twigs&Berries**, or **SteelMagnolia** to change the board, panels, screws
+and rack. The choice is saved on this device and applies when you resume.
+
 From the repository root:
 
 ```sh

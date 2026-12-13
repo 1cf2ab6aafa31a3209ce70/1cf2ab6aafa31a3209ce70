@@ -441,3 +441,32 @@ restored seven completions on relaunch. The remaining [Panel Shift
 accessibility checks](../../Games/UnscrewTitle/ACCESSIBILITY.md) include
 page audits and a seeded failure. Minimum-runtime and hardware checks
 remain open, as does quiet-host timing (10.5a).
+
+### Panel Shift materials · 2026-12-13
+
+**Settings → Materials** is available from the menu and Pause. The
+four finishes cover the board, panels, screw heads, rack and legend.
+FutureMechanics keeps the original look. WoodCarpentry uses wood grain
+and brass, Twigs&Berries uses sprigs and fruit, and SteelMagnolia uses
+brushed metal and engraved flowers. The six panel marks still identify
+the matching screw, panel and legend entry.
+
+The setting shares Panel Shift’s offline save. Old saves open with
+FutureMechanics. Changing materials takes effect on resume and keeps the
+parked screws and completed boards. Reset progress keeps the preference.
+Delete local data restores the default. An unrecognized identifier uses
+FutureMechanics and survives edits to other preferences.
+
+On iPhone 12 and iPad (9th generation), 11 focused cases per device
+passed on iOS Simulator 26.0 (23A5287g) with Xcode 27.2 (27B52).
+The largest-text phone capture showed breaks in the middle of the
+names. With word boundaries supplied by the title, the selection and
+largest-text cases passed again on both devices. The final untouched
+board 2 matched the `7b1cb09` capture pixel for pixel below the
+status area. Each device captured four distinct finishes with the
+same Plus screw parked. No tests retried or skipped, and no app
+network activity was observed during the runs.
+
+At `fe249e5`, the final run matched 253 tracked build inputs (aggregate
+SHA-256 `da9b74464b1ce5f7e94b8678333773b57e1040b6e8c6c5148d054b3abe2bf67f`).
+All 112 package tests and all four unsigned release checks passed.
