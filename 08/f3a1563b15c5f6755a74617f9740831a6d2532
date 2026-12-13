@@ -1,0 +1,30 @@
+roadmap/audits/panel-counts.md
+  s_0bb841341afc6a::t_710d44c8fd22c9 111-117,123,128-131,133-138
+  s_0bb841341afc6a::t_faad5e95bc020c 126-127,159-161
+  s_0bb841341afc6a::t_c2c77e1579ee6b 132,139-154
+  s_0bb841341afc6a::t_be59cad0315f39 118-122,124
+  s_0bb841341afc6a::t_7a82171ad97cb9 155-158,162-164
+  s_0bb841341afc6a::t_af4f0de34f73e6 165-167
+  s_0bb841341afc6a::t_8a11694e3ae96d 125
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_4c83ecadc2c398 77
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_4c83ecadc2c398 42
+  s_0bb841341afc6a::t_6d24d8b140ac2e 359-377
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "08f3a1563b15c5f6755a74617f9740831a6d2532",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
