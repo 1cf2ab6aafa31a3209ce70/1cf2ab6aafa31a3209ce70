@@ -1,0 +1,65 @@
+Games/UnscrewContent/Sources/UnscrewContent/PanelGame.swift
+  s_0bb841341afc6a::t_3f9f2eaf9af0ca 11-23,33-57,72,80-104,116,127-128,130-144,149-150,156-162,168,170,172
+Games/UnscrewContent/Tests/UnscrewContentTests/UnscrewContentTests.swift
+  s_0bb841341afc6a::t_b72a1a8a78f062 83-84,88,96,101-103,108-150,170
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_433f4c14f52ac3 53
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_565ea7692938bb 99-100,162-167,169-170,172-177,179-182,199,201,282,284,297,501,507,535,551-552,557,578-580,584-586,592-593,599,1004,1015,1121,1125,1143,1277,1329,1339
+Games/UnscrewContent/Tests/UnscrewContentTests/PanelChoiceTests.swift
+  s_0bb841341afc6a::t_b72a1a8a78f062 69,73,76
+Packages/GamePlatform/Sources/GamePlatform/ModuleShellView.swift
+  s_0bb841341afc6a::t_7599fb1a5ad3d8 23,26-27,30,35,39,48
+  s_0bb841341afc6a::t_db586c2480e859 58-62
+  s_4cabfd56645615::t_d164374045fe31 51,63
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_25f96feb558aa2 93-97,223-224
+  s_0bb841341afc6a::t_4a94c1eee26dcc 129,212-213
+  s_0bb841341afc6a::t_67cfdc8fddb86d 602
+  s_0bb841341afc6a::t_24f97f599a8017 516
+  s_0bb841341afc6a::t_db586c2480e859 88,114-117,162-163
+  s_0bb841341afc6a::t_61be29ec961454 500,571-573,575-577
+  s_0bb841341afc6a::t_3e759322f2f930 494,496-499,506,511-515,517,521,542,555-558,569,578-580,613,626-628
+  s_0bb841341afc6a::t_b7b4bfe4bdfd54 464-493,614
+  s_0bb841341afc6a::t_f189866354900d 636-637,639-643,645-651
+  s_0bb841341afc6a::t_edda77fb7232f0 98,134,169-173
+  s_0bb841341afc6a::t_9ef2899301cb3d 66-67,127,140,183,190,529,534-535,539,545,548-554,559-566,568,590-594,609-611,615,617-618,625,668,676-687
+  s_0bb841341afc6a::t_79e62e7e797f2e 184,638,644
+  s_4cabfd56645615::t_ebb3221846e4e9 570,688
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_72ed94c569ed70 170,304-327
+  s_0bb841341afc6a::t_7599fb1a5ad3d8 37,43,52,61,104-106,125,165-169,172-174,177,287,291-303
+  s_0bb841341afc6a::t_eae3e7cda8ceab 38
+roadmap/decisions/ADR-012-panel-shift.md
+  s_0bb841341afc6a::t_433f4c14f52ac3 9-12,14-18,25-29
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_286c0606fd6331 833-853
+Games/UnscrewTitle/PanelShiftHome.swift
+  s_0bb841341afc6a::t_be489311ce9531 50
+Games/UnscrewTitle/UnscrewTitleApp.swift
+  s_4cabfd56645615::t_5703414a1706ef 16-17,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "62e74b14b7cfb88bea50839b8125e5ff8a04eae1",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_4cabfd56645615": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c14-45a7-7023-8380-b133dce13f1d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
