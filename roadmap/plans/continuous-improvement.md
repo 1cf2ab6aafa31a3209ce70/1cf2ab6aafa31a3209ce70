@@ -26,6 +26,8 @@ Use focused subagents for independent review, rules exploration and fixes
 in separate files. One integrator checks the combined changes, runs the
 simulators one device at a time and records the outcome. Use a fresh output
 directory for each run. Compare inputs before relying on an earlier result.
+Finish every run with the [cleanup check](#cleanup-after-each-run), including
+failed or interrupted runs. Check for unfinished cleanup when resuming.
 
 After the current epic passes its gates, continue in roadmap order. After
 Epic 12, use the polishing list and repeat first play → mistake → recovery →
@@ -34,6 +36,34 @@ missing functionality. Avoid speculative redesigns and duplicate entries.
 Keep reversible choices provisional. Preserve the offline, original-content
 and hardware release requirements. Publishing and distribution are separate
 decisions.
+
+## Cleanup after each run
+
+1. Start with a fresh, private directory such as `mktemp -d /tmp/gamecore.XXXXXXXX`.
+   Record the source revision and the exact output paths. Use explicit
+   SwiftPM `--scratch-path` and Xcode `-derivedDataPath` directories for
+   focused checks. Write logs and `-resultBundlePath` outside those directories.
+2. Wait for the run's builds, tests, retries and captures to finish. Keep
+   original `.xcresult` bundles, logs, inventories, source and runtime details,
+   unique captures, failure diagnostics and any inputs needed to reproduce a
+   failure. Keep evidence cited in reviews or audits in a durable location.
+   Remove redundant exports only after matching their contents byte for byte
+   against a retained copy or a fresh export from the original result.
+3. Inspect the exact scratch paths and check for open files. Reclaim only
+   idle, reproducible outputs owned by this run. For `verify.sh` these include
+   `core`, `platform`, the individual content caches and the four derived data
+   directories. For mobile tests check the per-title `build` directory. Check
+   inside each for evidence first. Leave uncertain paths, links, other runs,
+   shared caches, research and user files alone. Never sweep by age or prefix.
+4. Only shut down and delete disposable simulator IDs created by this run.
+   Preserve manual devices, apps, saves and launch helpers. If an installed
+   app could depend on a build path, keep it until a cold launch succeeds
+   with the path moved aside on an isolated test device. Restore the path
+   on failure. Check that manual sessions remain available without restarting
+   them or replacing their builds.
+5. Record space reclaimed, evidence kept, simulator status and any deferred
+   cleanup with the run's result. If interrupted, recheck ownership and use
+   before resuming cleanup. Skip deletion when either is unclear.
 
 ## Queue
 
