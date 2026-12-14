@@ -469,11 +469,15 @@ private struct HingedPanel: AnimatableModifier {
     private var angle: Double
     private var pivotX: Double
     private var pivotY: Double
+    private let gravityLimit: Double?
+    private let swing: PanelSwing?
 
-    init(angle: Double, anchor: UnitPoint) {
+    init(angle: Double, anchor: UnitPoint, overshootDegrees: Double, swing: PanelSwing?) {
         self.angle = angle
         pivotX = Double(anchor.x) * angle
         pivotY = Double(anchor.y) * angle
+        gravityLimit = angle == 0 ? nil : angle + (angle > 0 ? overshootDegrees : -overshootDegrees)
+        self.swing = swing
     }
 
     var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
@@ -491,7 +495,10 @@ private struct HingedPanel: AnimatableModifier {
         let anchor = abs(angle) > 0.001
             ? UnitPoint(x: CGFloat(pivotX / angle), y: CGFloat(pivotY / angle))
             : .center
-        content.rotationEffect(.degrees(angle), anchor: anchor)
+        // Limit the rendered angle without changing the interpolated pivot.
+        let renderedAngle = swing?.angle(for: angle)
+            ?? gravityLimit.map { $0 > 0 ? min(angle, $0) : max(angle, $0) } ?? angle
+        return content.rotationEffect(.degrees(renderedAngle), anchor: anchor)
     }
 }
 
@@ -500,6 +507,8 @@ private struct FallingPanel: AnimatableModifier {
     let drop: CGFloat
     let drift: CGFloat
     let turn: Double
+    let contactDrop: CGFloat?
+    let unit: CGFloat
     let center: UnitPoint
     let sample: ((Double) -> Void)?
 
@@ -513,11 +522,27 @@ private struct FallingPanel: AnimatableModifier {
 
     func body(content: Content) -> some View {
         let time = min(max(progress, 0), 1)
-        // Linear time gives the free panel a constant downward acceleration.
+        let freeDrop = drop * CGFloat(time * time)
+        let motion: (down: CGFloat, sideways: CGFloat, turn: Double, tilt: Double)
+        if let contactDrop {
+            let hitTime = sqrt(Double(contactDrop / drop))
+            let afterHit = max(0, (time - hitTime) / (1 - hitTime))
+            let tip = sin(min(afterHit * 2, 1) * .pi / 2)
+            // First meet the blocker in-plane. The released strip recoils
+            // briefly and tips forward over the edge as it continues down.
+            let recoil = unit * 0.10 * CGFloat(sin(.pi * tip))
+            let down = time <= hitTime ? freeDrop
+                : contactDrop + (drop - contactDrop) * CGFloat(afterHit * afterHit) - recoil
+            motion = (down, drift * CGFloat(tip), turn * tip, 52 * tip)
+        } else {
+            motion = (freeDrop, drift * CGFloat(time), turn * time, 0)
+        }
         let visible = 1 - max(0, (time - 0.72) / 0.28)
-        content
-            .rotationEffect(.degrees(turn * time), anchor: center)
-            .offset(x: drift * CGFloat(time), y: drop * CGFloat(time * time))
+        return content
+            .rotationEffect(.degrees(motion.turn), anchor: center)
+            .rotation3DEffect(.degrees(motion.tilt), axis: (x: 1, y: 0, z: 0),
+                              anchor: center, perspective: 0.4)
+            .offset(x: motion.sideways, y: motion.down)
             .opacity(visible)
     }
 }
@@ -549,9 +574,17 @@ private struct PanelBoard: View {
         return .linear(duration: UnscrewTitleGameplayView.panelFallDuration)
     }
 
-    private var hingeAnimation: Animation? {
+    private func hingeAnimation(for hinge: PanelHinge?, swing: PanelSwing?) -> Animation? {
         guard displayingBoard, !reducedMotion else { return nil }
-        return .spring(response: 0.48, dampingFraction: 0.78)
+        if swing != nil { return .easeInOut(duration: 0.65) }
+        guard let hinge, hinge.angleDegrees != 0 else { return .easeOut(duration: 0.28) }
+        if hinge.isRestingOnPanel {
+            // Pick up speed away from the anchor, then stop on contact.
+            // A spring could carry the strip beyond the model's contact pose.
+            let duration = min(0.62, max(0.16, 0.62 * sqrt(abs(hinge.angleDegrees) / 90)))
+            return .timingCurve(0.48, 0.02, 0.80, 0.55, duration: duration)
+        }
+        return .spring(response: 0.65, dampingFraction: 0.60)
     }
 
     private func releaseTransition(for panel: Int, hinge: PanelHinge?, size: CGSize,
@@ -563,21 +596,25 @@ private struct PanelBoard: View {
         var midpoint = CGPoint(x: (first.x + last.x) / 2, y: (first.y + last.y) / 2)
         if let hinge {
             let pivot = center(hinge.pivot, unit, inset)
-            let angle = CGFloat(hinge.quarterTurns) * .pi / 2
+            let angle = CGFloat(hinge.angleDegrees) * .pi / 180
             let dx = midpoint.x - pivot.x
             let dy = midpoint.y - pivot.y
             midpoint = CGPoint(x: pivot.x + dx * cos(angle) - dy * sin(angle),
                                y: pivot.y + dx * sin(angle) + dy * cos(angle))
         }
         let anchor = unitPoint(midpoint, in: size)
-        let direction = anchor.x < 0.5 ? -1.0 : 1.0
+        let drop = size.height + unit
+        let contact = game.fallContact(for: panel).flatMap { $0.distance * unit < drop ? $0 : nil }
+        let deflectsRight = contact?.deflectsRight ?? (anchor.x >= 0.5)
+        let direction = deflectsRight ? 1.0 : -1.0
         #if DEBUG
         let sample = panel == 1 ? releaseInterruption?.sample : nil
         #else
         let sample: ((Double) -> Void)? = nil
         #endif
-        let held = FallingPanel(progress: 0, drop: size.height + unit,
-                                drift: CGFloat(direction) * unit * 0.20, turn: direction * 22,
+        let held = FallingPanel(progress: 0, drop: drop,
+                                drift: CGFloat(direction) * unit * (contact == nil ? 0.20 : 0.48),
+                                turn: direction * 22, contactDrop: contact.map { $0.distance * unit }, unit: unit,
                                 center: anchor, sample: sample)
         var fallen = held
         fallen.progress = 1
@@ -586,7 +623,10 @@ private struct PanelBoard: View {
 
     private var layoutSummary: String {
         counts.map { count in
-            "\(PanelStyle.names[count.panel]) panel, \(count.spokenCount)."
+            let name = PanelStyle.names[count.panel]
+            let contact = game.hinge(for: count.panel)?.isRestingOnPanel == true
+                ? " \(name) panel is resting against another panel." : ""
+            return "\(name) panel, \(count.spokenCount).\(contact)"
         }.joined(separator: " ")
     }
 
@@ -623,12 +663,14 @@ private struct PanelBoard: View {
                     }
                     ForEach(game.remaining, id: \.self) { index in
                         let hinge = game.hinge(for: index)
+                        let swing = game.coupledSwing(for: index)
                         let pivot = hinge.map { center($0.pivot, unit, inset) }
                         let anchor = pivot.map { unitPoint($0, in: proxy.size) } ?? .center
                         strip(index, unit, inset)
                             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
-                            .modifier(HingedPanel(angle: Double(hinge?.quarterTurns ?? 0) * 90, anchor: anchor))
-                            .animation(hingeAnimation, value: hinge)
+                            .modifier(HingedPanel(angle: hinge?.angleDegrees ?? 0, anchor: anchor,
+                                                  overshootDegrees: hinge?.overshootDegrees ?? 0, swing: swing))
+                            .animation(hingeAnimation(for: hinge, swing: swing), value: hinge)
                             .zIndex(Double(index))
                             .transition(releaseTransition(for: index, hinge: hinge, size: proxy.size,
                                                           unit: unit, inset: inset))
@@ -718,7 +760,8 @@ private struct PanelBoard: View {
                 .overlay(shape.strokeBorder(.white.opacity(0.48), lineWidth: 1.5))
                 .background(shape.fill(color).brightness(-0.2).offset(y: 3))
                 .shadow(color: .black.opacity(0.38), radius: 2, y: 4)
-                .frame(width: last.x - first.x + unit * 0.90, height: last.y - first.y + unit * 0.90)
+                .frame(width: last.x - first.x + unit * PanelGame.stripWidth,
+                       height: last.y - first.y + unit * PanelGame.stripWidth)
                 .position(x: (first.x + last.x) / 2, y: (first.y + last.y) / 2)
             ForEach(panel.screws, id: \.self) { cell in
                 Circle().fill(material.palette.ink)

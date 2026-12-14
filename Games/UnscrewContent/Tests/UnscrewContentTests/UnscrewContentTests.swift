@@ -114,7 +114,7 @@ final class UnscrewContentTests: XCTestCase {
 
         XCTAssertTrue(game.remove(top))
         XCTAssertEqual(game.hinge(for: 1)?.pivot, pivot.cell)
-        XCTAssertEqual(game.hinge(for: 1)?.quarterTurns, 2)
+        XCTAssertEqual(game.hinge(for: 1)?.angleDegrees, 180)
         XCTAssertEqual(game.remaining, [0, 1])
         XCTAssertEqual(game.parked, [top])
         XCTAssertEqual(game.screwsRevealedByLastMove, [revealed])
@@ -137,15 +137,87 @@ final class UnscrewContentTests: XCTestCase {
 
     func testFirstBoardHingesInEitherDirectionWithinStableRows() throws {
         let level = try BundledContent.load().levels[0]
-        for (removed, pivot, turns) in [(11, 13, -1), (13, 11, 1)] {
+        for (removed, pivot, angle) in [(11, 13, -90.0), (13, 11, 90.0)] {
             var game = PanelGame(level: level)
             XCTAssertEqual(game.possibleOccupiedRows, 2...4)
             XCTAssertTrue(game.remove(Screw(panel: 0, cell: removed)))
             XCTAssertEqual(game.hinge(for: 0)?.pivot, pivot)
-            XCTAssertEqual(game.hinge(for: 0)?.quarterTurns, turns)
+            XCTAssertEqual(game.hinge(for: 0)?.angleDegrees, angle)
             XCTAssertEqual(game.exposed, [Screw(panel: 0, cell: pivot)])
             XCTAssertEqual(game.possibleOccupiedRows, 2...4)
         }
+    }
+
+    func testSameLayerContactStopsTheHingeAndDeflectsTheRelease() throws {
+        let level = try XCTUnwrap(BundledContent.load().levels.first { $0.id == "level-03" })
+        var game = PanelGame(level: level)
+        let opening = game
+        let bar = Screw(panel: 0, cell: 5)
+        let pivot = Screw(panel: 0, cell: 8)
+        XCTAssertTrue(game.remove(bar))
+        let hinge = try XCTUnwrap(game.hinge(for: 0))
+        XCTAssertEqual(hinge.pivot, pivot.cell)
+        XCTAssertTrue(hinge.isRestingOnPanel)
+        XCTAssertTrue((-30 ... -15).contains(hinge.angleDegrees))
+        XCTAssertEqual(hinge.overshootDegrees, 0)
+        let impact = try XCTUnwrap(game.fallContact(for: 0))
+        XCTAssertLessThan(impact.distance, 0.15, "The released Bar immediately hits the Plus")
+        XCTAssertTrue(game.exposed.contains(pivot))
+
+        let resting = game
+        XCTAssertTrue(game.remove(pivot))
+        XCTAssertTrue(game.parked.isEmpty)
+        XCTAssertNil(game.hinge(for: 0))
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game, resting)
+        XCTAssertEqual(game.hinge(for: 0), hinge)
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game, opening)
+    }
+
+    func testADeeperPanelDoesNotStopASwingAcrossAnAuthoredOverlap() throws {
+        var game = PanelGame(level: try BundledContent.load().levels[1])
+        XCTAssertTrue(game.remove(Screw(panel: 1, cell: 8)))
+        let hinge = try XCTUnwrap(game.hinge(for: 1))
+        XCTAssertFalse(hinge.isRestingOnPanel)
+        XCTAssertEqual(hinge.angleDegrees, 180)
+        XCTAssertGreaterThan(hinge.overshootDegrees, 0)
+        XCTAssertNil(game.fallContact(for: 1))
+    }
+
+    func testMovingASupportLetsARestingPanelSwingFarther() throws {
+        let level = try XCTUnwrap(BundledContent.load().levels.last)
+        var game = PanelGame(level: level)
+        for (panel, cells) in [(5, [10, 12, 14]), (3, [0, 10, 20]), (0, [0, 2])] {
+            for cell in cells { XCTAssertTrue(game.remove(Screw(panel: panel, cell: cell))) }
+        }
+        let checkpoint = game
+        let stopped = try XCTUnwrap(game.hinge(for: 0))
+        XCTAssertTrue(stopped.isRestingOnPanel)
+        XCTAssertNil(game.hinge(for: 1))
+
+        XCTAssertTrue(game.remove(Screw(panel: 1, cell: 10)))
+        let advanced = try XCTUnwrap(game.hinge(for: 0))
+        XCTAssertLessThan(advanced.angleDegrees, stopped.angleDegrees)
+        XCTAssertTrue(advanced.isRestingOnPanel)
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game, checkpoint)
+    }
+
+    func testCoupledSwingsShareOneTimelineAndReverseOnUndo() throws {
+        var game = PanelGame(level: try BundledContent.load().levels[2])
+        XCTAssertTrue(game.remove(Screw(panel: 0, cell: 8)))
+        let checkpoint = game
+        let barStart = try XCTUnwrap(game.hinge(for: 0)?.angleDegrees)
+        XCTAssertTrue(game.remove(Screw(panel: 1, cell: 16)))
+        let bar = try XCTUnwrap(game.coupledSwing(for: 0))
+        let plus = try XCTUnwrap(game.coupledSwing(for: 1))
+        XCTAssertEqual(bar.angles.count, plus.angles.count)
+        XCTAssertLessThan(bar.angle(for: (barStart + 90) / 2), (barStart + 90) / 2)
+        XCTAssertEqual(plus.angle(for: -90), -90)
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game, checkpoint)
+        XCTAssertEqual(game.coupledSwing(for: 0)?.angles, Array(bar.angles.reversed()))
     }
 
     func testFillingRackWithUnrelatedScrewsCanBeUndone() throws {

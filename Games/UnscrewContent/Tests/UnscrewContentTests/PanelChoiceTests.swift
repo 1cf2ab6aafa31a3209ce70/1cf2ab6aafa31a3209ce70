@@ -1,4 +1,4 @@
-import UnscrewContent
+@testable import UnscrewContent
 import XCTest
 
 /// A clearing sequence proves that one route works. Explore the alternatives
@@ -7,13 +7,13 @@ final class PanelChoiceTests: XCTestCase {
     func testOpeningChoicesAndRecovery() throws {
         for level in try BundledContent.load().levels {
             let start = PanelGame(level: level)
-            // Parking order changes how the rack looks, never the legal moves.
-            var canClear = [Set<Screw>: Bool]()
+            // Two different orders may leave panels resting at different angles.
+            var canClear = [PanelGame.Position: Bool]()
             var full = 0
             var lostBeforeFull = 0
 
             func visit(_ game: PanelGame, removed: Set<Screw>) -> Bool {
-                if let known = canClear[removed] { return known }
+                if let known = canClear[game.position] { return known }
                 let counts = game.panelCounts
                 XCTAssertEqual(counts.map(\.panel), game.remaining.reversed(), level.id)
                 XCTAssertEqual(counts.reduce(0) { $0 + $1.left } + removed.count,
@@ -46,12 +46,15 @@ final class PanelChoiceTests: XCTestCase {
                     if !winning { lostBeforeFull += 1 }
                 }
                 XCTAssertEqual(game.needsUndo, !winning, "\(level.id), removed \(removed)")
-                canClear[removed] = winning
+                canClear[game.position] = winning
                 return winning
             }
 
             XCTAssertTrue(visit(start, removed: []), level.id)
-            let traps = start.exposed.filter { canClear[[$0]] == false }.map(\.cell)
+            let traps = start.exposed.filter { choice in
+                var next = start
+                return next.remove(choice) && canClear[next.position] == false
+            }.map(\.cell)
             print("\(level.id) — \(canClear.count) states, \(full) full racks, "
                   + "\(lostBeforeFull) need undo before full, \(start.exposed.count) openings, trap cells \(traps)")
             if level.id == "level-01" {
@@ -61,7 +64,7 @@ final class PanelChoiceTests: XCTestCase {
             // routes, even when the opposite order reaches the same state.
             let lateBoards = ["level-05": (7, 3, 42), "level-05b": (5, 2, 20), "level-06": (3, 1, 6)]
             if let (openings, panels, pairs) = lateBoards[level.id] {
-                let safe = start.exposed.filter { canClear[[$0]] == true }
+                let safe = start.exposed.filter { !traps.contains($0.cell) }
                 XCTAssertEqual(start.exposed.count, 9, level.id)
                 XCTAssertEqual(safe.count, openings, level.id)
                 XCTAssertEqual(Set(safe.map(\.panel)).count, panels, level.id)
@@ -71,7 +74,10 @@ final class PanelChoiceTests: XCTestCase {
                     var second = start
                     XCTAssertTrue(second.remove(first))
                     secondChoiceCounts.insert(second.exposed.count)
-                    safePairs += second.exposed.filter { canClear[[first, $0]] == true }.count
+                    safePairs += second.exposed.filter { choice in
+                        var next = second
+                        return next.remove(choice) && canClear[next.position] == true
+                    }.count
                 }
                 XCTAssertEqual(secondChoiceCounts, level.id == "level-05b" ? [8, 9] : [8], level.id)
                 XCTAssertEqual(safePairs, pairs, level.id)

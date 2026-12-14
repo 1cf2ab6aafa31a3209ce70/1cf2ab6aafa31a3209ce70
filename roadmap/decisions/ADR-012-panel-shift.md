@@ -12,21 +12,26 @@ limited number of spare holes. There is no timer, score or penalty for undo.
   settled footprint, including any open holes in the panel.
 - Tapping an exposed screw transfers it to the next empty hole in the rack.
   Holes are interchangeable. With one screw left, a panel hinges around
-  the screw and settles with its center of mass below the anchor. A
-  centered or already hanging panel stays in place. A swing can expose
-  or cover screws without freeing rack space. With no screws left, the
-  panel falls clear and frees its rack space in the same move.
+  the screw. It can rest against a strip in the same layer and continue
+  swinging when that support moves or drops. A centered or already
+  hanging panel stays in place. A swing can expose or cover screws
+  without freeing rack space. With no screws left, the panel frees its
+  rack space in the same move. Its falling edge can glance off a strip
+  in the same layer and tip forward as it exits.
 - An empty board wins, even if the last screw filled the rack. A full rack
   with panels remaining stops play. Undo restores one whole move, including
   any panel it released. End board records no progress. Restart resets the
   board. A win is final and unlocks the following board. After all wins,
   Next board wraps. Only completed levels persist.
 - Native buttons expose each available screw by panel and position. The
-  same rules guard every input. Rule poses settle immediately in quarter
-  turns. Panels can overhang the board and pass one another in depth.
-  A bounded search checks recovery with the current rack. Animation
-  follows the settled state, with a reduced-motion path. The final
-  panel can finish falling on screen after the win has been recorded.
+  same rules guard every input. The collision solver walks each hinge
+  toward gravity in one-degree steps and rechecks each support as
+  neighboring strips move. Panels can overhang the board and cross
+  at different depths. Recovery search keys on the removed screws
+  and resting angles. Animation follows the synchronized contact
+  path when multiple panels swing together. A free hinge can overshoot
+  within its available clearance. Reduce Motion uses the same settled
+  pose directly. The final fall can finish after the win is recorded.
 - Author panels from back to front. Record a solution as the sequence of
   zero-based cells, numbered left to right, then top to bottom. The validator
   replays it through the play rules. A cell can refer to a newly uncovered
