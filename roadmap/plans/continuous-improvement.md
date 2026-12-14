@@ -1190,3 +1190,22 @@ and capability audits passed. Only the accessibility guide changed
 among the recorded inputs after the build. Spoken VoiceOver remains
 unchecked. Next, keep the rack in view when the longer warning appears
 after the third move (10.21).
+
+### Simulator relaunch · 2026-12-14
+
+Relaunching the installed Collisions build after shutdown produced
+a dyld “Library missing” abort before the game started. Both comparison
+builds contained the GameCore frameworks but searched a temporary
+build directory. Launching with their respective bundled Frameworks
+directories restored the menus with five and three wins. The save
+hashes matched before and after launch. The old binaries remain unchanged
+and still need that launch environment.
+
+Generated Debug simulator apps now search their own Frameworks directory.
+The foundation check caught the missing path before regeneration and
+passed afterward for all four targets. The foundation self-test passed
+after correcting a stale expected plist diagnostic. No signing or Release
+settings changed. With the build directory moved away, a normal launch
+of the new Panel Shift build reached Play on an iPhone 12 and iPad
+(9th generation), including a tablet reboot. Other titles have only
+the configuration check. Next player-facing check remains 10.21.

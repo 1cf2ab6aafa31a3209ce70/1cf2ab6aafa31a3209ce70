@@ -214,6 +214,10 @@ def check_project():
             settings = objects[configuration]["buildSettings"]
             require(settings.get("PRODUCT_BUNDLE_IDENTIFIER") == title.bundle_identifier,
                     f"{title.target}: bundle identifier must match its manifest")
+            if objects[configuration]["name"] == "Debug":
+                paths = settings.get("LD_RUNPATH_SEARCH_PATHS[sdk=iphonesimulator*]", "").split()
+                require("@executable_path/Frameworks" in paths,
+                        f"{title.target}: Simulator must find bundled frameworks after removing build products")
     allowed_info = {
         "CFBundleDisplayName", "UIApplicationSceneManifest_Generation", "UILaunchScreen_Generation",
         "UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations_iPad",
