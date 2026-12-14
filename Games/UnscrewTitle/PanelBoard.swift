@@ -103,6 +103,11 @@ struct UnscrewTitleGameplayView: View {
             return "Rack full. Undo, then finish \(PanelStyle.names[first.panel])."
         }
         let reason = game.outcome == .blocked ? "Rack full." : "Dead end."
+        // Pause and Restart take two taps. Only suggest them when Undo
+        // would also erase every move, including any released panels.
+        if remaining > 2, count == game.undoCount, pauseGameplay != nil {
+            return "\(reason) Undo \(remaining) moves or restart from Pause."
+        }
         switch remaining {
         case 1: return compact ? "\(reason) Use Undo." : "\(reason) Undo once."
         case 2: return "\(reason) Undo twice."
@@ -1014,8 +1019,9 @@ private struct PanelBoard: View {
             let cellWidth = max(44, 208 / CGFloat(rows))
             return min(300, 20 + cellWidth * CGFloat(side))
         }
-        if rows > 3, horizontalSizeClass == .compact, dynamicTypeSize.isAccessibilitySize {
-            // Leave room for the rack while keeping a 48-point cell at this width.
+        if rows > 3, horizontalSizeClass == .compact, !displayingBoard || dynamicTypeSize.isAccessibilitySize {
+            // Leave room for Restart below the paused preview, or the rack
+            // during large-text play. Each playable cell is still 48 points.
             return 260
         }
         return 440

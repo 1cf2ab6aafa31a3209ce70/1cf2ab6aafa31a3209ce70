@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.19 | Help players recover when every move needs undoing | On Board 5, play 2, 5, 15, 9, 19, 10, 12. Check the seven-move warning and make the existing Pause → Restart board route easy to find. Verify Restart keeps earlier wins and Resume keeps the attempt. |
+| 10.20 | Keep Board 5’s opening screws in reach at the largest text size | On iPhone the opening hint takes five lines after Restart and the lower screws are below the viewport. Check all nine targets before scrolling, including after Undo and Restart. Preserve the explanation of covered screws for VoiceOver. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1122,3 +1122,36 @@ quiet-host timing remain open.
 Next, check the long recovery on Board 5 (10.19). The rules replay
 confirmed that all seven Undos are needed to reach the opening again,
 even though two panels have already fallen.
+
+### 10.19 · Offer Restart when Undo would erase every move · 2026-12-14
+
+On Board 5, take 2, 5, 15, 9, 19, 10. One rack slot remains, but
+recovery already needs six Undos. Taking Square 12 fills the rack
+and raises the count to seven. Both warnings now mention Restart
+from Pause. The option appears only if every move must be undone
+and more than two Undos remain. This compares the number of taps
+with Pause followed by Restart board. It leaves the decision with
+the player.
+
+Taking 5, 15, 2, 9, 19, 10, 12 instead fills the same rack but saves
+the first two moves. The warning recommends five Undos so the player
+can keep Plus off the board. A separate traversal of all seven boards
+found positions eligible for the shortcut on Boards 5–7.
+
+Pause now explains that Resume keeps the attempt and Restart is below
+the puzzle. The iPhone preview previously pushed part of Restart below
+the screen. A smaller frozen preview now leaves the entire button in
+view at regular size. Play keeps its usual dimensions.
+
+On iPhone 12 and iPad (9th generation) with Xcode 27.2 and iOS 26.0,
+the Board 5 tests passed at regular and largest text. Resume kept
+the warning, rack and exposed screws. Restart restored the opening
+layout, empty rack and disabled Undo with four earlier wins intact.
+At largest text, Resume stayed visible and Restart took one swipe.
+Both devices passed the five-Undo case. All 16 content tests, the
+restart module test, unsigned iOS Release, foundation, bundle and
+capability checks passed. Release excludes the Board 5 fixture.
+Audible VoiceOver, iOS 18.0 and quiet-host timing remain open.
+
+Next, shorten the Board 5 opening hint at the largest iPhone text
+size so the lower screws are visible after Restart (10.20).

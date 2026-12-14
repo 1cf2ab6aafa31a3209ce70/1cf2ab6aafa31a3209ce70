@@ -655,6 +655,97 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testBoardFivePreservesUsefulMovesInRecoveryAdvice() {
+        let app = begin(["--ui-test-panel-board-five", "--shell-reduced-motion"])
+        // Same full rack as the restart case, but Plus was safely released first.
+        for id in ["1.5", "1.15", "0.2", "2.9", "2.19", "3.10", "3.12"] { tap(app, "panel.screw.\(id)") }
+        wait(app, "panel.blocked")
+        XCTAssertEqual(app.staticTexts["panel.blocked"].label, "Rack full. Undo 5 moves.")
+    }
+
+    @MainActor
+    func testBoardFiveRestartGuidance() throws {
+        try checkBoardFiveRestartGuidance(largestText: false)
+    }
+
+    @MainActor
+    func testBoardFiveRestartGuidanceAtLargestText() throws {
+        try checkBoardFiveRestartGuidance(largestText: true)
+    }
+
+    @MainActor
+    private func checkBoardFiveRestartGuidance(largestText: Bool) throws {
+        var arguments = ["--ui-test-panel-board-five"]
+        if largestText { arguments += ["--shell-large-text", "--shell-reduced-motion"] }
+        let app = begin(arguments)
+        let size = largestText ? "AX5" : "default"
+        let progress = app.staticTexts["save.progress"]
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 5 of 7")
+        XCTAssertEqual(progress.label, "Completed levels: 4")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let blocked = app.staticTexts["panel.blocked"]
+        let pause = app.buttons["shell.pause"]
+        let undo = app.buttons["panel.undo"]
+        let screws = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "panel.screw."))
+        func screwIDs() -> Set<String> { Set(screws.allElementsBoundByIndex.map(\.identifier)) }
+        let opening = try XCTUnwrap(layout.value as? String)
+        let empty = try XCTUnwrap(rack.value as? String)
+        let openingScrews = screwIDs()
+        XCTAssertTrue(empty.hasPrefix("0 of 3 holes filled."))
+        XCTAssertTrue(openingScrews.contains("panel.screw.0.2"))
+
+        for id in ["0.2", "1.5", "1.15", "2.9", "2.19", "3.10"] { tap(app, "panel.screw.\(id)") }
+        XCTAssertEqual(app.staticTexts["panel.tip"].label, "Dead end. Undo 6 moves or restart from Pause.")
+        tap(app, "panel.screw.3.12")
+        let warning = "Rack full. Undo 7 moves or restart from Pause."
+        XCTAssertTrue(blocked.wait(for: \.label, toEqual: warning, timeout: allowance))
+        assertPauseVisible(app)
+        assertUndoAvailable(app, beside: "panel.blocked")
+        let blockedLayout = try XCTUnwrap(layout.value as? String)
+        let full = try XCTUnwrap(rack.value as? String)
+        let blockedScrews = screwIDs()
+        XCTAssertTrue(full.hasPrefix("3 of 3 holes filled."))
+        XCTAssertFalse(blockedScrews.contains("panel.screw.0.2"))
+        capture("restart-warning-\(size)")
+
+        pause.press(forDuration: 0.15)
+        wait(app, "shell.paused")
+        let viewport = app.windows.firstMatch.frame.intersection(app.scrollViews["shell.scroll"].frame)
+        XCTAssertTrue(viewport.contains(app.buttons["shell.resume"].frame))
+        capture("restart-paused-\(size)")
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        XCTAssertEqual(blocked.label, warning)
+        XCTAssertEqual(layout.value as? String, blockedLayout)
+        XCTAssertEqual(rack.value as? String, full)
+        XCTAssertEqual(screwIDs(), blockedScrews)
+
+        tap(app, "shell.pause")
+        wait(app, "shell.paused")
+        let restart = app.buttons["shell.restart"]
+        XCTAssertEqual(restart.label, "Restart board")
+        if largestText {
+            tap(app, "shell.restart")
+        } else {
+            XCTAssertTrue(viewport.contains(restart.frame), "Restart clipped at \(restart.frame)")
+            XCTAssertTrue(restart.isEnabled && restart.isHittable)
+            restart.press(forDuration: 0.15)
+        }
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 5 of 7")
+        XCTAssertEqual(layout.value as? String, opening)
+        XCTAssertEqual(rack.value as? String, empty)
+        XCTAssertEqual(screwIDs(), openingScrews)
+        XCTAssertTrue(app.buttons["panel.screw.0.2"].isEnabled)
+        XCTAssertTrue(undo.exists && !undo.isEnabled)
+        XCTAssertFalse(blocked.exists)
+        XCTAssertEqual(progress.label, "Completed levels: 4")
+        capture("restart-opening-\(size)")
+    }
+
+    @MainActor
     func testBoardFourRestoresTwoScrewsOnTheSameStrip() throws {
         let app = launch(["--ui-test-panel-same-strip-undo"])
         wait(app, "save.progress")
