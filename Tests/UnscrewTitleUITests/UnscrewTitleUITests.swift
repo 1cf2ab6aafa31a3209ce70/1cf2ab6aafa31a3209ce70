@@ -327,6 +327,48 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testRapidBoardThreeSwingBlocksAndUndoRestoresBothPoses() throws {
+        let app = launch(["--ui-test-panel-rapid-swing"])
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 2")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 3 of 7")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let bar = app.buttons["panel.screw.0.8"]
+        let plus = app.buttons["panel.screw.1.16"]
+        let blocked = app.staticTexts["panel.blocked"]
+        let evidence = app.staticTexts["ui-test.panel-rapid-swing.evidence"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        let empty = try XCTUnwrap(rack.value as? String)
+        XCTAssertTrue(bar.exists && plus.exists)
+
+        tap(app, "ui-test.panel-rapid-swing")
+        XCTAssertTrue(plus.waitForNonExistence(timeout: allowance))
+        XCTAssertTrue(blocked.waitForExistence(timeout: allowance))
+        XCTAssertTrue(evidence.wait(for: \.label, toEqual: "Queued during swing", timeout: allowance))
+        XCTAssertFalse(bar.exists)
+        XCTAssertEqual(rack.value as? String, "2 of 2 holes filled. Bar, Plus")
+        capture("board-three-rapid-swing-blocked")
+
+        tap(app, "panel.undo")
+        XCTAssertFalse(blocked.exists)
+        XCTAssertFalse(bar.exists)
+        XCTAssertTrue(plus.exists && plus.isEnabled)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        let restored = try XCTUnwrap(layout.value as? String)
+        XCTAssertTrue(restored.contains("Bar panel is resting against another panel."), restored)
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(bar.exists && plus.exists)
+        XCTAssertEqual(layout.value as? String, opening)
+        XCTAssertEqual(rack.value as? String, empty)
+        XCTAssertFalse(app.buttons["panel.undo"].isEnabled)
+    }
+
+    @MainActor
     func testBackgroundDuringPanelReleaseKeepsBoardAndUndo() throws {
         let app = begin(["--ui-test-panel-release-interruption"])
         tap(app, "panel.screw.0.11")

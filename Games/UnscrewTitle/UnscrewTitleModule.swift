@@ -75,12 +75,21 @@ final class UnscrewTitleModule: GameModule {
 /// progress, and beginning creates fresh rule state for that request.
 @MainActor
 final class UnscrewTitleSession: ObservableObject, ModuleSession {
-    @Published var playing = false
+    @Published var playing = false {
+        didSet { if !playing { discardPendingInput() } }
+    }
     @Published var settings = ShellSettings()
     var material: PanelMaterial {
         settings.materialID.flatMap(PanelMaterial.init(storageID:)) ?? .futureMechanics
     }
-    @Published var reducedMotion = false
+    @Published var reducedMotion = false {
+        didSet {
+            if reducedMotion {
+                activeSwings.removeAll()
+                playQueuedScrew()
+            }
+        }
+    }
     @Published private(set) var game: PanelGame?
     private(set) var level: UnscrewContentLevel?
     private(set) var number = 0
@@ -93,6 +102,8 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     private var levelIDs: Set<String> = []
     private var showsSetCompletion = false
     private var finished = false
+    private var activeSwings: [Int: UUID] = [:]
+    private var queuedScrew: Screw?
     private let loader: () async throws -> UnscrewContentCatalog
 
     var completedSetPresentation: CompletedSetPresentation? {
@@ -139,19 +150,65 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         levelIDs = staged.levelIDs
         total = levelIDs.count
         showsSetCompletion = false
+        discardPendingInput()
         game = PanelGame(level: staged.level)
         finished = false
     }
 
     func remove(_ screw: Screw) {
-        guard playing, !finished, let request, var game, game.remove(screw) else { return }
-        self.game = game
-        if game.outcome == .cleared { finish(.success, request) }
+        guard playing, !finished, queuedScrew == nil, let request, let previous = game else { return }
+        var next = previous
+        guard next.remove(screw) else { return }
+        // Coupled poses are solved from settled endpoints. A live hinge must
+        // reach that endpoint before it enters or leaves a shared swing path.
+        if activeSwings.keys.contains(where: {
+            previous.coupledSwing(for: $0) != nil || next.coupledSwing(for: $0) != nil
+        }) {
+            queuedScrew = screw
+            return
+        }
+        present(next, after: previous)
+        if next.outcome == .cleared { finish(.success, request) }
     }
 
     func undo() {
-        guard playing, !finished, var game, game.undo() else { return }
-        self.game = game
+        guard playing, !finished, let previous = game else { return }
+        queuedScrew = nil
+        var next = previous
+        guard next.undo() else { return }
+        present(next, after: previous)
+    }
+
+    private func present(_ next: PanelGame, after previous: PanelGame) {
+        let moving = next.remaining.filter {
+            (next.hinge(for: $0)?.angleDegrees ?? 0) != (previous.hinge(for: $0)?.angleDegrees ?? 0)
+        }
+        guard !reducedMotion, !moving.isEmpty else {
+            game = next
+            return
+        }
+        let animation = UUID()
+        for panel in moving { activeSwings[panel] = animation }
+        var transaction = Transaction()
+        transaction.addAnimationCompletion(criteria: .removed) { [weak self] in
+            Task { @MainActor in
+                guard let self, self.activeSwings.values.contains(animation) else { return }
+                self.activeSwings = self.activeSwings.filter { $0.value != animation }
+                self.playQueuedScrew()
+            }
+        }
+        withTransaction(transaction) { game = next }
+    }
+
+    private func playQueuedScrew() {
+        guard let screw = queuedScrew else { return }
+        queuedScrew = nil
+        remove(screw)
+    }
+
+    private func discardPendingInput() {
+        queuedScrew = nil
+        activeSwings.removeAll()
     }
 
     func fail() {
@@ -168,6 +225,7 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
 
     private func finish(_ outcome: ShellOutcome, _ request: LoadRequest) {
         finished = true
+        discardPendingInput()
         outcomeHandler?(outcome, request)
     }
 }

@@ -71,6 +71,7 @@ struct UnscrewTitleGameplayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if DEBUG
     @Environment(\.panelReleaseInterruption) private var releaseInterruption
+    @State private var rapidSwingEvidence: String?
     #endif
 
     // Keep Undo in one place for the entire attempt, including before
@@ -143,6 +144,15 @@ struct UnscrewTitleGameplayView: View {
                     if let releaseInterruption, let screw = interruptionScrew {
                         Button("Arm panel release") { armRelease(screw, fixture: releaseInterruption) }
                             .accessibilityIdentifier("ui-test.panel-release.arm")
+                    }
+                    if session.level?.id == "level-03",
+                       ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-swing") {
+                        Button("Replay quick taps", action: replayRapidSwing)
+                            .accessibilityIdentifier("ui-test.panel-rapid-swing")
+                        if let rapidSwingEvidence {
+                            Text(rapidSwingEvidence)
+                                .accessibilityIdentifier("ui-test.panel-rapid-swing.evidence")
+                        }
                     }
                     #endif
                     if game.outcome == .blocked {
@@ -237,6 +247,21 @@ struct UnscrewTitleGameplayView: View {
             guard session.playing, session.request == request, interruptionScrew == screw else { return }
             fixture.startRelease()
             session.remove(screw)
+        }
+    }
+
+    private func replayRapidSwing() {
+        guard let request = session.request, let game = session.game, game.parked.isEmpty,
+              let bar = game.exposed.first(where: { $0.panel == 0 && $0.cell == 8 }),
+              let plus = game.exposed.first(where: { $0.panel == 1 && $0.cell == 16 }) else { return }
+        rapidSwingEvidence = nil
+        session.remove(bar)
+        // XCUI normally waits for animations between separate taps. Deliver
+        // the second input to the same handler while the real board is moving.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            guard session.playing, session.request == request, session.game?.parked == [bar] else { return }
+            session.remove(plus)
+            rapidSwingEvidence = session.game?.parked == [bar] ? "Queued during swing" : "Applied immediately"
         }
     }
     #endif

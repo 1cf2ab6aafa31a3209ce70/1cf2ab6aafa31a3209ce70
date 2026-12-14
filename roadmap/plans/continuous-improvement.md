@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.12 | Keep fast contacts readable while panels are still swinging | On Board 3, take Bar 8 and then Plus 16 while the first strip is still moving. Compare the rendered transition and Undo with the settled rules. Use an owned fixture with taps close enough to overlap the two animations. |
+| 10.13 | Verify a paused board discards an unplayed tap | Pause Board 3 after tapping Plus 16 while the Bar is still swinging. Resume and verify that Plus 16 stays installed, the rack still holds one Bar, and the next tap works normally. Check Restart or Undo while the tap waits. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -946,3 +946,25 @@ traits. Panel Shift launched afterward and the selected tests passed
 without retries. The crash is a simulator setup observation. The
 minimum-runtime and quiet-host checks stay open. Next check a fast
 second contact during the first swing (10.12).
+
+### 10.12 · Keep a rapid second tap through contact · 2026-12-13
+
+On Board 3 the coupled path for Plus 16 begins at the Bar's settled
+angle. Applying it while Bar 8 is still swinging could jump the
+artwork to that angle before contact. Panel Shift now holds one tap
+when it would enter or replace a coupled path on a moving panel.
+It rechecks that screw when SwiftUI finishes the swing. Removals
+that need no wait proceed immediately when the buffer is empty.
+Undo, Pause, and restarting clear
+the pending tap. Reduce Motion applies the same moves directly.
+
+A disposable fixture dispatched Plus 16 60 ms after Bar 8 through
+the normal removal handler. Both devices reported the tap waiting
+during the swing, then showed both screws in the rack and Undo in
+view. The first Undo restored Plus and the resting Bar. The second
+restored the complete opening. Three focused iPhone 12 and two iPad
+(9th generation) cases passed on Xcode 27.2 and iOS 26.0, including
+Reduce Motion and the existing background-release regression. The
+unsigned Release passed bundle and capability checks and excludes
+the fixture. Pausing with a buffered tap still needs its own replay
+(10.13). The iOS 18.0 and quiet-host checks remain open.
