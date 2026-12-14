@@ -595,6 +595,18 @@ private struct PanelBoard: View {
         GeometryReader { proxy in
             let unit = proxy.size.width / CGFloat(side)
             ZStack(alignment: .topLeading) {
+                if playing {
+                    // Describe the fixed board bounds. Moving artwork can
+                    // extend beyond them even when its visible pixels clip.
+                    Color.clear
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Panel layout")
+                        .accessibilityValue(layoutSummary)
+                        .accessibilityHint("Select a screw by its panel mark, row and column")
+                        .accessibilityIdentifier("panel.layout")
+                }
                 ZStack(alignment: .topLeading) {
                     // Draw the pegboard in one pass so individual decorative
                     // dots cannot become five-point accessibility targets.
@@ -627,11 +639,7 @@ private struct PanelBoard: View {
                 .clipped()
                 .padding(-10)
                 .allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Panel layout")
-                .accessibilityValue(layoutSummary)
-                .accessibilityHint("Select a screw by its panel mark, row and column")
-                .accessibilityIdentifier("panel.layout")
+                .accessibilityHidden(true)
                 ForEach(game.exposed, id: \.self) { screw in
                     let head = ScrewHead(panel: screw.panel, size: unit * 0.66)
                     Group {

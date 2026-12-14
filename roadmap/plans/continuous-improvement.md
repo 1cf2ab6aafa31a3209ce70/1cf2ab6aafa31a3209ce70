@@ -847,6 +847,12 @@ slots. Undo restores the previous pose, exposed screws and rack.
 Panels occupy separate depth planes. Reduce Motion skips the animation
 while applying the same gravity rules.
 
+On Board 7, the iPhone 12 audit measured a 63-point shift in the
+accessibility bounds during release. The playfield stayed in place.
+Its accessibility summary now follows the fixed board dimensions
+while the artwork swings and falls. The regression compares those
+bounds before and after releasing the hinged Hexagon.
+
 All 11 content tests passed and all seven authored solutions still
 clear their boards. The original level IDs, hints for blocked attempts
 and saved completions still work. Continue with Board 7 in WoodCarpentry
