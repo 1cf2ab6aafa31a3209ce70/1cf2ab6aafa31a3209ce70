@@ -694,7 +694,38 @@ final class UnscrewTitleUITests: XCTestCase {
         let empty = try XCTUnwrap(rack.value as? String)
         let openingScrews = screwIDs()
         XCTAssertTrue(empty.hasPrefix("0 of 3 holes filled."))
-        XCTAssertTrue(openingScrews.contains("panel.screw.0.2"))
+        XCTAssertEqual(openingScrews, Set(["0.2", "0.22", "1.5", "1.15", "2.9", "2.19", "3.10", "3.12", "3.14"]
+            .map { "panel.screw.\($0)" }))
+
+        func assertOpeningInReach(line: UInt = #line) {
+            let safe = app.scrollViews["shell.scroll"].frame
+                .intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+            XCTAssertEqual(app.staticTexts["panel.tip"].label,
+                           "The count for each mark includes covered screws.", line: line)
+            for id in openingScrews.sorted() {
+                let screw = app.buttons[id]
+                let frame = screw.frame
+                XCTAssertTrue(safe.contains(frame), "\(id) \(frame) outside \(safe)", line: line)
+                XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, id, line: line)
+                XCTAssertTrue(screw.isEnabled && screw.isHittable, id, line: line)
+            }
+        }
+
+        if largestText {
+            capture("restart-initial-AX5")
+            assertOpeningInReach()
+            // The tap helper scrolls, which could hide a clipped bottom row.
+            let bottom = app.buttons["panel.screw.0.22"]
+            bottom.press(forDuration: 0.15)
+            XCTAssertFalse(bottom.exists)
+            XCTAssertTrue(undo.isEnabled && undo.isHittable)
+            undo.press(forDuration: 0.15)
+            XCTAssertTrue(bottom.waitForExistence(timeout: allowance))
+            XCTAssertEqual(layout.value as? String, opening)
+            XCTAssertEqual(screwIDs(), openingScrews)
+            capture("restart-undone-AX5")
+            assertOpeningInReach()
+        }
 
         for id in ["0.2", "1.5", "1.15", "2.9", "2.19", "3.10"] { tap(app, "panel.screw.\(id)") }
         XCTAssertEqual(app.staticTexts["panel.tip"].label, "Dead end. Undo 6 moves or restart from Pause.")
@@ -743,6 +774,7 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertFalse(blocked.exists)
         XCTAssertEqual(progress.label, "Completed levels: 4")
         capture("restart-opening-\(size)")
+        if largestText { assertOpeningInReach() }
     }
 
     @MainActor

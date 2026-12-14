@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.20 | Keep Board 5’s opening screws in reach at the largest text size | On iPhone the opening hint takes five lines after Restart and the lower screws are below the viewport. Check all nine targets before scrolling, including after Undo and Restart. Preserve the explanation of covered screws for VoiceOver. |
+| 10.21 | Keep the rack visible during Board 5 recovery at the largest text size | On iPhone, take Bar 2 then Plus 5 and 15. The longer warning moves the board down and hides the rack. Keep the rack and Undo in view as the count goes from two to three and back, preserving the exact count and Pause shortcut. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1168,3 +1168,25 @@ Audible VoiceOver, iOS 18.0 and quiet-host timing remain open.
 
 Next, shorten the Board 5 opening hint at the largest iPhone text
 size so the lower screws are visible after Restart (10.20).
+
+### 10.20 · Reach the bottom Bar on Board 5 · 2026-12-14
+
+At AX5 on iPhone 12 the bottom Bar button began at y=866 on an
+844-point screen. The compact two-line tip now leaves all nine screws
+and the rack in view. The full explanation stays in the accessibility
+label. The regular phone opening matched the previous capture below
+the top 160 pixels.
+
+On iPhone 12 and iPad (9th generation), the three Board 5 UI cases
+passed on iOS 26.0 with Xcode 27.2. The first tablet run was interrupted
+(SIGTERM and a missed Play press). After checking the simulator log,
+the unchanged suite passed on retry. All nine AX5 targets fit before
+scrolling, measured at least 44 points and were hittable on opening,
+after pressing Bar 22 and Undo, and after Restart. The three captures
+matched below the top 160 pixels on each device.
+
+All 16 content tests, foundation checks, unsigned iOS Release, bundle
+and capability audits passed. Only the accessibility guide changed
+among the recorded inputs after the build. Spoken VoiceOver remains
+unchecked. Next, keep the rack in view when the longer warning appears
+after the third move (10.21).

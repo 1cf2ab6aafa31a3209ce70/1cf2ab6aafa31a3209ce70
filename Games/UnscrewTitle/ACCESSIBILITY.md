@@ -140,6 +140,19 @@ ends board 2 and starts it again with one saved win and an empty rack.
 The regular-size case includes Dynamic Type scaling. The largest-size
 case checks the layout with the DEBUG AX5 and reduced-motion settings.
 
+### Bottom row on board 5
+
+On compact screens at accessibility text sizes, “Hidden screws count
+too.” leaves room for the bottom Bar screw. The accessibility label
+still explains that each mark’s count includes covered screws, even
+when VoiceOver hints are off.
+
+In `testBoardFiveRestartGuidanceAtLargestText`, compare
+`restart-initial-AX5`, `restart-undone-AX5` and `restart-opening-AX5`.
+All nine targets must fit before scrolling. The test presses the lower
+Bar and Undo directly, then checks the same opening after a full rack
+and Restart. Listen for the full count explanation in each state.
+
 ### Bottom row on board 7
 
 On compact screens at accessibility text sizes, the last board uses

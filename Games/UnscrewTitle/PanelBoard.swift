@@ -176,11 +176,13 @@ struct UnscrewTitleGameplayView: View {
             let reveal = revealMessage(for: revealed)
             let teachingSwing = session.level?.id == "level-02" && game.hinge(for: 1) != nil
             // Keep the bottom row on screen at the largest phone text size.
-            // Both prompts leave the same space for the board after a move.
-            let compactPrompt = undoInHeading && session.level?.id == "level-06"
-            let recovery = recoveryMessage(for: game, compact: compactPrompt)
+            let compactCounts = undoInHeading && session.level?.id == "level-05"
+            let compactSearch = undoInHeading && session.level?.id == "level-06"
+            let compactPrompt = compactCounts || compactSearch
+            let recovery = recoveryMessage(for: game, compact: compactSearch)
             let hint = tip(for: game)
-            let prompt = compactPrompt ? "Find a panel in full view." : hint
+            let prompt = compactCounts ? "Hidden screws count too."
+                : compactSearch ? "Find a panel in full view." : hint
             VStack(alignment: .leading, spacing: compactPrompt ? 6 : 12) {
                 if displayingBoard {
                     boardHeading(game)
@@ -262,7 +264,8 @@ struct UnscrewTitleGameplayView: View {
                                     .accessibilityIdentifier("panel.tip")
                             } else {
                                 Text(prompt)
-                                    .accessibilityHint(compactPrompt ? hint : "")
+                                    .accessibilityLabel(compactCounts ? hint : prompt)
+                                    .accessibilityHint(compactSearch ? hint : "")
                                     .accessibilityIdentifier("panel.tip")
                             }
                         }
