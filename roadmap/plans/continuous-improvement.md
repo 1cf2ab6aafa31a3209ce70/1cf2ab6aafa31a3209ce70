@@ -39,8 +39,9 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Verify the Epic 10 exit criteria on the current revision | Run the full fixed-revision release and mobile gates. Reconcile the local result, [accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md), timing and available hosted evidence against the [epic criteria](../epics/10-unscrew-title.md). Take this step if timing conditions are unavailable. |
+| 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local release and mobile gates passed. Run the iOS 18.0 checks on both geometries when a compatible runner is available for the reviewed inputs. Reconcile that evidence, timing and the [accessibility record](../../Games/UnscrewTitle/ACCESSIBILITY.md) against the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The longer post-install wait cleared the launch checks. Start another [recorder](../../scripts/record-baselines.py) run when conditions can also hold during active play. Confirm Panel Shift on both geometries before recording the full title matrix. Compare display-link and SpriteKit samples separately. Keep loaded observations out of the baseline. |
+| 12 planning | Prepare the 2D excavation restart check | When the remaining Epic 10 runners are unavailable, document the comparison for the existing SpriteKit candidate. Start from the [Spike 11 evidence](../audits/spike-11-dig-feasibility.md#restart-cycles-and-correctness) and existing restart test. The implementation follows the Epic 10 exit. |
 
 ## Evidence
 
@@ -658,3 +659,45 @@ Next, retry the quiet-host recorder with a longer post-install settle.
 Review the full local exit gates if measurement conditions remain
 unavailable. Minimum-runtime execution, hardware focus and VoiceOver
 speech remain open.
+
+### 10.5 · Current-revision local exit checks · 2026-12-13
+
+At `fff5e89`, `scripts/verify.sh` passed all 112 package cases, the
+content validators and the unsigned Release gates for all four titles.
+The reproducibility checks found only debug-map path differences.
+`scripts/test-mobile.sh` exercised each title on both geometries with
+Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g). All 182 cases
+passed with one retry and zero skips.
+
+| Title | iPhone 12 | iPad (9th generation) |
+| --- | ---: | ---: |
+| Blocky Marty | 17 | 17 |
+| Practice | 28 | 28 |
+| Few Tiles | 21 | 21 |
+| Panel Shift | 25 | 25 |
+
+The four mobile inventories and the timing recorder matched the same
+263 inputs (recorder SHA-256
+`13c53bbab6d92c79c5e87135f107b4771cd2fd5fe91989e2e9285a45961f1270`).
+Practice restored its settings and progress after simulator reboot on
+both geometries. Panel Shift verified the seven-board set, material
+selection and persistence, first move at AX5, and Undo after an
+interrupted attempt. No app-originated network activity was observed.
+The longest sample gap was 9.02 seconds on the Few Tiles iPad run.
+
+The standard-size Panel Shift Settings case on iPhone passed on retry.
+Both captures of the Language row matched pixel for pixel below the
+status area. The row was completely visible and its rendered text
+measured 19.35:1. The audit flagged the row twice on the first attempt
+and once on retry. The Blocky Marty iPhone Play report [P-15](../polishing.md)
+cleared on the repeat audit in the same viewport. The original
+findings and captures remain available for comparison.
+
+Local rules, opening boards and play passed the current-revision
+checks. The Epic 10 exit review remains open for quiet-host timing
+and the iOS 18.0 runtime check. Hardware accessibility remains in
+[Polishing](../polishing.md). The installed local runtimes are iOS
+17.4 and 26.0. While waiting for the remaining Epic 10 evidence,
+prepare the Epic 12 restart comparison as test planning. The comparison
+should measure the existing five restart cycles on both geometries
+and check that previously dug tiles and collected markers reset.
