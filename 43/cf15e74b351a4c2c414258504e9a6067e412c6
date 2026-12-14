@@ -1,0 +1,22 @@
+Games/UnscrewTitle/UnscrewTitleApp.swift
+  s_0bb841341afc6a::t_585b34e466450f 12-14,20,32
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_f754d7a2ad2935 66,472-473,480-481,502-513,541-546,548,553,588,593,598,601
+  s_0bb841341afc6a::t_995e09ac3c065a 579,610,616-617,620-628,639,709,711
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "43cf15e74b351a4c2c414258504e9a6067e412c6",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
