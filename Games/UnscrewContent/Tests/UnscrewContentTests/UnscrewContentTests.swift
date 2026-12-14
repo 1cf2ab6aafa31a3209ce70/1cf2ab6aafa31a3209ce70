@@ -234,6 +234,29 @@ final class UnscrewContentTests: XCTestCase {
         XCTAssertEqual(game.remaining, [1])
     }
 
+    func testRecoveryUndoCountDependsOnMoveOrder() throws {
+        let level = try XCTUnwrap(BundledContent.load().levels.first { $0.id == "level-04" })
+        var afterTriangle = PanelGame(level: level)
+        for cell in [2, 22] { XCTAssertTrue(afterTriangle.remove(Screw(panel: 2, cell: cell))) }
+
+        let bar5 = Screw(panel: 0, cell: 5)
+        let bar7 = Screw(panel: 0, cell: 7)
+        let plus15 = Screw(panel: 1, cell: 15)
+        var mixed = afterTriangle
+        for screw in [bar5, plus15, bar7] { XCTAssertTrue(mixed.remove(screw)) }
+        let filledRack = Set(mixed.parked)
+        XCTAssertEqual(mixed.recoveryUndoCount, 2)
+        for expected in [1, 0] {
+            XCTAssertTrue(mixed.undo())
+            XCTAssertEqual(mixed.recoveryUndoCount, expected)
+        }
+
+        var barFirst = afterTriangle
+        for screw in [bar5, bar7, plus15] { XCTAssertTrue(barFirst.remove(screw)) }
+        XCTAssertEqual(Set(barFirst.parked), filledRack)
+        XCTAssertEqual(barFirst.recoveryUndoCount, 1)
+    }
+
     func testStaleInputAfterUncoverCannotTakeNewScrewInSameCell() throws {
         var game = PanelGame(level: try BundledContent.load().levels[4])
         let stale = Screw(panel: 3, cell: 12)

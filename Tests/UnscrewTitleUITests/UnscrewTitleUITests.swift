@@ -607,6 +607,54 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testBoardFourCountsUndosToAWinnableRack() {
+        checkRackRecovery(plusFirst: false)
+    }
+
+    @MainActor
+    func testBoardFourCountsUndosAtLargestText() {
+        checkRackRecovery(plusFirst: true)
+    }
+
+    @MainActor
+    private func checkRackRecovery(plusFirst: Bool) {
+        var arguments = ["--ui-test-panel-board-four"]
+        if plusFirst { arguments += ["--shell-large-text", "--shell-reduced-motion"] }
+        let app = begin(arguments)
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 4 of 7")
+        let tip = app.staticTexts["panel.tip"]
+        let blocked = app.staticTexts["panel.blocked"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let mark = plusFirst ? "Plus" : "Bar"
+        let pair = plusFirst ? ["1.15", "0.5"] : ["0.5", "1.15"]
+        for id in ["2.2", "2.22"] + pair { tap(app, "panel.screw.\(id)") }
+        XCTAssertEqual(tip.label, "Dead end. Undo once.")
+        let layout = app.otherElements["panel.layout"]
+        let boardY = layout.frame.midY
+        tap(app, "panel.screw.0.7")
+        wait(app, "panel.blocked")
+        XCTAssertEqual(blocked.label, "Rack full. Undo twice.")
+        XCTAssertEqual(layout.frame.midY, boardY, accuracy: 1)
+        assertUndoAvailable(app, beside: "panel.blocked")
+        capture("rack-\(mark)-two-undos")
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(tip.wait(for: \.label, toEqual: "Dead end. Undo once.", timeout: allowance))
+        XCTAssertFalse(blocked.exists)
+        assertUndoAvailable(app, beside: "panel.tip")
+        XCTAssertEqual(layout.frame.midY, boardY, accuracy: 1)
+        capture("rack-\(mark)-one-undo")
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(tip.wait(for: \.label, toEqual: "Finish the \(mark) panel.", timeout: allowance))
+        XCTAssertEqual(layout.frame.midY, boardY, accuracy: 1)
+        XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. \(mark)")
+        capture("rack-\(mark)-recovered")
+        for id in (plusFirst ? ["1.17", "1.19"] : ["0.7", "0.9"]) { tap(app, "panel.screw.\(id)") }
+        XCTAssertTrue((rack.value as? String)?.hasPrefix("0 of 3 holes filled.") == true)
+    }
+
+    @MainActor
     func testBoardFourRestoresTwoScrewsOnTheSameStrip() throws {
         let app = launch(["--ui-test-panel-same-strip-undo"])
         wait(app, "save.progress")

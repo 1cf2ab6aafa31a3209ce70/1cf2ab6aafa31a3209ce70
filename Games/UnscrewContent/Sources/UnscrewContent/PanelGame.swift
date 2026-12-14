@@ -250,6 +250,19 @@ public struct PanelGame: Equatable, Sendable {
         return !canClear(visiting: &visited)
     }
 
+    /// Minimum moves to rewind to a solvable position on a validated board.
+    /// Identical rack contents can have different winning prefixes.
+    public var recoveryUndoCount: Int {
+        var candidate = self
+        var visited = Set<Position>()
+        // Only failed searches reach the next iteration, so every visited
+        // position is already known to be a dead end. The opening is solvable.
+        while candidate.canUndo && !candidate.canClear(visiting: &visited) {
+            candidate.undo()
+        }
+        return moves.count - candidate.moves.count
+    }
+
     private func canClear(visiting visited: inout Set<Position>) -> Bool {
         switch outcome {
         case .cleared: return true

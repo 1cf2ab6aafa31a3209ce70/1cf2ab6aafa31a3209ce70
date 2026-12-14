@@ -67,7 +67,9 @@ private struct PanelProgressFixture: ViewModifier {
     private var completedLevels: [String]? {
         let opening = (1...5).map { "level-0\($0)" }
         if arguments.contains("--ui-test-panel-rapid-swing") { return Array(opening.prefix(2)) }
-        if arguments.contains("--ui-test-panel-same-strip-undo") { return Array(opening.prefix(3)) }
+        if arguments.contains("--ui-test-panel-same-strip-undo") || arguments.contains("--ui-test-panel-board-four") {
+            return Array(opening.prefix(3))
+        }
         if arguments.contains("--ui-test-panel-legacy-complete") { return opening + ["level-06"] }
         if arguments.contains("--ui-test-panel-last-board") { return opening + ["level-05b"] }
         return nil

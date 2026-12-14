@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.18 | Explain when a full rack needs more than one Undo | On Board 4, play 2, 22, 5, 15, 7. Tell the player when another Undo is needed. Check both move orders and verify the guidance clears as soon as the position is winnable. |
+| 10.19 | Help players recover when every move needs undoing | On Board 5, play 2, 5, 15, 9, 19, 10, 12. Check the seven-move warning and make the existing Pause → Restart board route easy to find. Verify Restart keeps earlier wins and Resume keeps the attempt. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1093,3 +1093,32 @@ timing remain unverified.
 Next, check Board 4 recovery (10.18). A rules replay of 2, 22, 5, 15, 7
 left an unwinnable position after one Undo. After two, 7, 9, 15, 17,
 19 cleared the board.
+
+### 10.18 · Count back to a winnable rack · 2026-12-14
+
+On Board 4, play 2, 22, 5, 15, 7. The warning now says “Rack full.
+Undo twice.” The first Undo frees a slot but leaves a dead end. The
+message changes to “Dead end. Undo once.” The second Undo restores
+the hint to finish Bar. Starting with Plus 15 before Bar 5 leaves
+Plus to finish. Taking both Bar screws before Plus 15 instead needs
+only one Undo, despite the identical screw set.
+
+The rules check earlier positions in order until a solution is possible.
+The displayed count discounts queued Undos. Changes to the warning
+request the same text as a VoiceOver announcement. At the largest
+iPhone text size the warning icon pushed “twice” onto a third line.
+Compact accessibility layouts now give the words the full width.
+
+Xcode 27.2 and iOS 26.0 passed five focused UI tests on iPhone 12
+and three on iPad (9th generation). At regular and largest text,
+the board stayed within one point through recovery. Undo remained
+visible and tappable. Finishing the recommended panel emptied the rack.
+All 16 content tests passed. A separate traversal checked 3,954 counts
+across 1,615 positions on seven boards against forward solvability.
+Unsigned iOS Release, foundation, bundle and capability checks passed.
+Release excludes the Board 4 fixture. Audible VoiceOver, iOS 18.0 and
+quiet-host timing remain open.
+
+Next, check the long recovery on Board 5 (10.19). The rules replay
+confirmed that all seven Undos are needed to reach the opening again,
+even though two panels have already fallen.

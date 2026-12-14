@@ -90,14 +90,25 @@ struct UnscrewTitleGameplayView: View {
         horizontalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize
     }
 
-    private func blockedMessage(for game: PanelGame) -> String {
+    private func recoveryMessage(for game: PanelGame, compact: Bool) -> String? {
+        let count = game.recoveryUndoCount
+        guard count > 0 else { return nil }
+        let remaining = count - session.queuedUndoCount
+        guard remaining > 0 else { return "Undo in progress." }
+        if session.level?.id == "level-02", game.outcome == .playing {
+            return tip(for: game)
+        }
         // Board 3 has two pairs. Undo leaves the first mark in the rack.
         if session.level?.id == "level-03", let first = game.parked.first {
             return "Rack full. Undo, then finish \(PanelStyle.names[first.panel])."
         }
-        return "Rack full. Undo a move or end the board."
+        let reason = game.outcome == .blocked ? "Rack full." : "Dead end."
+        switch remaining {
+        case 1: return compact ? "\(reason) Use Undo." : "\(reason) Undo once."
+        case 2: return "\(reason) Undo twice."
+        default: return "\(reason) Undo \(remaining) moves."
+        }
     }
-    private static let recovery = "You can’t finish from here. Undo a move."
 
     private func tip(for game: PanelGame) -> String {
         switch session.level?.id {
@@ -122,6 +133,9 @@ struct UnscrewTitleGameplayView: View {
             }
             return "Finish one panel at a time."
         case "level-04":
+            if !game.remaining.contains(2), let first = game.parked.first {
+                return "Finish the \(PanelStyle.names[first.panel]) panel."
+            }
             return "Some panels have three screws. Leave room for all three."
         case "level-05":
             return "The count for each mark includes covered screws."
@@ -153,14 +167,14 @@ struct UnscrewTitleGameplayView: View {
             let settlingCounts = Dictionary(grouping: exposedScrews.filter { session.settlingScrews.contains($0) },
                                             by: \.panel).mapValues(\.count)
             let screwsLeft = counts.reduce(0) { $0 + $1.left }
-            let needsUndo = game.canUndo && game.outcome == .playing && game.needsUndo
-            let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
             let revealed = game.screwsRevealedByLastMove
             let reveal = revealMessage(for: revealed)
             let teachingSwing = session.level?.id == "level-02" && game.hinge(for: 1) != nil
             // Keep the bottom row on screen at the largest phone text size.
             // Both prompts leave the same space for the board after a move.
             let compactPrompt = undoInHeading && session.level?.id == "level-06"
+            let recovery = recoveryMessage(for: game, compact: compactPrompt)
+            let hint = tip(for: game)
             let prompt = compactPrompt ? "Find a panel in full view." : hint
             VStack(alignment: .leading, spacing: compactPrompt ? 6 : 12) {
                 if displayingBoard {
@@ -205,14 +219,19 @@ struct UnscrewTitleGameplayView: View {
                             .accessibilityIdentifier("ui-test.panel-same-strip-undo.replay")
                     }
                     #endif
-                    if game.outcome == .blocked {
-                        Label(blockedMessage(for: game), systemImage: "exclamationmark.triangle.fill")
-                            .font(.headline)
-                            .accessibilityIdentifier("panel.blocked")
-                    } else if needsUndo {
-                        Label(compactPrompt ? "Dead end. Use Undo." : hint, systemImage: "arrow.uturn.backward")
-                            .font(.headline)
-                            .accessibilityIdentifier("panel.tip")
+                    if let recovery {
+                        let blocked = game.outcome == .blocked
+                        Group {
+                            // At accessibility sizes the icon can push “Undo twice”
+                            // onto a third line and move every screw during recovery.
+                            if undoInHeading {
+                                Text(recovery)
+                            } else {
+                                Label(recovery, systemImage: blocked ? "exclamationmark.triangle.fill" : "arrow.uturn.backward")
+                            }
+                        }
+                        .font(.headline)
+                        .accessibilityIdentifier(blocked ? "panel.blocked" : "panel.tip")
                     } else {
                         ZStack(alignment: .topLeading) {
                             if session.level?.id == "level-02" {
@@ -288,19 +307,14 @@ struct UnscrewTitleGameplayView: View {
                 }
             }
             .environment(\.panelMaterial, session.material)
-            .onChange(of: game.outcome) { _, state in
-                if state == .blocked {
-                    UIAccessibility.post(notification: .announcement, argument: blockedMessage(for: game))
-                }
-            }
-            .onChange(of: needsUndo) { _, needed in
-                if needed && session.playing {
-                    UIAccessibility.post(notification: .announcement, argument: hint)
+            .onChange(of: recovery) { _, message in
+                if let message, session.playing {
+                    UIAccessibility.post(notification: .announcement, argument: message)
                 }
             }
             .onChange(of: screwsLeft) { previous, remaining in
                 guard remaining < previous, game.outcome == .playing,
-                      session.playing, !needsUndo, let reveal else { return }
+                      session.playing, recovery == nil, let reveal else { return }
                 UIAccessibility.post(notification: .announcement, argument: reveal)
             }
         }
