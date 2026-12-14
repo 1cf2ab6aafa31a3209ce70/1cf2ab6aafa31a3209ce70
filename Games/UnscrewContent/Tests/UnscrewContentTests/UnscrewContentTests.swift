@@ -80,10 +80,12 @@ final class UnscrewContentTests: XCTestCase {
         XCTAssertEqual(game.panelCounts.dropFirst(), initial.dropFirst())
         XCTAssertTrue(game.remove(Screw(panel: 5, cell: 12)))
         let lastScrew = game.panelCounts
+        XCTAssertEqual(lastScrew.map(\.covered), [0, 2, 0, 2, 2, 2])
+        XCTAssertEqual(game.screwsRevealedByLastMove, [Screw(panel: 3, cell: 10)])
         XCTAssertTrue(game.remove(Screw(panel: 5, cell: 14)))
         XCTAssertEqual(game.panelCounts.map(\.panel), [4, 3, 2, 1, 0])
         XCTAssertEqual(game.panelCounts.map(\.covered), [0, 0, 2, 2, 2])
-        XCTAssertEqual(game.screwsRevealedByLastMove, [Screw(panel: 3, cell: 10), Screw(panel: 4, cell: 14)])
+        XCTAssertEqual(game.screwsRevealedByLastMove, [Screw(panel: 4, cell: 14), Screw(panel: 4, cell: 24)])
         XCTAssertTrue(game.undo())
         XCTAssertEqual(game.panelCounts, lastScrew)
         XCTAssertTrue(game.undo())
@@ -91,15 +93,59 @@ final class UnscrewContentTests: XCTestCase {
         XCTAssertEqual(game.panelCounts, initial)
     }
 
-    func testSolidPanelCoversScrewUntilLastFastenerLeaves() throws {
+    func testTopAnchorHoldsCoverUntilItIsRemoved() throws {
         var game = PanelGame(level: try BundledContent.load().levels[1])
         let hidden = Screw(panel: 0, cell: 13)
         XCTAssertFalse(game.remove(hidden))
-        XCTAssertTrue(game.remove(Screw(panel: 1, cell: 8)))
-        XCTAssertFalse(game.remove(hidden))
         XCTAssertTrue(game.remove(Screw(panel: 1, cell: 18)))
+        XCTAssertNil(game.hinge(for: 1))
+        XCTAssertFalse(game.remove(hidden))
+        XCTAssertTrue(game.remove(Screw(panel: 1, cell: 8)))
         XCTAssertTrue(game.parked.isEmpty)
         XCTAssertTrue(game.remove(hidden))
+    }
+
+    func testBottomAnchorSwingsAndRevealsBeforeThePanelFalls() throws {
+        var game = PanelGame(level: try BundledContent.load().levels[1])
+        let initial = game
+        let top = Screw(panel: 1, cell: 8)
+        let pivot = Screw(panel: 1, cell: 18)
+        let revealed = Screw(panel: 0, cell: 13)
+
+        XCTAssertTrue(game.remove(top))
+        XCTAssertEqual(game.hinge(for: 1)?.pivot, pivot.cell)
+        XCTAssertEqual(game.hinge(for: 1)?.quarterTurns, 2)
+        XCTAssertEqual(game.remaining, [0, 1])
+        XCTAssertEqual(game.parked, [top])
+        XCTAssertEqual(game.screwsRevealedByLastMove, [revealed])
+        XCTAssertTrue(game.exposed.contains(pivot))
+
+        let hanging = game
+        XCTAssertTrue(game.remove(revealed))
+        XCTAssertEqual(game.outcome, .blocked)
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game, hanging)
+        XCTAssertTrue(game.undo())
+        XCTAssertEqual(game, initial)
+
+        XCTAssertTrue(game.remove(top))
+        XCTAssertTrue(game.remove(pivot))
+        XCTAssertEqual(game.remaining, [0])
+        XCTAssertNil(game.hinge(for: 1))
+        XCTAssertTrue(game.parked.isEmpty)
+    }
+
+    func testFirstBoardHingesInEitherDirectionWithinStableRows() throws {
+        let level = try BundledContent.load().levels[0]
+        for (removed, pivot, turns) in [(11, 13, -1), (13, 11, 1)] {
+            var game = PanelGame(level: level)
+            XCTAssertEqual(game.possibleOccupiedRows, 2...4)
+            XCTAssertTrue(game.remove(Screw(panel: 0, cell: removed)))
+            XCTAssertEqual(game.hinge(for: 0)?.pivot, pivot)
+            XCTAssertEqual(game.hinge(for: 0)?.quarterTurns, turns)
+            XCTAssertEqual(game.exposed, [Screw(panel: 0, cell: pivot)])
+            XCTAssertEqual(game.possibleOccupiedRows, 2...4)
+        }
     }
 
     func testFillingRackWithUnrelatedScrewsCanBeUndone() throws {
@@ -121,6 +167,7 @@ final class UnscrewContentTests: XCTestCase {
         let stale = Screw(panel: 3, cell: 12)
         let revealed = Screw(panel: 0, cell: 12)
         for cell in [10, 14] { XCTAssertTrue(game.remove(Screw(panel: 3, cell: cell))) }
+        XCTAssertNil(game.hinge(for: 3))
         XCTAssertTrue(game.screwsRevealedByLastMove.isEmpty)
         XCTAssertTrue(game.remove(stale))
         XCTAssertEqual(game.screwsRevealedByLastMove, [revealed])

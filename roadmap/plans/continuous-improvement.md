@@ -830,3 +830,24 @@ Replay opened Board 1 and relaunch retained all seven wins.
 The nine content tests and unsigned Release build also passed.
 The Release capability and API checks passed, and the fixture
 flag was absent from the executable.
+
+### 10.8 · Panel Shift launch and home · 2026-12-13
+
+The simulator playthrough prompted a dedicated iOS launch screen and
+home with a matching mark, original workshop artwork, Play and Settings.
+The home puts actions first and omits the artwork at accessibility text
+sizes. The shell still loads saved progress and material preferences.
+
+### 10.9 · Swing from the last screw · 2026-12-13
+
+When only one screw remains, a panel can pivot around it until the
+center hangs below the screw. The settled panel can cover or expose
+other screws. The last screw releases the panel and frees its rack
+slots. Undo restores the previous pose, exposed screws and rack.
+Panels occupy separate depth planes. Reduce Motion skips the animation
+while applying the same gravity rules.
+
+All 11 content tests passed and all seven authored solutions still
+clear their boards. The original level IDs, hints for blocked attempts
+and saved completions still work. Continue with Board 7 in WoodCarpentry
+at AX5 (10.7), plus the open iOS 18.0 and timing checks.

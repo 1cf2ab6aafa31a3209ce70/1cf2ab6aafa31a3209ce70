@@ -66,12 +66,14 @@ final class PanelChoiceTests: XCTestCase {
                 XCTAssertEqual(safe.count, openings, level.id)
                 XCTAssertEqual(Set(safe.map(\.panel)).count, panels, level.id)
                 var safePairs = 0
+                var secondChoiceCounts = Set<Int>()
                 for first in start.exposed {
                     var second = start
                     XCTAssertTrue(second.remove(first))
-                    XCTAssertEqual(second.exposed.count, 8)
+                    secondChoiceCounts.insert(second.exposed.count)
                     safePairs += second.exposed.filter { canClear[[first, $0]] == true }.count
                 }
+                XCTAssertEqual(secondChoiceCounts, level.id == "level-05b" ? [8, 9] : [8], level.id)
                 XCTAssertEqual(safePairs, pairs, level.id)
             }
         }

@@ -6,22 +6,27 @@ The working name is **Panel Shift**. The stable title ID is `unscrew`.
 The first set tests whether a player can read an overlap and plan around a
 limited number of spare holes. There is no timer, score or penalty for undo.
 
-- A board has five columns and five rows. Straight panels occupy contiguous
-  cells horizontally or vertically. Each carries two end screws and may
-  carry a third between them. A panel on a higher layer covers any screw
-  beneath its entire footprint, even where an upper screw has been removed.
+- A board has five columns and five rows. Straight panels start on
+  contiguous horizontal or vertical cells. Each carries two end screws
+  and may carry a third between them. A panel covers screws beneath its
+  settled footprint, including any open holes in the panel.
 - Tapping an exposed screw transfers it to the next empty hole in the rack.
-  Holes are interchangeable. Screws stay there until the last screw in their
-  panel comes out. That panel slides away and frees all its holes in the
-  same move. There is no falling, collision simulation or timed input.
+  Holes are interchangeable. With one screw left, a panel hinges around
+  the screw and settles with its center of mass below the anchor. A
+  centered or already hanging panel stays in place. A swing can expose
+  or cover screws without freeing rack space. With no screws left, the
+  panel falls clear and frees its rack space in the same move.
 - An empty board wins, even if the last screw filled the rack. A full rack
   with panels remaining stops play. Undo restores one whole move, including
   any panel it released. End board records no progress. Restart resets the
   board. A win is final and unlocks the following board. After all wins,
   Next board wraps. Only completed levels persist.
 - Native buttons expose each available screw by panel and position. The
-  same rules guard every input. Presentation can animate changes, with a
-  reduced-motion path. Animation completion never drives gameplay.
+  same rules guard every input. Rule poses settle immediately in quarter
+  turns. Panels can overhang the board and pass one another in depth.
+  A bounded search checks recovery with the current rack. Animation
+  follows the settled state, with a reduced-motion path. The final
+  panel can finish falling on screen after the win has been recorded.
 - Author panels from back to front. Record a solution as the sequence of
   zero-based cells, numbered left to right, then top to bottom. The validator
   replays it through the play rules. A cell can refer to a newly uncovered

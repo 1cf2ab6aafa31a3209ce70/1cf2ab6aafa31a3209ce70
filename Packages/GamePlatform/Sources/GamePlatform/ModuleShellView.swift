@@ -20,18 +20,23 @@ extension EnvironmentValues {
 public struct ModuleShellView<Module: GameModule>: View {
     @ObservedObject private var host: ModuleHost<Module>
     private let forceReducedMotion: Bool
+    private let successArtworkDuration: Duration?
     private let home: ((ShellHomeActions) -> AnyView)?
 
-    public init(host: ModuleHost<Module>, forceReducedMotion: Bool = false) {
+    public init(host: ModuleHost<Module>, forceReducedMotion: Bool = false,
+                successArtworkDuration: Duration? = nil) {
         self.host = host
         self.forceReducedMotion = forceReducedMotion
+        self.successArtworkDuration = successArtworkDuration
         self.home = nil
     }
 
     public init<Home: View>(host: ModuleHost<Module>, forceReducedMotion: Bool = false,
+                           successArtworkDuration: Duration? = nil,
                            @ViewBuilder home: @escaping (ShellHomeActions) -> Home) {
         self.host = host
         self.forceReducedMotion = forceReducedMotion
+        self.successArtworkDuration = successArtworkDuration
         self.home = { AnyView(home($0)) }
     }
 
@@ -40,14 +45,21 @@ public struct ModuleShellView<Module: GameModule>: View {
                         forceReducedMotion: forceReducedMotion,
                         resultSummary: { host.module.session.resultSummary },
                         completedSetPresentation: { host.module.session.completedSetPresentation },
+                        successArtworkDuration: successArtworkDuration,
                         home: home) {
             host.module.makeGameplay()
-                .environment(\.playingController, host.controller.flow.inputIsActive ? host.controller : nil)
+                .environment(\.playingController, showsPlayControls ? host.controller : nil)
         } gameplayControls: { reducesMotion in
             host.module.makeControls(ModulePlayContext(reducesMotion: reducesMotion,
                                                        pause: host.controller.pause))
         }
     }
 
+    private var showsPlayControls: Bool {
+        if host.controller.flow.inputIsActive { return true }
+        if let successArtworkDuration, successArtworkDuration > .zero,
+           case .result(_, .success) = host.controller.flow.state { return true }
+        return false
+    }
 }
 #endif

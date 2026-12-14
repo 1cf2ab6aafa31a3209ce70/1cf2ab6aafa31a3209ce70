@@ -47,7 +47,7 @@ struct PanelShiftHome: View {
             }
             .buttonBorderShape(.roundedRectangle(radius: 12))
 
-            Text("Remove screws to slide panels free. Finish a panel to make room in the rack.")
+            Text("Unscrew the panels and let them swing. Drop a panel to make room in the rack.")
                 .foregroundStyle(.white.opacity(0.84))
                 .accessibilityIdentifier("shell.menu.instructions")
         }

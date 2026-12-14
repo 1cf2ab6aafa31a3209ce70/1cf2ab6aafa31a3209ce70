@@ -50,7 +50,7 @@ final class UnscrewTitleModule: GameModule {
     var presentation: ShellPresentation {
         ShellPresentation(
             openingMessage: "Opening Panel Shift", menuHeading: "Panel Shift",
-            menuMessage: "Take out the screws to slide each panel away. Finish a panel to free its space in the rack.",
+            menuMessage: "Unscrew the panels and let them swing. Drop a panel to make room in the rack.",
             startLabel: "Play", loadingMessage: "Setting up the board",
             pauseMessage: "Resume when you’re ready.",
             audioPauseMessage: "Paused for an audio interruption. Resume when you’re ready.",

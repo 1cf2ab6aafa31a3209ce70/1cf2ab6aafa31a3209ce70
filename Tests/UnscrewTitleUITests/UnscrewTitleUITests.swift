@@ -96,8 +96,8 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.result.retry")
         wait(app, "shell.play")
         capture("board-default-continuity")
-        let screw = app.buttons["panel.screw.1.8"]
-        tap(app, "panel.screw.1.8")
+        let screw = app.buttons["panel.screw.1.18"]
+        tap(app, "panel.screw.1.18")
         let rack = app.descendants(matching: .any)["panel.rack"]
         let rackValue = "1 of 2 holes filled. Plus"
         XCTAssertEqual(rack.value as? String, rackValue)
@@ -158,15 +158,28 @@ final class UnscrewTitleUITests: XCTestCase {
         wait(app, "save.progress")
         tap(app, "shell.start")
         wait(app, "shell.play")
-        XCTAssertFalse(app.buttons["panel.screw.0.13"].exists)
         let layout = app.otherElements["panel.layout"]
-        XCTAssertTrue((layout.value as? String)?.contains("Bar panel, 2 screws left, 1 covered") == true)
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let bar = app.buttons["panel.screw.0.13"]
+        let bottomPlus = app.buttons["panel.screw.1.18"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        XCTAssertTrue(opening.contains("Bar panel, 2 screws left, 1 covered"))
+        XCTAssertFalse(bar.exists)
         capture("overlap")
+
+        // The Plus hangs from its bottom anchor and uncovers the Bar before release.
         tap(app, "panel.screw.1.8")
-        tap(app, "panel.screw.1.18")
-        XCTAssertTrue(app.buttons["panel.screw.0.13"].waitForExistence(timeout: allowance))
+        XCTAssertTrue(bar.waitForExistence(timeout: allowance))
+        XCTAssertTrue(bottomPlus.exists)
+        XCTAssertEqual(bar.value as? String, "2 screws left, 0 covered")
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Plus")
+        capture("hinged-uncover")
+
         tap(app, "panel.undo")
-        XCTAssertFalse(app.buttons["panel.screw.0.13"].exists)
+        XCTAssertFalse(bar.exists)
+        XCTAssertTrue(app.buttons["panel.screw.1.8"].exists)
+        XCTAssertEqual(layout.value as? String, opening)
+        XCTAssertTrue((rack.value as? String)?.hasPrefix("0 of 2 holes filled.") == true)
     }
 
     @MainActor
@@ -183,9 +196,9 @@ final class UnscrewTitleUITests: XCTestCase {
 
         let rack = app.descendants(matching: .any)["panel.rack"]
         let layout = app.otherElements["panel.layout"]
-        let lastPlus = app.buttons["panel.screw.1.18"]
+        let lastPlus = app.buttons["panel.screw.1.8"]
         let coveredBar = app.buttons["panel.screw.0.13"]
-        tap(app, "panel.screw.1.8")
+        tap(app, "panel.screw.1.18")
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Plus")
         XCTAssertTrue(lastPlus.exists)
         XCTAssertFalse(coveredBar.exists)
@@ -266,9 +279,9 @@ final class UnscrewTitleUITests: XCTestCase {
         wait(app, "shell.play")
         tap(app, "panel.screw.0.10")
         pauseAndResumeMistake(app, screw: "panel.screw.0.10", snapshot: "paused-02")
-        tap(app, "panel.screw.1.8")
+        tap(app, "panel.screw.1.18")
         wait(app, "panel.blocked")
-        XCTAssertFalse(app.buttons["panel.screw.1.18"].isEnabled)
+        XCTAssertFalse(app.buttons["panel.screw.1.8"].isEnabled)
         assertUndoAvailable(app)
         capture("rack-full")
         tap(app, "shell.fail")
@@ -281,7 +294,7 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "panel.undo")
         XCTAssertFalse(app.staticTexts["panel.blocked"].exists)
         XCTAssertTrue(app.staticTexts["panel.tip"].label.contains("Undo the bar screw"))
-        tap(app, "panel.screw.1.8")
+        tap(app, "panel.screw.1.18")
         wait(app, "panel.blocked")
         tap(app, "shell.fail")
         let end = app.alerts.buttons["End board"]
@@ -485,13 +498,13 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.result.retry")
         wait(app, "shell.play")
         tap(app, "panel.screw.0.10")
-        tap(app, "panel.screw.1.8")
+        tap(app, "panel.screw.1.18")
         wait(app, "panel.blocked")
         assertUndoAvailable(app, beside: "panel.blocked")
         capture("rack-full-AX5")
         app.buttons["panel.undo"].press(forDuration: 0.15)
         XCTAssertFalse(app.staticTexts["panel.blocked"].exists)
-        XCTAssertTrue(app.buttons["panel.screw.1.8"].exists)
+        XCTAssertTrue(app.buttons["panel.screw.1.18"].exists)
     }
 
     @MainActor
@@ -519,7 +532,7 @@ final class UnscrewTitleUITests: XCTestCase {
         }
         remove(0, 11, 13)
         advance()
-        remove(1, 8, 18)
+        remove(1, 18, 8)
         remove(0, 10, 13)
         advance()
         remove(1, 16, 19)
@@ -535,12 +548,13 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(bar.value as? String, "3 screws left, 1 covered")
         assertPauseVisible(app)
         capture("counts-05")
-        remove(3, 10, 12, 14)
+        // The last screw is centered, so the strip still covers the Bar until release.
+        remove(3, 10, 14, 12)
         XCTAssertTrue(app.buttons["panel.screw.0.12"].waitForExistence(timeout: allowance))
         XCTAssertEqual(bar.value as? String, "3 screws left, 0 covered")
         tap(app, "panel.undo")
         XCTAssertEqual(bar.value as? String, "3 screws left, 1 covered")
-        remove(3, 14)
+        remove(3, 12)
         remove(2, 9, 19)
         remove(1, 5, 15)
         remove(0, 2, 12, 22)
@@ -561,20 +575,28 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(bar.value as? String, "3 screws left, 2 covered")
         assertPauseVisible(app)
         capture("counts-06")
+        let square = app.buttons["panel.screw.3.10"]
+        let farStar = app.buttons["panel.screw.4.24"]
+        XCTAssertTrue(!square.exists && farStar.exists)
         remove(5, 10, 12)
         let last = app.buttons["panel.screw.5.14"]
         XCTAssertEqual(last.value as? String, "1 screw left, 0 covered")
+        // The top strip swings across the far Star and away from the Square.
+        XCTAssertTrue(square.exists && !farStar.exists)
+        _ = revealTip(for: ["Square"])
         capture("counts-06-partial")
         let releaseY = layout.frame.midY
         remove(5, 14)
         XCTAssertFalse(last.exists)
         XCTAssertEqual(app.buttons["panel.screw.4.14"].value as? String, "3 screws left, 0 covered")
-        _ = revealTip(for: ["Square", "Star"])
+        XCTAssertTrue(square.exists && farStar.exists)
+        _ = revealTip(for: ["Star"])
         XCTAssertEqual(layout.frame.midY, releaseY, accuracy: 1)
         capture("counts-06-uncovered")
         tap(app, "panel.undo")
         XCTAssertTrue(last.exists)
         XCTAssertFalse(app.buttons["panel.screw.4.14"].exists)
+        XCTAssertTrue(square.exists && !farStar.exists)
 
         // Plus is the only mark with no exposed screw in the opening.
         remove(5, 14)
@@ -979,7 +1001,7 @@ extension UnscrewTitleUITests {
         wait(app, "shell.play")
         XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
 
-        tap(app, "panel.screw.1.8")
+        tap(app, "panel.screw.1.18")
         tap(app, "shell.fail")
         let confirm = app.alerts.buttons["End board"]
         XCTAssertTrue(confirm.waitForExistence(timeout: allowance))
@@ -990,7 +1012,7 @@ extension UnscrewTitleUITests {
         wait(app, "shell.play")
         XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
         XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
-        XCTAssertTrue(app.buttons["panel.screw.1.8"].exists)
+        XCTAssertTrue(app.buttons["panel.screw.1.18"].exists)
         XCTAssertTrue(undo.exists && !undo.isEnabled)
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
     }
@@ -1096,11 +1118,11 @@ extension UnscrewTitleUITests {
         tap(app, "shell.result.retry")
         wait(app, "shell.play")
         tap(app, "panel.screw.0.10")
-        tap(app, "panel.screw.1.8")
+        tap(app, "panel.screw.1.18")
         wait(app, "panel.blocked")
         let rack = app.descendants(matching: .any)["panel.rack"]
         XCTAssertEqual(rack.value as? String, "2 of 2 holes filled. Bar, Plus")
-        XCTAssertFalse(app.buttons["panel.screw.1.18"].isEnabled)
+        XCTAssertFalse(app.buttons["panel.screw.1.8"].isEnabled)
         assertUndoAvailable(app)
 
         // The AX5 override pins the size, so let the default run test
@@ -1118,7 +1140,7 @@ extension UnscrewTitleUITests {
         tap(app, "panel.undo")
         XCTAssertFalse(app.staticTexts["panel.blocked"].exists)
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
-        XCTAssertTrue(app.buttons["panel.screw.1.18"].isEnabled)
+        XCTAssertTrue(app.buttons["panel.screw.1.8"].isEnabled)
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
     }
 
@@ -1252,7 +1274,7 @@ extension UnscrewTitleUITests {
         let rack = app.descendants(matching: .any)["panel.rack"]
         let layout = app.otherElements["panel.layout"]
         let bar = app.buttons["panel.screw.0.13"]
-        let lastPlus = app.buttons["panel.screw.1.18"]
+        let lastPlus = app.buttons["panel.screw.1.8"]
         func viewport() -> CGRect {
             scroll.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
         }
@@ -1304,7 +1326,7 @@ extension UnscrewTitleUITests {
         press("shell.result.retry")
         wait(app, "shell.play")
         XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
-        press("panel.screw.1.8")
+        press("panel.screw.1.18")
         let parked = try XCTUnwrap(rack.value as? String)
         let covered = try XCTUnwrap(layout.value as? String)
         XCTAssertEqual(parked, "1 of 2 holes filled. Plus")
@@ -1314,7 +1336,7 @@ extension UnscrewTitleUITests {
             XCTAssertEqual(rack.value as? String, parked)
             XCTAssertEqual(layout.value as? String, covered)
             XCTAssertFalse(bar.exists)
-            XCTAssertFalse(app.buttons["panel.screw.1.8"].exists)
+            XCTAssertFalse(app.buttons["panel.screw.1.18"].exists)
             XCTAssertTrue(lastPlus.exists)
             XCTAssertEqual(app.buttons.matching(identifier: "panel.undo").count, 1)
             XCTAssertTrue(app.buttons["panel.undo"].isEnabled)

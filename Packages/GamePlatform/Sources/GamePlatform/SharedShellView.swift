@@ -34,10 +34,13 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     @Environment(\.horizontalSizeClass) private var widthClass
     @State private var showingSettings = false
     @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var completedArtworkRequest: LoadRequest?
+    @State private var artworkDeadline: (request: LoadRequest, instant: ContinuousClock.Instant)?
     private let presentation: ShellPresentation
     private let forceReducedMotion: Bool
     private let resultSummary: () -> String?
     private let completedSetPresentation: () -> CompletedSetPresentation?
+    private let successArtworkDuration: Duration?
     private let home: ((ShellHomeActions) -> AnyView)?
     private let gameplayHost: () -> GameplayHost
     private let gameplayControls: (Bool) -> GameplayControls
@@ -46,6 +49,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 forceReducedMotion: Bool = false,
                 resultSummary: @escaping () -> String? = { nil },
                 completedSetPresentation: @escaping () -> CompletedSetPresentation? = { nil },
+                successArtworkDuration: Duration? = nil,
                 home: ((ShellHomeActions) -> AnyView)? = nil,
                 @ViewBuilder gameplayHost: @escaping () -> GameplayHost,
                 @ViewBuilder gameplayControls: @escaping (Bool) -> GameplayControls) {
@@ -54,6 +58,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         self.forceReducedMotion = forceReducedMotion
         self.resultSummary = resultSummary
         self.completedSetPresentation = completedSetPresentation
+        self.successArtworkDuration = successArtworkDuration
         self.home = home
         self.gameplayHost = gameplayHost
         self.gameplayControls = gameplayControls
@@ -96,6 +101,9 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 }
                 if showsGameplayHost {
                     gameplayHost()
+                        .disabled(holdsVictoryArtwork)
+                        .allowsHitTesting(!holdsVictoryArtwork)
+                        .accessibilityHidden(holdsVictoryArtwork)
                 }
                 if controller.hasPersistence {
                     Text(saveStatus)
@@ -114,7 +122,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                         Text("Completed levels: \(controller.progress.completedLevels.count)").accessibilityIdentifier("save.progress")
                     }
                 }
-                if page != "menu" || home == nil {
+                if !holdsVictoryArtwork && (page != "menu" || home == nil) {
                     content
                 }
             }
@@ -154,11 +162,19 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         }
         .onChange(of: reducesMotion) { _, enabled in
             controller.setReducedMotion(enabled)
+            if enabled, let request = winningArtworkRequest {
+                completedArtworkRequest = request
+            }
         }
-        .onChange(of: page) { _, _ in
+        .task(id: winningArtworkRequest) {
+            await waitForVictoryArtwork()
+        }
+        .onChange(of: visiblePage) { _, _ in
+            // Keep the final board position and defer focus until the result is shown.
+            guard !holdsVictoryArtwork else { return }
             // Start compact menus and results with their first actions in view.
             // Moves, save updates and changes in pause reasons keep their offset.
-            if showsGameplayHost || (page == "menu" && home != nil)
+            if showsGameplayHost || (page == "menu" && home != nil) || winningArtworkRequest != nil
                 || (usesCompactAccessibilityLayout && (page == "menu" || page == "result")) {
                 scrollPosition.scrollTo(edge: .top)
             }
@@ -268,10 +284,47 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     private var showsGameplayHost: Bool {
         switch controller.flow.state {
         case .playing, .paused: return true
-        default: return false
+        default: return holdsVictoryArtwork
         }
     }
 
+    private var winningArtworkRequest: LoadRequest? {
+        guard let successArtworkDuration, successArtworkDuration > .zero,
+              case .result(let request, .success) = controller.flow.state else { return nil }
+        return request
+    }
+
+    private var holdsVictoryArtwork: Bool {
+        guard let request = winningArtworkRequest else { return false }
+        return !reducesMotion && completedArtworkRequest != request
+    }
+
+    private var visiblePage: String {
+        holdsVictoryArtwork ? "victory artwork" : page
+    }
+
+    private func waitForVictoryArtwork() async {
+        guard let request = winningArtworkRequest, let duration = successArtworkDuration,
+              completedArtworkRequest != request else { return }
+        if !reducesMotion {
+            // Reuse the deadline if SwiftUI cancels and recreates the task.
+            let clock = ContinuousClock()
+            let deadline: ContinuousClock.Instant
+            if let artworkDeadline, artworkDeadline.request == request {
+                deadline = artworkDeadline.instant
+            } else {
+                deadline = clock.now.advanced(by: duration)
+                artworkDeadline = (request, deadline)
+            }
+            do {
+                try await clock.sleep(until: deadline, tolerance: nil)
+            } catch {
+                return
+            }
+        }
+        guard !Task.isCancelled, winningArtworkRequest == request else { return }
+        completedArtworkRequest = request
+    }
 }
 
 /// Common, accessible action styling for both shell pages and title controls.

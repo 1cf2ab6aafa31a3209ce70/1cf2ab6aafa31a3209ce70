@@ -63,6 +63,8 @@ private extension PanelGame.PanelCount {
 }
 
 struct UnscrewTitleGameplayView: View {
+    static let panelFallDuration: TimeInterval = 0.46
+
     @ObservedObject var session: UnscrewTitleSession
     @Environment(\.pauseGameplay) private var pauseGameplay
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -83,12 +85,17 @@ struct UnscrewTitleGameplayView: View {
     private func tip(for game: PanelGame) -> String {
         switch session.level?.id {
         case "level-01":
-            return game.parked.isEmpty ? "Tap either screw to put it in the rack." : "Take the other screw to release the panel."
+            return startsBoardOne(game) ? "Tap either screw to put it in the rack." : "Take the other screw to release the panel."
         case "level-02":
             if game.remaining.count == 2 && game.parked.first?.panel == 0 {
                 return "Undo the bar screw. The plus panel needs both rack holes."
             }
-            return game.remaining.count == 2 ? "Remove the plus panel to uncover the hidden screw." : "The bar panel is free to unscrew."
+            if !game.remaining.contains(1) {
+                return "The Bar panel is free to unscrew."
+            }
+            return game.parked.contains { $0.panel == 1 }
+                ? "Take the last Plus screw to drop its panel."
+                : "Remove the top Plus screw to swing the panel."
         case "level-03":
             return "Finish one panel at a time to keep the rack from filling up."
         case "level-04":
@@ -104,6 +111,10 @@ struct UnscrewTitleGameplayView: View {
         }
     }
 
+    private func startsBoardOne(_ game: PanelGame) -> Bool {
+        game.parked.isEmpty && game.outcome != .cleared
+    }
+
     private func revealMessage(for screws: [Screw]) -> String? {
         guard !screws.isEmpty else { return nil }
         let names = Set(screws.map(\.panel)).sorted().map { PanelStyle.names[$0] }
@@ -113,17 +124,20 @@ struct UnscrewTitleGameplayView: View {
 
     var body: some View {
         if let game = session.game {
+            let displayingBoard = session.playing || game.outcome == .cleared
             let counts = game.panelCounts
+            let screwsLeft = counts.reduce(0) { $0 + $1.left }
             let needsUndo = game.canUndo && game.outcome == .playing && game.needsUndo
             let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
             let revealed = game.screwsRevealedByLastMove
             let reveal = revealMessage(for: revealed)
+            let teachingSwing = session.level?.id == "level-02" && game.hinge(for: 1) != nil
             // Keep the bottom row on screen at the largest phone text size.
             // Both prompts leave the same space for the board after a move.
             let compactPrompt = undoInHeading && session.level?.id == "level-06"
             let prompt = compactPrompt ? "Find a panel in full view." : hint
             VStack(alignment: .leading, spacing: compactPrompt ? 6 : 12) {
-                if session.playing {
+                if displayingBoard {
                     boardHeading(game)
                     #if DEBUG
                     if let releaseInterruption, let screw = interruptionScrew {
@@ -145,16 +159,18 @@ struct UnscrewTitleGameplayView: View {
                                 // Reserve both prompts so the remaining screw stays in place.
                                 let first = "Tap either screw."
                                 let last = "Tap the last screw."
-                                Text(game.parked.isEmpty ? last : first).hidden().accessibilityHidden(true)
-                                Text(game.parked.isEmpty ? first : last)
+                                Text(startsBoardOne(game) ? last : first).hidden().accessibilityHidden(true)
+                                Text(startsBoardOne(game) ? first : last)
                                     .accessibilityHint(hint)
                                     .accessibilityIdentifier("panel.tip")
                             } else if let reveal {
                                 // Keep the playfield in place as a hidden screw takes over a cell.
                                 Text(prompt).hidden().accessibilityHidden(true)
-                                let shortReveal = revealed.count == 1 ? "New screw in view." : "New screws in view."
-                                Text(dynamicTypeSize.isAccessibilitySize ? shortReveal : reveal)
-                                    .accessibilityHint(dynamicTypeSize.isAccessibilitySize ? reveal : "")
+                                let shortReveal = teachingSwing ? "Finish the Plus panel first."
+                                    : revealed.count == 1 ? "New screw in view." : "New screws in view."
+                                let compactReveal = dynamicTypeSize.isAccessibilitySize || teachingSwing
+                                Text(compactReveal ? shortReveal : reveal)
+                                    .accessibilityHint(compactReveal ? reveal : "")
                                     .accessibilityIdentifier("panel.tip")
                             } else {
                                 Text(prompt)
@@ -164,14 +180,14 @@ struct UnscrewTitleGameplayView: View {
                         }
                     }
                 }
-                PanelBoard(game: game, counts: counts, playing: session.playing,
+                PanelBoard(game: game, counts: counts, displayingBoard: displayingBoard,
+                           playing: session.playing,
                            reducedMotion: session.reducedMotion, remove: session.remove)
                     #if DEBUG
                     .environment(\.panelReleaseInterruption, session.level?.id == "level-02" ? releaseInterruption : nil)
                     #endif
-                    .disabled(!session.playing || game.outcome != .playing)
                     .accessibilityHidden(!session.playing)
-                if session.playing {
+                if displayingBoard {
                     if undoInHeading {
                         rack(game)
                     } else {
@@ -193,8 +209,8 @@ struct UnscrewTitleGameplayView: View {
                     UIAccessibility.post(notification: .announcement, argument: hint)
                 }
             }
-            .onChange(of: game.remaining) { previous, remaining in
-                guard remaining.count < previous.count, game.outcome == .playing,
+            .onChange(of: screwsLeft) { previous, remaining in
+                guard remaining < previous, game.outcome == .playing,
                       session.playing, !needsUndo, let reveal else { return }
                 UIAccessibility.post(notification: .announcement, argument: reveal)
             }
@@ -204,8 +220,8 @@ struct UnscrewTitleGameplayView: View {
     #if DEBUG
     private var interruptionScrew: Screw? {
         guard session.level?.id == "level-02", let game = session.game,
-              game.parked.count == 1, game.parked[0].panel == 1, game.parked[0].cell == 8 else { return nil }
-        return game.exposed.first { $0.panel == 1 && $0.cell == 18 }
+              game.parked.count == 1, game.parked[0].panel == 1, game.parked[0].cell == 18 else { return nil }
+        return game.exposed.first { $0.panel == 1 && $0.cell == 8 }
     }
 
     private func armRelease(_ screw: Screw, fixture: PanelReleaseInterruption) {
@@ -445,26 +461,64 @@ private struct ScrewHead: View {
     }
 }
 
-/// Native buttons cover whole grid cells. Only exposed screws accept input.
-#if DEBUG
-private struct ReleaseProgress: AnimatableModifier {
+private struct HingedPanel: AnimatableModifier {
+    private var angle: Double
+    private var pivotX: Double
+    private var pivotY: Double
+
+    init(angle: Double, anchor: UnitPoint) {
+        self.angle = angle
+        pivotX = Double(anchor.x) * angle
+        pivotY = Double(anchor.y) * angle
+    }
+
+    var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
+        get { AnimatablePair(angle, AnimatablePair(pivotX, pivotY)) }
+        set {
+            angle = newValue.first
+            pivotX = newValue.second.first
+            pivotY = newValue.second.second
+        }
+    }
+
+    func body(content: Content) -> some View {
+        // At rest a flat strip has no pivot. Weight by the rotation so the
+        // screw stays pinned during both the swing and the reverse into Undo.
+        let anchor = abs(angle) > 0.001
+            ? UnitPoint(x: CGFloat(pivotX / angle), y: CGFloat(pivotY / angle))
+            : .center
+        content.rotationEffect(.degrees(angle), anchor: anchor)
+    }
+}
+
+private struct FallingPanel: AnimatableModifier {
     var progress: Double
-    let fixture: PanelReleaseInterruption
+    let drop: CGFloat
+    let drift: CGFloat
+    let turn: Double
+    let center: UnitPoint
+    let sample: ((Double) -> Void)?
 
     var animatableData: Double {
         get { progress }
         set {
             progress = newValue
-            fixture.sample(newValue)
+            sample?(newValue)
         }
     }
 
     func body(content: Content) -> some View {
-        content.opacity(1 - progress).offset(y: CGFloat(10 * progress))
+        let time = min(max(progress, 0), 1)
+        // Linear time gives the free panel a constant downward acceleration.
+        let visible = 1 - max(0, (time - 0.72) / 0.28)
+        content
+            .rotationEffect(.degrees(turn * time), anchor: center)
+            .offset(x: drift * CGFloat(time), y: drop * CGFloat(time * time))
+            .opacity(visible)
     }
 }
-#endif
 
+/// Native buttons cover whole grid cells. Only exposed screws accept input.
 private struct PanelBoard: View {
     @Environment(\.panelMaterial) private var material
     #if DEBUG
@@ -472,31 +526,58 @@ private struct PanelBoard: View {
     #endif
     let game: PanelGame
     let counts: [PanelGame.PanelCount]
+    let displayingBoard: Bool
     let playing: Bool
     let reducedMotion: Bool
     let remove: (Screw) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let side = PanelGame.side
 
     private var releaseAnimation: Animation? {
-        guard playing, !reducedMotion else { return nil }
+        guard displayingBoard, !reducedMotion else { return nil }
         #if DEBUG
         if releaseInterruption?.started == true, !game.remaining.contains(1) {
-            return .easeOut(duration: PanelReleaseInterruption.duration)
+            return .linear(duration: PanelReleaseInterruption.duration)
         }
         #endif
-        return .easeOut(duration: 0.16)
+        return .linear(duration: UnscrewTitleGameplayView.panelFallDuration)
     }
 
-    private func releaseTransition(for panel: Int) -> AnyTransition {
-        #if DEBUG
-        if let releaseInterruption, panel == 1, !reducedMotion {
-            return .modifier(
-                active: ReleaseProgress(progress: 1, fixture: releaseInterruption),
-                identity: ReleaseProgress(progress: 0, fixture: releaseInterruption))
+    private var hingeAnimation: Animation? {
+        guard displayingBoard, !reducedMotion else { return nil }
+        return .spring(response: 0.48, dampingFraction: 0.78)
+    }
+
+    private func releaseTransition(for panel: Int, hinge: PanelHinge?, size: CGSize,
+                                   unit: CGFloat, inset: Int) -> AnyTransition {
+        guard !reducedMotion, size.width > 0, size.height > 0 else { return .identity }
+        let cells = game.panels[panel].cells
+        let first = center(cells[0], unit, inset)
+        let last = center(cells[cells.count - 1], unit, inset)
+        var midpoint = CGPoint(x: (first.x + last.x) / 2, y: (first.y + last.y) / 2)
+        if let hinge {
+            let pivot = center(hinge.pivot, unit, inset)
+            let angle = CGFloat(hinge.quarterTurns) * .pi / 2
+            let dx = midpoint.x - pivot.x
+            let dy = midpoint.y - pivot.y
+            midpoint = CGPoint(x: pivot.x + dx * cos(angle) - dy * sin(angle),
+                               y: pivot.y + dx * sin(angle) + dy * cos(angle))
         }
+        let anchor = unitPoint(midpoint, in: size)
+        let direction = anchor.x < 0.5 ? -1.0 : 1.0
+        #if DEBUG
+        let sample = panel == 1 ? releaseInterruption?.sample : nil
+        #else
+        let sample: ((Double) -> Void)? = nil
         #endif
-        return .opacity.combined(with: .offset(y: reducedMotion ? 0 : 10))
+        let held = FallingPanel(progress: 0, drop: size.height + unit,
+                                drift: CGFloat(direction) * unit * 0.20, turn: direction * 22,
+                                center: anchor, sample: sample)
+        var fallen = held
+        fallen.progress = 1
+        return .asymmetric(insertion: .identity, removal: .modifier(active: fallen, identity: held))
     }
 
     private var layoutSummary: String {
@@ -506,9 +587,11 @@ private struct PanelBoard: View {
     }
 
     var body: some View {
-        // Keep the frame stable throughout a play, including undo.
-        let inset = game.panels.flatMap(\.cells).allSatisfy { (side..<(side * (side - 1))).contains($0) } ? 1 : 0
-        let rows = side - 2 * inset
+        // Reserve the rows occupied by any authored pose. Contacts and the rack
+        // stay in place while a panel pivots, falls, or returns through Undo.
+        let occupied = game.possibleOccupiedRows
+        let inset = occupied.lowerBound
+        let rows = occupied.count
         GeometryReader { proxy in
             let unit = proxy.size.width / CGFloat(side)
             ZStack(alignment: .topLeading) {
@@ -516,23 +599,33 @@ private struct PanelBoard: View {
                     // Draw the pegboard in one pass so individual decorative
                     // dots cannot become five-point accessibility targets.
                     Canvas { context, _ in
-                        for cell in (inset * side)..<((side - inset) * side) {
+                        for cell in (inset * side)..<((occupied.upperBound + 1) * side) {
                             let point = center(cell, unit, inset)
                             let dot = CGRect(x: point.x - 2.5, y: point.y - 2.5, width: 5, height: 5)
                             context.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.17)))
                         }
                     }
                     ForEach(game.remaining, id: \.self) { index in
+                        let hinge = game.hinge(for: index)
+                        let pivot = hinge.map { center($0.pivot, unit, inset) }
+                        let anchor = pivot.map { unitPoint($0, in: proxy.size) } ?? .center
                         strip(index, unit, inset)
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                            .modifier(HingedPanel(angle: Double(hinge?.quarterTurns ?? 0) * 90, anchor: anchor))
+                            .animation(hingeAnimation, value: hinge)
                             .zIndex(Double(index))
-                            .transition(releaseTransition(for: index))
+                            .transition(releaseTransition(for: index, hinge: hinge, size: proxy.size,
+                                                          unit: unit, inset: inset))
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                 .animation(releaseAnimation, value: game.remaining)
                 // Rebuild only the artwork from the rule state on pause.
                 // An interrupted removal can otherwise survive across Resume.
-                .id(playing)
+                .id(displayingBoard)
+                .padding(10)
+                .clipped()
+                .padding(-10)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Panel layout")
@@ -540,16 +633,23 @@ private struct PanelBoard: View {
                 .accessibilityHint("Select a screw by its panel mark, row and column")
                 .accessibilityIdentifier("panel.layout")
                 ForEach(game.exposed, id: \.self) { screw in
-                    Button { remove(screw) } label: {
-                        ScrewHead(panel: screw.panel, size: unit * 0.66)
-                            .frame(width: unit, height: unit)
-                            .contentShape(Rectangle())
+                    let head = ScrewHead(panel: screw.panel, size: unit * 0.66)
+                    Group {
+                        if playing {
+                            Button { remove(screw) } label: {
+                                head.frame(width: unit, height: unit)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(game.outcome != .playing)
+                            .accessibilityLabel("\(PanelStyle.names[screw.panel]) panel, screw at row \(screw.cell / side + 1), column \(screw.cell % side + 1)")
+                            .accessibilityValue(counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
+                            .accessibilityHint("Moves the screw to the rack")
+                            .accessibilityIdentifier("panel.screw.\(screw.panel).\(screw.cell)")
+                        } else {
+                            head.accessibilityHidden(true)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(PanelStyle.names[screw.panel]) panel, screw at row \(screw.cell / side + 1), column \(screw.cell % side + 1)")
-                    .accessibilityValue(counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
-                    .accessibilityHint("Moves the screw to the rack")
-                    .accessibilityIdentifier("panel.screw.\(screw.panel).\(screw.cell)")
                     .position(center(screw.cell, unit, inset))
                 }
             }
@@ -565,12 +665,25 @@ private struct PanelBoard: View {
             in: RoundedRectangle(cornerRadius: 22)
         )
         // Leave room to see the rack with the board on short screens.
-        .frame(maxWidth: verticalSizeClass == .compact ? 300 : 440)
+        .frame(maxWidth: maximumWidth(rows: rows))
         .frame(maxWidth: .infinity)
     }
 
     private func center(_ cell: Int, _ unit: CGFloat, _ inset: Int) -> CGPoint {
         CGPoint(x: (CGFloat(cell % side) + 0.5) * unit, y: (CGFloat(cell / side - inset) + 0.5) * unit)
+    }
+
+    private func unitPoint(_ point: CGPoint, in size: CGSize) -> UnitPoint {
+        guard size.width > 0, size.height > 0 else { return .center }
+        return UnitPoint(x: point.x / size.width, y: point.y / size.height)
+    }
+
+    private func maximumWidth(rows: Int) -> CGFloat {
+        if rows > 3, horizontalSizeClass == .compact, dynamicTypeSize.isAccessibilitySize {
+            // Leave room for the rack while keeping a 48-point cell at this width.
+            return 260
+        }
+        return verticalSizeClass == .compact ? 300 : 440
     }
 
     private func strip(_ index: Int, _ unit: CGFloat, _ inset: Int) -> some View {
