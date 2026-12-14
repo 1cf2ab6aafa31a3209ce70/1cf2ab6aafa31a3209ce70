@@ -1,0 +1,23 @@
+Games/UnscrewTitle/PanelShiftHome.swift
+  s_0bb841341afc6a::t_195819d9903268 60-69
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_b4497197a8a147 97-98,158-161
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_b4954985f90ab1 172,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cd2b55988852f755c8e14442f28cd1a5b050e575",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
