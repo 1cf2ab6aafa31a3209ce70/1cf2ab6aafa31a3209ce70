@@ -9,12 +9,15 @@ import os
 struct UnscrewTitleApp: App {
     @StateObject private var host = UnscrewTitleApp.makeHost()
 
+    // Leave one final display frame for the strip to clear before replacing the board.
+    private static let finalFallHold = Duration.milliseconds(UnscrewTitleGameplayView.panelFallMilliseconds + 20)
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
             let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"),
-                                        successArtworkDuration: .milliseconds(500)) { actions in
+                                        successArtworkDuration: Self.finalFallHold) { actions in
                 PanelShiftHome(actions: actions)
             }
                 .modifier(SeededAccessibilityViolation(arguments: arguments))
@@ -26,7 +29,7 @@ struct UnscrewTitleApp: App {
                 shell
             }
             #else
-            ModuleShellView(host: host, successArtworkDuration: .milliseconds(500)) { actions in
+            ModuleShellView(host: host, successArtworkDuration: Self.finalFallHold) { actions in
                 PanelShiftHome(actions: actions)
             }
             #endif

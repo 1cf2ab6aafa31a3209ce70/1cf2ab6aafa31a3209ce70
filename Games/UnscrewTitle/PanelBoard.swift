@@ -63,7 +63,7 @@ private extension PanelGame.PanelCount {
 }
 
 struct UnscrewTitleGameplayView: View {
-    static let panelFallDuration: TimeInterval = 0.46
+    static let panelFallMilliseconds = 740
 
     @ObservedObject var session: UnscrewTitleSession
     @Environment(\.pauseGameplay) private var pauseGameplay
@@ -469,14 +469,16 @@ private struct HingedPanel: AnimatableModifier {
     private var angle: Double
     private var pivotX: Double
     private var pivotY: Double
-    private let gravityLimit: Double?
+    private let settledAngle: Double
+    private let overshootDegrees: Double
     private let swing: PanelSwing?
 
     init(angle: Double, anchor: UnitPoint, overshootDegrees: Double, swing: PanelSwing?) {
         self.angle = angle
         pivotX = Double(anchor.x) * angle
         pivotY = Double(anchor.y) * angle
-        gravityLimit = angle == 0 ? nil : angle + (angle > 0 ? overshootDegrees : -overshootDegrees)
+        settledAngle = angle
+        self.overshootDegrees = overshootDegrees
         self.swing = swing
     }
 
@@ -495,10 +497,19 @@ private struct HingedPanel: AnimatableModifier {
         let anchor = abs(angle) > 0.001
             ? UnitPoint(x: CGFloat(pivotX / angle), y: CGFloat(pivotY / angle))
             : .center
-        // Limit the rendered angle without changing the interpolated pivot.
-        let renderedAngle = swing?.angle(for: angle)
-            ?? gravityLimit.map { $0 > 0 ? min(angle, $0) : max(angle, $0) } ?? angle
         return content.rotationEffect(.degrees(renderedAngle), anchor: anchor)
+    }
+
+    private var renderedAngle: Double {
+        if let swing { return swing.angle(for: angle) }
+        guard settledAngle != 0 else { return angle }
+        let direction = settledAngle > 0 ? 1.0 : -1.0
+        let excess = direction * (angle - settledAngle)
+        guard excess > 0 else { return angle }
+        guard overshootDegrees > 0 else { return settledAngle }
+        // Ease into the clearance limit instead of flattening the spring's
+        // rebound at a hard cap. The weighted pivot still uses the raw angle.
+        return settledAngle + direction * overshootDegrees * tanh(excess / overshootDegrees)
     }
 }
 
@@ -527,17 +538,19 @@ private struct FallingPanel: AnimatableModifier {
         if let contactDrop {
             let hitTime = sqrt(Double(contactDrop / drop))
             let afterHit = max(0, (time - hitTime) / (1 - hitTime))
-            let tip = sin(min(afterHit * 2, 1) * .pi / 2)
-            // First meet the blocker in-plane. The released strip recoils
-            // briefly and tips forward over the edge as it continues down.
-            let recoil = unit * 0.10 * CGFloat(sin(.pi * tip))
+            let tipShare = 0.26
+            let tipProgress = min(afterHit / tipShare, 1)
+            let tip = sin(tipProgress * .pi / 2)
+            let descent = max(0, (afterHit - tipShare) / (1 - tipShare))
+            // Recoil and tip over the support before travelling down again.
+            let recoil = unit * 0.10 * CGFloat(sin(.pi * tipProgress))
             let down = time <= hitTime ? freeDrop
-                : contactDrop + (drop - contactDrop) * CGFloat(afterHit * afterHit) - recoil
+                : contactDrop + (drop - contactDrop) * CGFloat(descent * descent) - recoil
             motion = (down, drift * CGFloat(tip), turn * tip, 52 * tip)
         } else {
             motion = (freeDrop, drift * CGFloat(time), turn * time, 0)
         }
-        let visible = 1 - max(0, (time - 0.72) / 0.28)
+        let visible = 1 - max(0, (time - 0.84) / 0.16)
         return content
             .rotationEffect(.degrees(motion.turn), anchor: center)
             .rotation3DEffect(.degrees(motion.tilt), axis: (x: 1, y: 0, z: 0),
@@ -563,6 +576,7 @@ private struct PanelBoard: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let side = PanelGame.side
+    private let artworkPadding: CGFloat = 10
 
     private var releaseAnimation: Animation? {
         guard displayingBoard, !reducedMotion else { return nil }
@@ -571,20 +585,20 @@ private struct PanelBoard: View {
             return .linear(duration: PanelReleaseInterruption.duration)
         }
         #endif
-        return .linear(duration: UnscrewTitleGameplayView.panelFallDuration)
+        return .linear(duration: Double(UnscrewTitleGameplayView.panelFallMilliseconds) / 1_000)
     }
 
     private func hingeAnimation(for hinge: PanelHinge?, swing: PanelSwing?) -> Animation? {
         guard displayingBoard, !reducedMotion else { return nil }
-        if swing != nil { return .easeInOut(duration: 0.65) }
+        if swing != nil { return .easeInOut(duration: 0.82) }
         guard let hinge, hinge.angleDegrees != 0 else { return .easeOut(duration: 0.28) }
         if hinge.isRestingOnPanel {
             // Pick up speed away from the anchor, then stop on contact.
             // A spring could carry the strip beyond the model's contact pose.
-            let duration = min(0.62, max(0.16, 0.62 * sqrt(abs(hinge.angleDegrees) / 90)))
+            let duration = min(0.72, max(0.20, 0.72 * sqrt(abs(hinge.angleDegrees) / 90)))
             return .timingCurve(0.48, 0.02, 0.80, 0.55, duration: duration)
         }
-        return .spring(response: 0.65, dampingFraction: 0.60)
+        return .spring(response: 0.88, dampingFraction: 0.50)
     }
 
     private func releaseTransition(for panel: Int, hinge: PanelHinge?, fallingContact: PanelFallContact?,
@@ -593,17 +607,25 @@ private struct PanelBoard: View {
         let cells = game.panels[panel].cells
         let first = center(cells[0], unit, inset)
         let last = center(cells[cells.count - 1], unit, inset)
+        let hingeAngle = CGFloat(hinge?.angleDegrees ?? 0) * .pi / 180
         var midpoint = CGPoint(x: (first.x + last.x) / 2, y: (first.y + last.y) / 2)
         if let hinge {
             let pivot = center(hinge.pivot, unit, inset)
-            let angle = CGFloat(hinge.angleDegrees) * .pi / 180
             let dx = midpoint.x - pivot.x
             let dy = midpoint.y - pivot.y
-            midpoint = CGPoint(x: pivot.x + dx * cos(angle) - dy * sin(angle),
-                               y: pivot.y + dx * sin(angle) + dy * cos(angle))
+            midpoint = CGPoint(x: pivot.x + dx * cos(hingeAngle) - dy * sin(hingeAngle),
+                               y: pivot.y + dx * sin(hingeAngle) + dy * cos(hingeAngle))
         }
         let anchor = unitPoint(midpoint, in: size)
-        let drop = size.height + unit
+        let angle = atan2(last.y - first.y, last.x - first.x) + hingeAngle
+        let halfWidth = unit * PanelGame.stripWidth / 2
+        let halfLength = hypot(last.x - first.x, last.y - first.y) / 2 + halfWidth
+        let radius = hypot(halfLength, halfWidth)
+        let topEdge = abs(sin(angle)) * halfLength + abs(cos(angle)) * halfWidth
+        let tumble = 22.0
+        let tumbleReach = 2 * radius * sin(tumble * .pi / 360)
+        // Travel only far enough to clear the bottom edge, including the tumble.
+        let drop = max(unit, size.height + artworkPadding - midpoint.y + min(radius, topEdge + tumbleReach))
         let contact = fallingContact.flatMap { $0.distance * unit < drop ? $0 : nil }
         let deflectsRight = contact?.deflectsRight ?? (anchor.x >= 0.5)
         let direction = deflectsRight ? 1.0 : -1.0
@@ -614,7 +636,7 @@ private struct PanelBoard: View {
         #endif
         let held = FallingPanel(progress: 0, drop: drop,
                                 drift: CGFloat(direction) * unit * (contact == nil ? 0.20 : 0.48),
-                                turn: direction * 22, contactDrop: contact.map { $0.distance * unit }, unit: unit,
+                                turn: direction * tumble, contactDrop: contact.map { $0.distance * unit }, unit: unit,
                                 center: anchor, sample: sample)
         var fallen = held
         fallen.progress = 1
@@ -684,9 +706,9 @@ private struct PanelBoard: View {
                 // Rebuild only the artwork from the rule state on pause.
                 // An interrupted removal can otherwise survive across Resume.
                 .id(displayingBoard)
-                .padding(10)
+                .padding(artworkPadding)
                 .clipped()
-                .padding(-10)
+                .padding(-artworkPadding)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 ForEach(game.exposed, id: \.self) { screw in
