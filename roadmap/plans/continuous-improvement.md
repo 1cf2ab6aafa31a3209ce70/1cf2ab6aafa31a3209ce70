@@ -853,6 +853,13 @@ Its accessibility summary now follows the fixed board dimensions
 while the artwork swings and falls. The regression compares those
 bounds before and after releasing the hinged Hexagon.
 
+After Pause and Resume on Board 1, the sole remaining screw reported
+the full board as its touch frame. Its reported center was an empty
+cell, so a press missed. Each screw now keeps a one-cell frame at its
+actual position. On short landscape screens the board width also
+accounts for the extra rows used by gravity, leaving room for the rack
+and keeping screw targets at least 44 points wide on iPhone 12.
+
 All 11 content tests passed and all seven authored solutions still
 clear their boards. The original level IDs, hints for blocked attempts
 and saved completions still work. Continue with Board 7 in WoodCarpentry

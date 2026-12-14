@@ -150,6 +150,10 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.resume")
         wait(app, "shell.play")
         XCTAssertFalse(first.exists)
+        let last = app.buttons["panel.screw.0.13"]
+        let boardWidth = app.otherElements["panel.layout"].frame.width
+        XCTAssertEqual(last.frame.width, boardWidth / 5, accuracy: 1)
+        XCTAssertGreaterThan(last.frame.midX, app.otherElements["panel.layout"].frame.midX)
         tap(app, "panel.screw.0.13")
         wait(app, "shell.result.success")
         XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))

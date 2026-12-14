@@ -641,6 +641,7 @@ private struct PanelBoard: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 ForEach(game.exposed, id: \.self) { screw in
+                    let point = center(screw.cell, unit, inset)
                     let head = ScrewHead(panel: screw.panel, size: unit * 0.66)
                     Group {
                         if playing {
@@ -655,10 +656,11 @@ private struct PanelBoard: View {
                             .accessibilityHint("Moves the screw to the rack")
                             .accessibilityIdentifier("panel.screw.\(screw.panel).\(screw.cell)")
                         } else {
-                            head.accessibilityHidden(true)
+                            head.frame(width: unit, height: unit).accessibilityHidden(true)
                         }
                     }
-                    .position(center(screw.cell, unit, inset))
+                    // Keep the accessibility frame at the size of this cell.
+                    .offset(x: point.x - unit / 2, y: point.y - unit / 2)
                 }
             }
         }
@@ -687,11 +689,17 @@ private struct PanelBoard: View {
     }
 
     private func maximumWidth(rows: Int) -> CGFloat {
+        if verticalSizeClass == .compact {
+            // Leave room for the rack when a gravity pose adds rows.
+            // The board has 20 points of padding and a 44-point minimum cell.
+            let cellWidth = max(44, 208 / CGFloat(rows))
+            return min(300, 20 + cellWidth * CGFloat(side))
+        }
         if rows > 3, horizontalSizeClass == .compact, dynamicTypeSize.isAccessibilitySize {
             // Leave room for the rack while keeping a 48-point cell at this width.
             return 260
         }
-        return verticalSizeClass == .compact ? 300 : 440
+        return 440
     }
 
     private func strip(_ index: Int, _ unit: CGFloat, _ inset: Int) -> some View {
