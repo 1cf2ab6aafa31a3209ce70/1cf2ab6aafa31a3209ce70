@@ -6,7 +6,7 @@ Keep this log short enough to read before opening Xcode.
 
 ## How to continue
 
-1. Check the branch, working tree and latest results. Reproduce the most
+1. Check the branch, working tree, open PRs and latest results. Reproduce the most
    important open player problem or pick the next missing behaviour in the
    current epic. Prioritize lost progress, impossible levels, inaccessible
    actions and confusing first runs. Work on one observable outcome at a time.
@@ -16,7 +16,7 @@ Keep this log short enough to read before opening Xcode.
    case such as large text, an interruption or a dead end.
 3. Run [the applicable checks](../../CONTRIBUTING.md). Capture the input,
    result, source and any unverified case below. Keep each change and its
-   checks together in a local commit. A failed check stays open.
+   checks together in focused commits. A failed check stays open.
 4. Turn a finding into a reproducible case and rank it against the queue.
    Record a concrete next action even on failure. If blocked, record what
    would unblock it and take independent work. Revisit an unchanged blocker
@@ -36,6 +36,23 @@ missing functionality. Avoid speculative redesigns and duplicate entries.
 Keep reversible choices provisional. Preserve the offline, original-content
 and hardware release requirements. Publishing and distribution are separate
 decisions.
+
+## Deliver each change
+
+Start each independent improvement on a fresh branch from the current
+`origin/integration/first-party-foundation` per [Contributing](../../CONTRIBUTING.md#changes-and-ownership).
+Use a separate worktree if the checkout is busy. Resume unfinished work on
+its existing branch and PR. If a change depends on an open PR, take an
+independent item first to avoid duplicating that PR's commits.
+
+Review the full diff against the target. Push only the work branch and open
+a GitHub pull request to integration. Give each cohesive change one bullet,
+even when it spans several commits. Include the checks run, evidence and
+remaining limits. Link the PR in the run report, check its actual head and
+CI results, and follow up on failures there. Leave it open for review unless
+the owner requests a merge. After a merge, verify the included head and
+fast-forward the local integration branch when safe. Promotion to `main`
+is separate.
 
 ## Cleanup after each run
 
