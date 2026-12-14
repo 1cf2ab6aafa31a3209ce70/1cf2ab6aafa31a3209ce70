@@ -906,3 +906,22 @@ fall draw order and captured the resting Bar. The unsigned Release
 and bundle checks passed. **Panel Shift Collisions** carries a
 byte-for-byte copy of the saved progress from **Panel Shift Preview**.
 The original simulator kept its open Board 4 attempt.
+
+### 10.11 · Read the swing and the drop · 2026-12-13
+
+A normal release now takes 740 ms of animation time, up from
+460 ms. The strip travels far enough to clear the bottom of the
+board, and the win view waits on that same duration. On a contact
+release, the strip recoils and tips before continuing down. The
+free hinge uses a longer, softer spring, with its rebound eased
+into the available clearance. Coupled swings still follow their
+shared collision path.
+
+On the iPhone 17 Pro simulator with iOS 26.0, the recording shows
+the Board 2 Plus pass vertical, come back, and settle. The
+Board 3 final drop takes about 0.7 seconds on screen and reaches
+the saved result. Four native cases passed, covering the two
+boards, Reduce Motion, and resumed play after an interrupted
+release. The unsigned Release, foundation, bundle, and capability
+checks passed. **Panel Shift Collisions** was updated with the
+existing save preserved byte for byte.
