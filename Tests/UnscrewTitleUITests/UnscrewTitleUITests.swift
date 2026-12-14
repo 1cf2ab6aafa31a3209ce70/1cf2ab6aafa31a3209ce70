@@ -136,6 +136,81 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testWoodCarpentryBoardSevenRevealAndUndo() throws {
+        let app = launch(["--ui-test-panel-last-board"])
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 6")
+
+        tap(app, "shell.settings")
+        let settings = app.collectionViews["settings.form"]
+        XCTAssertTrue(settings.waitForExistence(timeout: allowance))
+        let materials = settings.buttons["settings.materials"]
+        revealSetting(materials, in: settings, app: app)
+        materials.press(forDuration: 0.15)
+
+        let choices = app.collectionViews["settings.materials-form"]
+        XCTAssertTrue(choices.waitForExistence(timeout: allowance))
+        let wood = choices.buttons["settings.material.WoodCarpentry"]
+        revealSetting(wood, in: choices, app: app)
+        wood.press(forDuration: 0.15)
+        XCTAssertTrue(wood.wait(for: \.isSelected, toEqual: true, timeout: allowance))
+        app.navigationBars["Materials"].buttons.firstMatch.tap()
+        tap(app, "settings.done")
+        XCTAssertTrue(settings.waitForNonExistence(timeout: allowance))
+
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 7 of 7")
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let first = app.buttons["panel.screw.5.10"]
+        let second = app.buttons["panel.screw.5.12"]
+        let square = app.buttons["panel.screw.3.10"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        let empty = try XCTUnwrap(rack.value as? String)
+        let viewport = app.scrollViews["shell.scroll"].frame
+            .intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+
+        func assertReachable(_ screw: XCUIElement, line: UInt = #line) {
+            XCTAssertTrue(screw.exists && screw.isEnabled && screw.isHittable, line: line)
+            let frame = screw.frame
+            XCTAssertTrue(!frame.isEmpty && viewport.contains(frame), "\(frame) outside \(viewport)", line: line)
+            XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, line: line)
+        }
+
+        XCTAssertFalse(square.exists)
+        XCTAssertTrue(empty.hasPrefix("0 of 3 holes filled."))
+        assertReachable(first)
+        capture("wood-board-seven-opening")
+        first.press(forDuration: 0.15)
+        XCTAssertFalse(first.exists)
+        XCTAssertFalse(square.exists)
+        XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. Hexagon")
+
+        // The Hexagon strip hinges off the Square at the same cell as the first screw.
+        assertReachable(second)
+        second.press(forDuration: 0.15)
+        XCTAssertEqual(rack.value as? String, "2 of 3 holes filled. Hexagon, Hexagon")
+        assertReachable(square)
+        XCTAssertTrue(square.label.contains("Square panel"))
+        XCTAssertEqual(square.value as? String, "3 screws left, 0 covered")
+        assertUndoAvailable(app, beside: "panel.tip")
+        capture("wood-board-seven-reveal")
+
+        let undo = app.buttons["panel.undo"]
+        undo.press(forDuration: 0.15)
+        XCTAssertFalse(square.exists)
+        assertReachable(second)
+        XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. Hexagon")
+        undo.press(forDuration: 0.15)
+        XCTAssertEqual(layout.value as? String, opening)
+        XCTAssertEqual(rack.value as? String, empty)
+        XCTAssertFalse(undo.isEnabled)
+        assertReachable(first)
+        capture("wood-board-seven-restored")
+    }
+
+    @MainActor
     func testCompleteThenRestoreAndUncover() throws {
         let app = begin()
         let first = app.buttons["panel.screw.0.11"]

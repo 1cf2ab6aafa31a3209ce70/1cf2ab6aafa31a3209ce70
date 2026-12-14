@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.7 | Read and play the final board in WoodCarpentry at the largest text size | Seed the first six authored clears in an owned fixture and select WoodCarpentry. Set dark appearance and system AX5 on phone and tablet. Check first contact, the rack, a covered screw becoming visible, and Undo. Capture the board and fix any observed readability or reachability failure. |
+| 10.12 | Keep fast contacts readable while panels are still swinging | On Board 3, take Bar 8 and then Plus 16 while the first strip is still moving. Compare the rendered transition and Undo with the settled rules. Use an owned fixture with taps close enough to overlap the two animations. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -925,3 +925,24 @@ boards, Reduce Motion, and resumed play after an interrupted
 release. The unsigned Release, foundation, bundle, and capability
 checks passed. **Panel Shift Collisions** was updated with the
 existing save preserved byte for byte.
+
+### 10.7 · Play the final wood board at the largest text size · 2026-12-13
+
+The new replay seeds six authored clears in a disposable save and selects
+WoodCarpentry through Settings. On Board 7, it presses two Hexagon screws
+directly, sees the newly reachable Square screw, and checks both Undo
+steps. Both system dark AX5 runs passed on Xcode 27.2 and iOS 26.0
+on iPhone 12 and iPad (9th generation). The iPhone legacy-save replay
+also passed. The empty rack rings were visible in both opening captures.
+Their sampled outline contrast was 7.25:1 against the dark background.
+The unsigned Release build excludes both fixture flags.
+
+On both disposable devices, SpringBoard trapped in BaseBoard from
+PaperBoardUI's appearance-change callback just after switching to dark
+appearance at first boot. The iPhone event occurred at 05:38:43 UTC
+and the iPad event at 05:41:05 UTC. The simulator IDs match the test
+receipts. Both devices recovered and reported the requested system
+traits. Panel Shift launched afterward and the selected tests passed
+without retries. The crash is a simulator setup observation. The
+minimum-runtime and quiet-host checks stay open. Next check a fast
+second contact during the first swing (10.12).
