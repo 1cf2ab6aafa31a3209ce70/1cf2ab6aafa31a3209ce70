@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.16 | Verify two quick restorations on the same strip | On Board 4, clear the two other strips and remove Bar 5 and 7. Undo twice during the same reverse swing. Verify both heads follow the Bar and both buttons appear when it settles. |
+| 10.17 | Verify a motion setting change during Undo | On Board 3, enable Reduce Motion while Plus is returning. Confirm the strip settles with its restored button aligned and the settling count clears. Exercise a queued move through the change. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1042,3 +1042,26 @@ cases. Live toggling, iOS 18.0 and quiet-host runs remain open.
 
 Next, verify two rapid restores on the same three-screw strip on
 Board 4 (10.16).
+
+### 10.16 · Report screws still settling on a strip · 2026-12-14
+
+On Board 4, clear panel 2 at cells 2 and 22 and panel 1 at 15, 17,
+and 19. Park Bar 5 and 7 and let it hang from Bar 9. Undo twice,
+60 ms apart. The Bar heads follow the same strip before their cell
+targets return. The previous legend said “All visible” as soon as
+the rules had restored the screws, including while their buttons
+were still waiting for the strip to land.
+
+The legend now counts screws still settling. Board and screw
+accessibility values report that count alongside the number covered.
+When the strip lands, the settling count clears and both original
+targets become available.
+
+On iPhone 12 and iPad (9th generation), the Board 4 replay showed
+both heads riding the Bar. The recordings show the settling count
+while the strip is angled. Both buttons returned to their original
+cells and accepted new taps. Seven focused UI cases passed with
+Xcode 27.2 and iOS 26.0, including Board 3 with Reduce Motion and the
+iPhone largest-text audit. Unsigned iOS Release, foundation,
+bundle and capability checks passed. Release excludes the fixture.
+Live motion changes, iOS 18.0 and quiet-host runs remain open.

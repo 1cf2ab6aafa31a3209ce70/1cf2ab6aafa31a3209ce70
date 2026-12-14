@@ -57,8 +57,14 @@ private extension PanelMaterial {
 }
 
 private extension PanelGame.PanelCount {
-    var spokenCount: String {
-        "\(left) \(left == 1 ? "screw" : "screws") left, \(covered) covered"
+    func legendStatus(settling: Int) -> String {
+        if settling == 0 { return covered == 0 ? "All visible" : "\(covered) covered" }
+        return covered == 0 ? "\(settling) settling" : "\(covered) covered, \(settling) settling"
+    }
+
+    func spokenCount(settling: Int) -> String {
+        let count = "\(left) \(left == 1 ? "screw" : "screws") left, \(covered) covered"
+        return settling > 0 ? "\(count), \(settling) settling" : count
     }
 }
 
@@ -74,6 +80,7 @@ struct UnscrewTitleGameplayView: View {
     @State private var rapidSwingEvidence: (label: String, interruption: String)?
     @State private var rapidUndoEvidence: String?
     @State private var restoredScrewEvidence: String?
+    @State private var sameStripUndoEvidence: (label: String, summary: String)?
     #endif
 
     // Keep Undo in one place for the entire attempt, including before
@@ -129,6 +136,9 @@ struct UnscrewTitleGameplayView: View {
         if let game = session.game {
             let displayingBoard = session.playing || game.outcome == .cleared
             let counts = game.panelCounts
+            let exposedScrews = game.exposed
+            let settlingCounts = Dictionary(grouping: exposedScrews.filter { session.settlingScrews.contains($0) },
+                                            by: \.panel).mapValues(\.count)
             let screwsLeft = counts.reduce(0) { $0 + $1.left }
             let needsUndo = game.canUndo && game.outcome == .playing && game.needsUndo
             let hint = needsUndo && session.level?.id != "level-02" ? Self.recovery : tip(for: game)
@@ -176,6 +186,11 @@ struct UnscrewTitleGameplayView: View {
                             }
                         }
                     }
+                    if isSameStripUndoReplay {
+                        Button("Replay two Bar undos") { replaySameStripUndo() }
+                            .disabled(sameStripParkedScrews == nil)
+                            .accessibilityIdentifier("ui-test.panel-same-strip-undo.replay")
+                    }
                     #endif
                     if game.outcome == .blocked {
                         Label(Self.blocked, systemImage: "exclamationmark.triangle.fill")
@@ -217,7 +232,13 @@ struct UnscrewTitleGameplayView: View {
                     }
                 }
                 #if DEBUG
-                if session.level?.id == "level-03", let restoredScrewEvidence {
+                if isSameStripUndoReplay {
+                    Text(sameStripUndoEvidence?.label ?? " ")
+                        .lineLimit(1)
+                        .accessibilityValue(sameStripUndoEvidence?.summary ?? "")
+                        .accessibilityIdentifier("ui-test.panel-same-strip-undo.evidence")
+                        .accessibilityHidden(sameStripUndoEvidence == nil)
+                } else if session.level?.id == "level-03", let restoredScrewEvidence {
                     Text(restoredScrewEvidence)
                         .lineLimit(1)
                         .accessibilityIdentifier("ui-test.panel-restore-screw.evidence")
@@ -231,7 +252,8 @@ struct UnscrewTitleGameplayView: View {
                         .accessibilityIdentifier("ui-test.panel-rapid-swing.evidence")
                 }
                 #endif
-                PanelBoard(game: game, counts: counts, displayingBoard: displayingBoard,
+                PanelBoard(game: game, counts: counts, exposedScrews: exposedScrews,
+                           settlingCounts: settlingCounts, displayingBoard: displayingBoard,
                            playing: session.playing, queuedScrew: session.queuedScrew,
                            undoIsWaiting: session.queuedUndoCount > 0,
                            settlingScrews: session.settlingScrews,
@@ -247,7 +269,7 @@ struct UnscrewTitleGameplayView: View {
                         rackWithUndo(game)
                     }
                     if game.panels.count > 1 {
-                        PanelCountsView(counts: counts)
+                        PanelCountsView(counts: counts, settlingCounts: settlingCounts)
                     }
                 }
             }
@@ -345,6 +367,34 @@ struct UnscrewTitleGameplayView: View {
             let rejected = session.game?.parked == [bar] && session.queuedScrew == nil
             restoredScrewEvidence = held && rejected
                 ? "Restored screw held during reverse" : "Restored screw was not held during reverse"
+        }
+    }
+
+    private var isSameStripUndoReplay: Bool {
+        session.level?.id == "level-04"
+            && ProcessInfo.processInfo.arguments.contains("--ui-test-panel-same-strip-undo")
+    }
+
+    private var sameStripParkedScrews: [Screw]? {
+        guard let game = session.game, game.remaining == [0], game.parked.map(\.cell) == [5, 7] else { return nil }
+        return game.parked
+    }
+
+    private func replaySameStripUndo() {
+        guard let request = session.request, let parked = sameStripParkedScrews else { return }
+        sameStripUndoEvidence = nil
+        session.undo()
+        // Deliver the second Undo before XCTest would press it on an idle app.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            guard session.playing, session.request == request else { return }
+            let firstHeld = session.game?.parked == [parked[0]] && session.settlingScrews == [parked[1]]
+            session.undo()
+            guard let game = session.game else { return }
+            let bothHeld = firstHeld && game.parked.isEmpty && session.settlingScrews == Set(parked)
+            let settling = game.exposed.filter { session.settlingScrews.contains($0) }.count
+            let summary = game.panelCounts.first?.spokenCount(settling: settling) ?? ""
+            sameStripUndoEvidence = (bothHeld ? "Both Bar screws held during reverse" : "Bar screws did not wait together",
+                                     summary)
         }
     }
     #endif
@@ -518,6 +568,7 @@ struct PanelLegendMark: View {
 /// Keep the legend below the rack so changing counts never resize the playfield.
 private struct PanelCountsView: View {
     let counts: [PanelGame.PanelCount]
+    let settlingCounts: [Int: Int]
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth: CGFloat = 104
     @ScaledMetric(relativeTo: .subheadline) private var markSpacing: CGFloat = 6
 
@@ -529,7 +580,7 @@ private struct PanelCountsView: View {
                         .accessibilityLabel("\(PanelStyle.names[count.panel]) panel")
                     VStack(alignment: .leading, spacing: 1) {
                         Text("\(count.left) left").font(.subheadline.bold())
-                        Text(count.covered == 0 ? "All visible" : "\(count.covered) covered")
+                        Text(count.legendStatus(settling: settlingCounts[count.panel, default: 0]))
                             .font(.caption)
                     }
                     .monospacedDigit()
@@ -710,6 +761,8 @@ private struct PanelBoard: View {
     #endif
     let game: PanelGame
     let counts: [PanelGame.PanelCount]
+    let exposedScrews: [Screw]
+    let settlingCounts: [Int: Int]
     let displayingBoard: Bool
     let playing: Bool
     let queuedScrew: Screw?
@@ -793,7 +846,7 @@ private struct PanelBoard: View {
             let name = PanelStyle.names[count.panel]
             let contact = game.hinge(for: count.panel)?.isRestingOnPanel == true
                 ? " \(name) panel is resting against another panel." : ""
-            return "\(name) panel, \(count.spokenCount).\(contact)"
+            return "\(name) panel, \(count.spokenCount(settling: settlingCounts[count.panel, default: 0])).\(contact)"
         }.joined(separator: " ")
     }
 
@@ -857,10 +910,12 @@ private struct PanelBoard: View {
                 .padding(-artworkPadding)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-                ForEach(game.exposed.filter { !settlingScrews.contains($0) }, id: \.self) { screw in
+                ForEach(exposedScrews.filter { !settlingScrews.contains($0) }, id: \.self) { screw in
                     let point = center(screw.cell, unit, inset)
                     let head = ScrewHead(panel: screw.panel, size: unit * 0.66)
                     let isQueued = screw == queuedScrew
+                    let panelCount = counts.first { $0.panel == screw.panel }
+                    let spokenCount = panelCount?.spokenCount(settling: settlingCounts[screw.panel, default: 0]) ?? ""
                     Group {
                         if playing {
                             Button { remove(screw) } label: {
@@ -870,8 +925,7 @@ private struct PanelBoard: View {
                             .buttonStyle(.plain)
                             .disabled(game.outcome != .playing || queuedScrew != nil || undoIsWaiting)
                             .accessibilityLabel("\(PanelStyle.names[screw.panel]) panel, screw at row \(screw.cell / side + 1), column \(screw.cell % side + 1)")
-                            .accessibilityValue(isQueued ? "Waiting for the swing to finish"
-                                                : counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
+                            .accessibilityValue(isQueued ? "Waiting for the swing to finish" : spokenCount)
                             .accessibilityHint("Moves the screw to the rack")
                             .accessibilityIdentifier("panel.screw.\(screw.panel).\(screw.cell)")
                         } else {

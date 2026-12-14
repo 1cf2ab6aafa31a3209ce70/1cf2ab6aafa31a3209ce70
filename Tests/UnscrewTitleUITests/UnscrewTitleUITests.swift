@@ -525,6 +525,66 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testBoardFourRestoresTwoScrewsOnTheSameStrip() throws {
+        let app = launch(["--ui-test-panel-same-strip-undo"])
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 3")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 4 of 7")
+
+        for id in ["2.2", "2.22", "1.15", "1.17", "1.19"] {
+            tap(app, "panel.screw.\(id)")
+        }
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let targets = [app.buttons["panel.screw.0.5"], app.buttons["panel.screw.0.7"]]
+        let empty = try XCTUnwrap(rack.value as? String)
+        XCTAssertTrue(empty.hasPrefix("0 of 3 holes filled."))
+
+        func centersInLayout() -> [CGPoint] {
+            let board = layout.frame
+            return targets.map { target in
+                let frame = target.frame
+                return CGPoint(x: frame.midX - board.minX, y: frame.midY - board.minY)
+            }
+        }
+
+        for target in targets { XCTAssertTrue(target.exists && target.isEnabled) }
+        let openingCenters = centersInLayout()
+        tap(app, "panel.screw.0.5")
+        tap(app, "panel.screw.0.7")
+        let parked = "2 of 3 holes filled. Bar, Bar"
+        XCTAssertEqual(rack.value as? String, parked)
+        for target in targets { XCTAssertFalse(target.exists) }
+
+        tap(app, "ui-test.panel-same-strip-undo.replay")
+        let evidence = app.staticTexts["ui-test.panel-same-strip-undo.evidence"]
+        XCTAssertTrue(evidence.wait(for: \.label, toEqual: "Both Bar screws held during reverse", timeout: allowance))
+        XCTAssertEqual(evidence.value as? String, "3 screws left, 0 covered, 2 settling")
+        for target in targets {
+            XCTAssertTrue(target.waitForExistence(timeout: allowance))
+            XCTAssertTrue(target.isEnabled && target.isHittable)
+        }
+        for (restored, opening) in zip(centersInLayout(), openingCenters) {
+            XCTAssertEqual(restored.x, opening.x, accuracy: 1)
+            XCTAssertEqual(restored.y, opening.y, accuracy: 1)
+        }
+        XCTAssertEqual(rack.value as? String, empty)
+        let legend = app.descendants(matching: .any)["panel.legend.0"]
+        XCTAssertTrue(legend.exists)
+        XCTAssertTrue(legend.label.contains("3 left") && legend.label.contains("All visible"), legend.label)
+        XCTAssertEqual(app.buttons["panel.screw.0.9"].value as? String, "3 screws left, 0 covered")
+        capture("board-four-same-strip-restored")
+
+        for target in targets {
+            target.press(forDuration: 0.15)
+            XCTAssertTrue(target.waitForNonExistence(timeout: allowance))
+        }
+        XCTAssertEqual(rack.value as? String, parked)
+    }
+
+    @MainActor
     func testBackgroundDuringPanelReleaseKeepsBoardAndUndo() throws {
         let app = begin(["--ui-test-panel-release-interruption"])
         tap(app, "panel.screw.0.11")
