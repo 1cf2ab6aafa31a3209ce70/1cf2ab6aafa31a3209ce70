@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.15 | Keep restored screws on their panels during Undo | Replay the Board 3 reverse. Plus 16 appears at its final cell while the strip is still angled. Check the artwork and tappable cells from the start of the reverse through settling, including Reduce Motion. |
+| 10.16 | Verify two quick restorations on the same strip | On Board 4, clear the two other strips and remove Bar 5 and 7. Undo twice during the same reverse swing. Verify both heads follow the Bar and both buttons appear when it settles. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1016,3 +1016,29 @@ excludes the replay controls. iOS 18.0 and quiet-host runs remain open.
 
 The recordings also show Plus 16 briefly appearing off its strip
 during the reverse. Check its artwork and tap target next (10.15).
+
+### 10.15 · Keep a restored screw with its strip · 2026-12-14
+
+On Board 3, fill the rack with Bar 8 and Plus 16, then Undo once.
+The previous recording shows the restored Plus head at its final
+cell while the orange strip is still angled. The head now travels
+with its own strip, and the cell becomes a button once the matching
+animation finishes. A stale tap at that cell is rejected while the
+head is moving. Reduce Motion makes the restored cell available
+immediately. Undoing a fully released strip still inserts it at its
+settled pose.
+
+On iPhone 12 and iPad (9th generation), the recordings show Plus 16
+following the orange strip with no head at the fixed cell until it
+lands. Both motion-mode replays return the enabled, hittable button
+to its original board-relative position, and a real press refills
+the rack. Xcode 27.2 and iOS 26.0 passed nine iPhone and four iPad
+cases, including the layered boards at the largest text size, the
+final WoodCarpentry board, and the previous rapid Undo and Pause cases.
+All fifteen content tests and the unsigned iOS Release, foundation,
+bundle and capability checks passed. Release excludes the
+replay fixture. Reduce Motion was set before launch for its focused
+cases. Live toggling, iOS 18.0 and quiet-host runs remain open.
+
+Next, verify two rapid restores on the same three-screw strip on
+Board 4 (10.16).

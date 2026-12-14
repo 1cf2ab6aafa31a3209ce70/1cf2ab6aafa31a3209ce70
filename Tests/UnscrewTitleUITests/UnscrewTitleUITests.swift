@@ -200,6 +200,7 @@ final class UnscrewTitleUITests: XCTestCase {
         let undo = app.buttons["panel.undo"]
         undo.press(forDuration: 0.15)
         XCTAssertFalse(square.exists)
+        XCTAssertTrue(second.waitForExistence(timeout: allowance))
         assertReachable(second)
         XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. Hexagon")
         undo.press(forDuration: 0.15)
@@ -258,7 +259,7 @@ final class UnscrewTitleUITests: XCTestCase {
 
         tap(app, "panel.undo")
         XCTAssertFalse(bar.exists)
-        XCTAssertTrue(app.buttons["panel.screw.1.8"].exists)
+        XCTAssertTrue(app.buttons["panel.screw.1.8"].waitForExistence(timeout: allowance))
         XCTAssertEqual(layout.value as? String, opening)
         XCTAssertTrue((rack.value as? String)?.hasPrefix("0 of 2 holes filled.") == true)
     }
@@ -297,7 +298,7 @@ final class UnscrewTitleUITests: XCTestCase {
         capture("board-three-contact")
 
         tap(app, "panel.undo")
-        XCTAssertTrue(firstBar.exists)
+        XCTAssertTrue(firstBar.waitForExistence(timeout: allowance))
         XCTAssertEqual(layout.value as? String, opening)
         XCTAssertEqual(rack.value as? String, empty)
 
@@ -311,7 +312,8 @@ final class UnscrewTitleUITests: XCTestCase {
         capture("board-three-bar-released")
 
         tap(app, "panel.undo")
-        XCTAssertTrue(barAnchor.exists && !firstBar.exists)
+        XCTAssertTrue(barAnchor.waitForExistence(timeout: allowance))
+        XCTAssertFalse(firstBar.exists)
         XCTAssertEqual(layout.value as? String, resting)
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
 
@@ -356,13 +358,13 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "panel.undo")
         XCTAssertFalse(blocked.exists)
         XCTAssertFalse(bar.exists)
-        XCTAssertTrue(plus.exists && plus.isEnabled)
+        XCTAssertTrue(plus.waitForExistence(timeout: allowance) && plus.isEnabled)
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
         let restored = try XCTUnwrap(layout.value as? String)
         XCTAssertTrue(restored.contains("Bar panel is resting against another panel."), restored)
 
         tap(app, "panel.undo")
-        XCTAssertTrue(bar.exists && plus.exists)
+        XCTAssertTrue(bar.waitForExistence(timeout: allowance) && plus.exists)
         XCTAssertEqual(layout.value as? String, opening)
         XCTAssertEqual(rack.value as? String, empty)
         XCTAssertFalse(app.buttons["panel.undo"].isEnabled)
@@ -420,9 +422,10 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertFalse(plus.exists)
         XCTAssertEqual(rack.value as? String, "2 of 2 holes filled. Bar, Plus")
         tap(app, "panel.undo")
-        XCTAssertTrue(plus.exists && !bar.exists)
+        XCTAssertTrue(plus.waitForExistence(timeout: allowance) && !bar.exists)
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
         tap(app, "panel.undo")
+        XCTAssertTrue(bar.waitForExistence(timeout: allowance))
         assertOpening()
 
         tap(app, "ui-test.panel-rapid-swing.undo")
@@ -463,6 +466,62 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(rack.value as? String, empty)
         XCTAssertFalse(app.staticTexts["panel.blocked"].exists || app.buttons["panel.undo"].isEnabled)
         capture("board-three-double-undo-restored")
+    }
+
+    @MainActor
+    func testRestoredBoardThreeScrewWaitsForReverseLanding() {
+        assertRestoredBoardThreeScrew(reducedMotion: false)
+    }
+
+    @MainActor
+    func testRestoredBoardThreeScrewIsReadyWithReduceMotion() {
+        assertRestoredBoardThreeScrew(reducedMotion: true)
+    }
+
+    @MainActor
+    private func assertRestoredBoardThreeScrew(reducedMotion: Bool) {
+        var arguments = ["--ui-test-panel-rapid-swing", "--ui-test-panel-restore-screw"]
+        if reducedMotion { arguments.append("--shell-reduced-motion") }
+        let app = launch(arguments)
+        wait(app, "save.progress")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 3 of 7")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let plus = app.buttons["panel.screw.1.16"]
+        let fullRack = "2 of 2 holes filled. Bar, Plus"
+        func plusCenterInLayout() -> CGPoint {
+            let frame = plus.frame
+            let board = layout.frame
+            return CGPoint(x: frame.midX - board.minX, y: frame.midY - board.minY)
+        }
+        XCTAssertTrue(plus.exists && plus.isEnabled)
+        let openingCenter = plusCenterInLayout()
+
+        tap(app, "panel.screw.0.8")
+        tap(app, "panel.screw.1.16")
+        wait(app, "panel.blocked")
+        XCTAssertFalse(plus.exists)
+        XCTAssertEqual(rack.value as? String, fullRack)
+
+        tap(app, "ui-test.panel-restore-screw.undo")
+        let evidence = app.staticTexts["ui-test.panel-restore-screw.evidence"]
+        let expected = reducedMotion ? "Restored screw ready with Reduce Motion" : "Restored screw held during reverse"
+        XCTAssertTrue(evidence.wait(for: \.label, toEqual: expected, timeout: allowance))
+        XCTAssertTrue(plus.waitForExistence(timeout: allowance))
+        XCTAssertTrue(plus.isEnabled && plus.isHittable)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        let restoredCenter = plusCenterInLayout()
+        XCTAssertEqual(restoredCenter.x, openingCenter.x, accuracy: 1)
+        XCTAssertEqual(restoredCenter.y, openingCenter.y, accuracy: 1)
+        capture(reducedMotion ? "board-three-restored-screw-reduced-motion" : "board-three-restored-screw-normal-motion")
+
+        plus.press(forDuration: 0.15)
+        wait(app, "panel.blocked")
+        XCTAssertFalse(plus.exists)
+        XCTAssertEqual(rack.value as? String, fullRack)
     }
 
     @MainActor
@@ -877,7 +936,7 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(layout.frame.midY, releaseY, accuracy: 1)
         capture("counts-06-uncovered")
         tap(app, "panel.undo")
-        XCTAssertTrue(last.exists)
+        XCTAssertTrue(last.waitForExistence(timeout: allowance))
         XCTAssertFalse(app.buttons["panel.screw.4.14"].exists)
         XCTAssertTrue(square.exists && !farStar.exists)
 
@@ -917,7 +976,10 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(rack.value as? String, repeatedRack)
         XCTAssertEqual(plus.exists, !tookPlus)
         XCTAssertEqual(app.staticTexts["panel.tip"].label.contains("Undo"), tookPlus)
-        if tookPlus { tap(app, "panel.undo") }
+        if tookPlus {
+            tap(app, "panel.undo")
+            XCTAssertTrue(plus.waitForExistence(timeout: allowance))
+        }
         let revealed = try XCTUnwrap(layout.value as? String)
         XCTAssertEqual(rack.value as? String, empty)
         XCTAssertTrue(plus.label.contains("Plus panel"))
@@ -936,7 +998,7 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "panel.undo")
         XCTAssertEqual(layout.value as? String, revealed)
         XCTAssertEqual(rack.value as? String, empty)
-        XCTAssertTrue(plus.exists)
+        XCTAssertTrue(plus.waitForExistence(timeout: allowance))
         XCTAssertEqual(app.staticTexts["panel.tip"].label, starReveal)
         capture("counts-06-plus")
 

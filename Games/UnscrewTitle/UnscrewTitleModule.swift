@@ -90,12 +90,13 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     @Published var reducedMotion = false {
         didSet {
             if reducedMotion {
-                activeSwings.removeAll()
+                clearSwingAnimations()
                 playPendingInput()
             }
         }
     }
     @Published private(set) var game: PanelGame?
+    @Published private(set) var settlingScrews: Set<Screw> = []
     @Published private var pendingInput: PendingInput?
     var queuedScrew: Screw? {
         if case let .screw(screw)? = pendingInput { return screw }
@@ -169,10 +170,11 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     }
 
     func remove(_ screw: Screw) {
-        guard playing, !finished, pendingInput == nil, let request, let previous = game else { return }
+        guard playing, !finished, pendingInput == nil, !settlingScrews.contains(screw),
+              let request, let previous = game else { return }
         var next = previous
         guard next.remove(screw) else { return }
-        if waitsForCoupledSwing(from: previous, to: next) {
+        if settlingScrews.contains(where: { $0.panel == screw.panel }) || waitsForCoupledSwing(from: previous, to: next) {
             pendingInput = .screw(screw)
             return
         }
@@ -194,12 +196,20 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         }
     }
 
-    private func present(_ next: PanelGame, after previous: PanelGame) {
+    private func present(_ next: PanelGame, after previous: PanelGame, restoring screw: Screw? = nil) {
         let moving = next.remaining.filter {
             (next.hinge(for: $0)?.angleDegrees ?? 0) != (previous.hinge(for: $0)?.angleDegrees ?? 0)
         }
-        guard !reducedMotion, !moving.isEmpty else {
+        func updateBoard() {
+            // A newly inserted strip already appears at its endpoint. A strip
+            // still reversing must carry each restored head along with it.
+            if let screw, activeSwings[screw.panel] != nil, previous.remaining.contains(screw.panel) {
+                settlingScrews.insert(screw)
+            }
             game = next
+        }
+        guard !reducedMotion, !moving.isEmpty else {
+            updateBoard()
             return
         }
         let animation = UUID()
@@ -209,10 +219,12 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
             Task { @MainActor in
                 guard let self, self.activeSwings.values.contains(animation) else { return }
                 self.activeSwings = self.activeSwings.filter { $0.value != animation }
+                let stillSettling = self.settlingScrews.filter { self.activeSwings[$0.panel] != nil }
+                if stillSettling != self.settlingScrews { self.settlingScrews = stillSettling }
                 self.playPendingInput()
             }
         }
-        withTransaction(transaction) { game = next }
+        withTransaction(transaction) { updateBoard() }
     }
 
     private func playPendingInput() {
@@ -229,13 +241,18 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
             }
             guard !waitsForCoupledSwing(from: previous, to: next) else { return }
             pendingInput = count > 1 ? .undo(count - 1) : nil
-            present(next, after: previous)
+            present(next, after: previous, restoring: previous.nextUndoScrew)
         }
     }
 
     private func discardPendingInput() {
         if pendingInput != nil { pendingInput = nil }
+        clearSwingAnimations()
+    }
+
+    private func clearSwingAnimations() {
         activeSwings.removeAll()
+        if !settlingScrews.isEmpty { settlingScrews.removeAll() }
     }
 
     func fail() {

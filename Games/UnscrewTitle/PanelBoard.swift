@@ -73,6 +73,7 @@ struct UnscrewTitleGameplayView: View {
     @Environment(\.panelReleaseInterruption) private var releaseInterruption
     @State private var rapidSwingEvidence: (label: String, interruption: String)?
     @State private var rapidUndoEvidence: String?
+    @State private var restoredScrewEvidence: String?
     #endif
 
     // Keep Undo in one place for the entire attempt, including before
@@ -155,6 +156,11 @@ struct UnscrewTitleGameplayView: View {
                                 .disabled(game.outcome != .blocked)
                                 .accessibilityIdentifier("ui-test.panel-rapid-swing.double-undo")
                         }
+                        if ProcessInfo.processInfo.arguments.contains("--ui-test-panel-restore-screw") {
+                            Button("Replay screw restoration") { replayRestoredScrew() }
+                                .disabled(game.outcome != .blocked)
+                                .accessibilityIdentifier("ui-test.panel-restore-screw.undo")
+                        }
                         if ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-swing-interruptions") {
                             HStack {
                                 if let pauseGameplay {
@@ -211,7 +217,11 @@ struct UnscrewTitleGameplayView: View {
                     }
                 }
                 #if DEBUG
-                if session.level?.id == "level-03", let rapidUndoEvidence {
+                if session.level?.id == "level-03", let restoredScrewEvidence {
+                    Text(restoredScrewEvidence)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("ui-test.panel-restore-screw.evidence")
+                } else if session.level?.id == "level-03", let rapidUndoEvidence {
                     Text(rapidUndoEvidence)
                         .lineLimit(1)
                         .accessibilityIdentifier("ui-test.panel-rapid-swing.undo-evidence")
@@ -224,6 +234,7 @@ struct UnscrewTitleGameplayView: View {
                 PanelBoard(game: game, counts: counts, displayingBoard: displayingBoard,
                            playing: session.playing, queuedScrew: session.queuedScrew,
                            undoIsWaiting: session.queuedUndoCount > 0,
+                           settlingScrews: session.settlingScrews,
                            reducedMotion: session.reducedMotion, remove: session.remove)
                     #if DEBUG
                     .environment(\.panelReleaseInterruption, session.level?.id == "level-02" ? releaseInterruption : nil)
@@ -311,6 +322,29 @@ struct UnscrewTitleGameplayView: View {
             session.undo()
             rapidUndoEvidence = session.queuedUndoCount == 1 && session.game?.parked == [bar]
                 ? "Undo waiting during reverse" : "Second Undo played before the reverse ended"
+        }
+    }
+
+    private func replayRestoredScrew() {
+        guard let request = session.request, let parked = session.game?.parked, parked.count == 2,
+              let bar = parked.first, bar.panel == 0, bar.cell == 8,
+              let plus = parked.last, plus.panel == 1, plus.cell == 16 else { return }
+        restoredScrewEvidence = nil
+        session.undo()
+        if session.reducedMotion {
+            let ready = session.game?.exposed.contains(plus) == true && !session.settlingScrews.contains(plus)
+            restoredScrewEvidence = ready ? "Restored screw ready with Reduce Motion" : "Restored screw still waiting"
+            return
+        }
+        // Probe before XCTest can see the settled board. Attempt the same
+        // action a stale tap at the fixed target would deliver.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            guard session.playing, session.request == request else { return }
+            let held = session.settlingScrews.contains(plus)
+            session.remove(plus)
+            let rejected = session.game?.parked == [bar] && session.queuedScrew == nil
+            restoredScrewEvidence = held && rejected
+                ? "Restored screw held during reverse" : "Restored screw was not held during reverse"
         }
     }
     #endif
@@ -680,6 +714,7 @@ private struct PanelBoard: View {
     let playing: Bool
     let queuedScrew: Screw?
     let undoIsWaiting: Bool
+    let settlingScrews: Set<Screw>
     let reducedMotion: Bool
     let remove: (Screw) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -780,7 +815,8 @@ private struct PanelBoard: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Panel layout")
                         .accessibilityValue(layoutSummary)
-                        .accessibilityHint("Select a screw by its panel mark, row and column")
+                        .accessibilityHint(settlingScrews.isEmpty ? "Select a screw by its panel mark, row and column"
+                                           : "Restored screws become available when their panels settle")
                         .accessibilityIdentifier("panel.layout")
                 }
                 ZStack(alignment: .topLeading) {
@@ -813,15 +849,15 @@ private struct PanelBoard: View {
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                 .animation(releaseAnimation, value: game.remaining)
-                // Rebuild only the artwork from the rule state on pause.
-                // An interrupted removal can otherwise survive across Resume.
+                // Rebuild the artwork at its endpoint when motion stops.
                 .id(displayingBoard)
+                .id(reducedMotion)
                 .padding(artworkPadding)
                 .clipped()
                 .padding(-artworkPadding)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-                ForEach(game.exposed, id: \.self) { screw in
+                ForEach(game.exposed.filter { !settlingScrews.contains($0) }, id: \.self) { screw in
                     let point = center(screw.cell, unit, inset)
                     let head = ScrewHead(panel: screw.panel, size: unit * 0.66)
                     let isQueued = screw == queuedScrew
@@ -904,10 +940,16 @@ private struct PanelBoard: View {
                        height: last.y - first.y + unit * PanelGame.stripWidth)
                 .position(x: (first.x + last.x) / 2, y: (first.y + last.y) / 2)
             ForEach(panel.screws, id: \.self) { cell in
-                Circle().fill(material.palette.ink)
-                    .overlay(Circle().strokeBorder(.black.opacity(0.3), lineWidth: 3))
-                    .frame(width: unit * 0.30, height: unit * 0.30)
-                    .position(center(cell, unit, inset))
+                ZStack {
+                    Circle().fill(material.palette.ink)
+                        .overlay(Circle().strokeBorder(.black.opacity(0.3), lineWidth: 3))
+                        .frame(width: unit * 0.30, height: unit * 0.30)
+                    if settlingScrews.contains(where: { $0.panel == index && $0.cell == cell }) {
+                        ScrewHead(panel: index, size: unit * 0.66)
+                            .transition(.identity)
+                    }
+                }
+                .position(center(cell, unit, inset))
             }
         }
     }
