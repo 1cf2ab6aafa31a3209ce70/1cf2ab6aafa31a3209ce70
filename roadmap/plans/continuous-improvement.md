@@ -864,3 +864,18 @@ All 11 content tests passed and all seven authored solutions still
 clear their boards. The original level IDs, hints for blocked attempts
 and saved completions still work. Continue with Board 7 in WoodCarpentry
 at AX5 (10.7), plus the open iOS 18.0 and timing checks.
+
+The simulator runs used Xcode 27.2 and iOS 26.0. At `8ac9129`,
+six focused cases passed on iPhone 12 and eight on iPad (9th
+generation), without retries. Both devices audited Play, Pause and
+results at standard text and AX5, cleared the full set, checked Undo
+and rotated through Board 2. The initial full iPhone run reproduced
+the accessibility and rotation findings above. Its Settings audit
+passed after one Language contrast report on the first attempt.
+
+At `cd2b559`, the final iPhone checks verified that Settings stays
+on one line at AX5 and the Board 2 hinge keeps the same screen
+position after removing the upper screw. The unsigned iOS build
+passed the bundle, capability, required-reason API, localization,
+asset provenance and foundation checks. The updated iPhone 17 Pro
+preview opened with the same save bytes and three completed levels.
