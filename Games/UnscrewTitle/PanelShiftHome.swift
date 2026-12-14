@@ -57,9 +57,15 @@ struct PanelShiftHome: View {
     }
 
     private func actionLabel(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .font(.headline)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, minHeight: 44)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(title)
+            } else {
+                Label(title, systemImage: systemImage)
+            }
+        }
+        .font(.headline)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
 }

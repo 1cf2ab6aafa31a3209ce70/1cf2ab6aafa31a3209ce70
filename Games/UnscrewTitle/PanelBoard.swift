@@ -94,8 +94,8 @@ struct UnscrewTitleGameplayView: View {
                 return "The Bar panel is free to unscrew."
             }
             return game.parked.contains { $0.panel == 1 }
-                ? "Take the last Plus screw to drop its panel."
-                : "Remove the top Plus screw to swing the panel."
+                ? "Take the last Plus screw."
+                : "Tap the top Plus screw."
         case "level-03":
             return "Finish one panel at a time to keep the rack from filling up."
         case "level-04":
@@ -155,6 +155,10 @@ struct UnscrewTitleGameplayView: View {
                             .accessibilityIdentifier("panel.tip")
                     } else {
                         ZStack(alignment: .topLeading) {
+                            if session.level?.id == "level-02" {
+                                // Keep the hinge anchored as the lesson advances.
+                                Text("Finish the Plus panel first.").hidden().accessibilityHidden(true)
+                            }
                             if undoInHeading && session.level?.id == "level-01" {
                                 // Reserve both prompts so the remaining screw stays in place.
                                 let first = "Tap either screw."

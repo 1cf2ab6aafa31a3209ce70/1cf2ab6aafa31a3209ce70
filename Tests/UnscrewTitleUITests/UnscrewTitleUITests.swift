@@ -169,12 +169,14 @@ final class UnscrewTitleUITests: XCTestCase {
         let opening = try XCTUnwrap(layout.value as? String)
         XCTAssertTrue(opening.contains("Bar panel, 2 screws left, 1 covered"))
         XCTAssertFalse(bar.exists)
+        let anchorY = bottomPlus.frame.midY
         capture("overlap")
 
         // The Plus hangs from its bottom anchor and uncovers the Bar before release.
         tap(app, "panel.screw.1.8")
         XCTAssertTrue(bar.waitForExistence(timeout: allowance))
         XCTAssertTrue(bottomPlus.exists)
+        XCTAssertEqual(bottomPlus.frame.midY, anchorY, accuracy: 1)
         XCTAssertEqual(bar.value as? String, "2 screws left, 0 covered")
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Plus")
         capture("hinged-uncover")
