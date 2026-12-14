@@ -8,6 +8,9 @@ import os
 @main
 struct UnscrewTitleApp: App {
     @StateObject private var host = UnscrewTitleApp.makeHost()
+    #if DEBUG
+    @State private var replayReducesMotion = false
+    #endif
 
     // Leave one final display frame for the strip to clear before replacing the board.
     private static let finalFallHold = Duration.milliseconds(UnscrewTitleGameplayView.panelFallMilliseconds + 20)
@@ -16,13 +19,15 @@ struct UnscrewTitleApp: App {
         WindowGroup {
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
-            let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"),
+            let reduced = replayReducesMotion || arguments.contains("--shell-reduced-motion")
+            let shell = ModuleShellView(host: host, forceReducedMotion: reduced,
                                         successArtworkDuration: Self.finalFallHold) { actions in
                 PanelShiftHome(actions: actions)
             }
                 .modifier(SeededAccessibilityViolation(arguments: arguments))
                 .modifier(PanelReleaseEvidence(fixture: host.module.releaseInterruption))
                 .modifier(PanelProgressFixture(titleID: host.module.title.id, arguments: arguments))
+                .environment(\.liveMotionReplay, arguments.contains("--ui-test-panel-live-motion") ? $replayReducesMotion : nil)
             if arguments.contains("--shell-large-text") {
                 shell.dynamicTypeSize(.accessibility5)
             } else {
@@ -163,6 +168,7 @@ final class PanelReleaseInterruption {
 
 extension EnvironmentValues {
     @Entry var panelReleaseInterruption: PanelReleaseInterruption? = nil
+    @Entry var liveMotionReplay: Binding<Bool>? = nil
 }
 
 private struct PanelReleaseEvidence: ViewModifier {

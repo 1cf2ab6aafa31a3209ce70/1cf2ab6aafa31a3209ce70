@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.17 | Verify a motion setting change during Undo | On Board 3, enable Reduce Motion while Plus is returning. Confirm the strip settles with its restored button aligned and the settling count clears. Exercise a queued move through the change. |
+| 10.18 | Explain when a full rack needs more than one Undo | On Board 4, play 2, 22, 5, 15, 7. Tell the player when another Undo is needed. Check both move orders and verify the guidance clears as soon as the position is winnable. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1068,3 +1068,28 @@ Live motion changes, iOS 18.0 and quiet-host runs remain open.
 
 The [wood screw game inventory](../audits/wood-screw-games-inventory.xlsx)
 tracks comparable mechanics, source evidence, and GameCore follow-ups.
+
+### 10.17 · Guide recovery through a motion change · 2026-12-14
+
+On Board 3, park Bar 8 and Plus 16. The full rack warning and its
+accessibility announcement now say “Rack full. Undo, then finish Bar.”
+Undo names the last Bar screw. Reversing the order recommends Plus.
+This uses Board 3’s two pairs and leaves the other boards unchanged.
+
+The new replay starts Undo and queues Bar 5 while Plus 16 is returning.
+It enables Reduce Motion through the DEBUG shell override 250 ms into
+the reverse. Both recordings show the swinging panels settle with Bar
+gone. Plus 16 returned to its opening position within one point, with
+no settling count. A single Undo brought back Bar with only Bar 8
+parked. A real tap on Plus 16 filled the rack again.
+
+Xcode 27.2 and iOS 26.0 passed four UI cases each on iPhone 12 and
+iPad (9th generation), including the largest-text audit. The queued
+Undo module test, 15 content tests, unsigned iOS Release build,
+foundation, bundle and capability checks passed. Release excludes the
+fixture. System Settings, audible VoiceOver, iOS 18.0 and quiet-host
+timing remain unverified.
+
+Next, check Board 4 recovery (10.18). A rules replay of 2, 22, 5, 15, 7
+left an unwinnable position after one Undo. After two, 7, 9, 15, 17,
+19 cleared the board.

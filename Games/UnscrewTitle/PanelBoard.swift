@@ -77,6 +77,7 @@ struct UnscrewTitleGameplayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if DEBUG
     @Environment(\.panelReleaseInterruption) private var releaseInterruption
+    @Environment(\.liveMotionReplay) private var liveMotionReplay
     @State private var rapidSwingEvidence: (label: String, interruption: String)?
     @State private var rapidUndoEvidence: String?
     @State private var restoredScrewEvidence: String?
@@ -89,7 +90,13 @@ struct UnscrewTitleGameplayView: View {
         horizontalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize
     }
 
-    private static let blocked = "Rack full. Undo a move or end the board."
+    private func blockedMessage(for game: PanelGame) -> String {
+        // Board 3 has two pairs. Undo leaves the first mark in the rack.
+        if session.level?.id == "level-03", let first = game.parked.first {
+            return "Rack full. Undo, then finish \(PanelStyle.names[first.panel])."
+        }
+        return "Rack full. Undo a move or end the board."
+    }
     private static let recovery = "You can’t finish from here. Undo a move."
 
     private func tip(for game: PanelGame) -> String {
@@ -107,7 +114,13 @@ struct UnscrewTitleGameplayView: View {
                 ? "Take the last Plus screw."
                 : "Tap the top Plus screw."
         case "level-03":
-            return "Finish one panel at a time to keep the rack from filling up."
+            if let first = game.parked.first {
+                return "Take the last \(PanelStyle.names[first.panel]) screw."
+            }
+            if game.remaining.count == 1, let panel = game.remaining.first {
+                return "Remove both \(PanelStyle.names[panel]) screws."
+            }
+            return "Finish one panel at a time."
         case "level-04":
             return "Some panels have three screws. Leave room for all three."
         case "level-05":
@@ -193,7 +206,7 @@ struct UnscrewTitleGameplayView: View {
                     }
                     #endif
                     if game.outcome == .blocked {
-                        Label(Self.blocked, systemImage: "exclamationmark.triangle.fill")
+                        Label(blockedMessage(for: game), systemImage: "exclamationmark.triangle.fill")
                             .font(.headline)
                             .accessibilityIdentifier("panel.blocked")
                     } else if needsUndo {
@@ -241,6 +254,7 @@ struct UnscrewTitleGameplayView: View {
                 } else if session.level?.id == "level-03", let restoredScrewEvidence {
                     Text(restoredScrewEvidence)
                         .lineLimit(1)
+                        .accessibilityValue(session.reducedMotion ? "Reduce Motion on" : "Reduce Motion off")
                         .accessibilityIdentifier("ui-test.panel-restore-screw.evidence")
                 } else if session.level?.id == "level-03", let rapidUndoEvidence {
                     Text(rapidUndoEvidence)
@@ -276,7 +290,7 @@ struct UnscrewTitleGameplayView: View {
             .environment(\.panelMaterial, session.material)
             .onChange(of: game.outcome) { _, state in
                 if state == .blocked {
-                    UIAccessibility.post(notification: .announcement, argument: Self.blocked)
+                    UIAccessibility.post(notification: .announcement, argument: blockedMessage(for: game))
                 }
             }
             .onChange(of: needsUndo) { _, needed in
@@ -360,9 +374,24 @@ struct UnscrewTitleGameplayView: View {
         }
         // Probe before XCTest can see the settled board. Attempt the same
         // action a stale tap at the fixed target would deliver.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+        let delay = liveMotionReplay == nil ? 0.06 : 0.25
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard session.playing, session.request == request else { return }
             let held = session.settlingScrews.contains(plus)
+            if let liveMotionReplay {
+                guard held, let lastBar = session.game?.exposed.first(where: { $0.panel == bar.panel }) else {
+                    restoredScrewEvidence = "Missed the reverse"
+                    return
+                }
+                session.remove(lastBar)
+                guard session.queuedScrew == lastBar, session.game?.parked == [bar] else {
+                    restoredScrewEvidence = "Bar did not wait"
+                    return
+                }
+                restoredScrewEvidence = "Bar queued during reverse"
+                liveMotionReplay.wrappedValue = true
+                return
+            }
             session.remove(plus)
             let rejected = session.game?.parked == [bar] && session.queuedScrew == nil
             restoredScrewEvidence = held && rejected

@@ -525,6 +525,88 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testReduceMotionDuringBoardThreeUndoPlaysQueuedBarOnce() throws {
+        let app = launch(["--ui-test-panel-rapid-swing", "--ui-test-panel-restore-screw", "--ui-test-panel-live-motion"])
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 2")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 3 of 7")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let tip = app.staticTexts["panel.tip"]
+        let bar = app.buttons["panel.screw.0.8"]
+        let barAnchor = app.buttons["panel.screw.0.5"]
+        let plus = app.buttons["panel.screw.1.16"]
+        let blocked = app.staticTexts["panel.blocked"]
+        let lastBarHint = "Take the last Bar screw."
+        let barRack = "1 of 2 holes filled. Bar"
+        let fullRack = "2 of 2 holes filled. Bar, Plus"
+        let emptyRack = try XCTUnwrap(rack.value as? String)
+        XCTAssertTrue(emptyRack.hasPrefix("0 of 2 holes filled."))
+
+        func plusCenterInLayout() -> CGPoint {
+            let frame = plus.frame
+            let board = layout.frame
+            return CGPoint(x: frame.midX - board.minX, y: frame.midY - board.minY)
+        }
+
+        XCTAssertTrue(plus.exists && plus.isEnabled)
+        let openingCenter = plusCenterInLayout()
+        tap(app, "panel.screw.0.8")
+        XCTAssertTrue(tip.wait(for: \.label, toEqual: lastBarHint, timeout: allowance))
+        XCTAssertEqual(rack.value as? String, barRack)
+        tap(app, "panel.screw.1.16")
+        wait(app, "panel.blocked")
+        XCTAssertEqual(blocked.label, "Rack full. Undo, then finish Bar.")
+        XCTAssertFalse(plus.exists)
+        XCTAssertEqual(rack.value as? String, fullRack)
+
+        tap(app, "ui-test.panel-restore-screw.undo")
+        let evidence = app.staticTexts["ui-test.panel-restore-screw.evidence"]
+        let predicate = NSPredicate(format: "exists == YES AND label == %@ AND value == %@",
+                                    "Bar queued during reverse", "Reduce Motion on")
+        let observation = XCTNSPredicateExpectation(predicate: predicate, object: evidence)
+        XCTAssertEqual(XCTWaiter.wait(for: [observation], timeout: allowance), .completed)
+
+        XCTAssertTrue(plus.waitForExistence(timeout: allowance))
+        XCTAssertTrue(plus.isEnabled && plus.isHittable)
+        XCTAssertFalse(bar.exists || barAnchor.exists || blocked.exists)
+        XCTAssertEqual(rack.value as? String, emptyRack)
+        XCTAssertEqual(tip.label, "Remove both Plus screws.")
+        XCTAssertEqual(layout.value as? String, "Plus panel, 2 screws left, 0 covered.")
+        XCTAssertEqual(plus.value as? String, "2 screws left, 0 covered")
+        let restoredCenter = plusCenterInLayout()
+        XCTAssertEqual(restoredCenter.x, openingCenter.x, accuracy: 1)
+        XCTAssertEqual(restoredCenter.y, openingCenter.y, accuracy: 1)
+        capture("board-three-live-reduce-motion")
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(tip.wait(for: \.label, toEqual: lastBarHint, timeout: allowance))
+        XCTAssertTrue(barAnchor.exists && barAnchor.isEnabled)
+        XCTAssertTrue(plus.exists && plus.isEnabled && plus.isHittable)
+        XCTAssertFalse(bar.exists || blocked.exists)
+        XCTAssertEqual(rack.value as? String, barRack)
+        capture("board-three-live-reduce-motion-undone")
+
+        plus.press(forDuration: 0.15)
+        wait(app, "panel.blocked")
+        XCTAssertFalse(plus.exists)
+        XCTAssertEqual(rack.value as? String, fullRack)
+
+        // Reversing the order must reverse the recommendation.
+        tap(app, "panel.undo")
+        tap(app, "panel.undo")
+        tap(app, "panel.screw.1.16")
+        tap(app, "panel.screw.0.8")
+        wait(app, "panel.blocked")
+        XCTAssertEqual(blocked.label, "Rack full. Undo, then finish Plus.")
+        tap(app, "panel.undo")
+        XCTAssertTrue(tip.wait(for: \.label, toEqual: "Take the last Plus screw.", timeout: allowance))
+    }
+
+    @MainActor
     func testBoardFourRestoresTwoScrewsOnTheSameStrip() throws {
         let app = launch(["--ui-test-panel-same-strip-undo"])
         wait(app, "save.progress")
