@@ -39,6 +39,9 @@ extension EnvironmentValues {
 final class UnscrewTitleModule: GameModule {
     let title = TitleRegistration(id: "unscrew", displayName: "Panel Shift")
     let session: UnscrewTitleSession
+    #if DEBUG
+    var releaseInterruption: PanelReleaseInterruption?
+    #endif
 
     init(session: UnscrewTitleSession? = nil) {
         self.session = session ?? UnscrewTitleSession()

@@ -67,6 +67,9 @@ struct UnscrewTitleGameplayView: View {
     @Environment(\.pauseGameplay) private var pauseGameplay
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if DEBUG
+    @Environment(\.panelReleaseInterruption) private var releaseInterruption
+    #endif
 
     // Keep Undo in one place for the entire attempt, including before
     // the first move. A new warning must not insert another control.
@@ -122,6 +125,12 @@ struct UnscrewTitleGameplayView: View {
             VStack(alignment: .leading, spacing: compactPrompt ? 6 : 12) {
                 if session.playing {
                     boardHeading(game)
+                    #if DEBUG
+                    if let releaseInterruption, let screw = interruptionScrew {
+                        Button("Arm panel release") { armRelease(screw, fixture: releaseInterruption) }
+                            .accessibilityIdentifier("ui-test.panel-release.arm")
+                    }
+                    #endif
                     if game.outcome == .blocked {
                         Label(Self.blocked, systemImage: "exclamationmark.triangle.fill")
                             .font(.headline)
@@ -155,7 +164,11 @@ struct UnscrewTitleGameplayView: View {
                         }
                     }
                 }
-                PanelBoard(game: game, counts: counts, reducedMotion: session.reducedMotion, remove: session.remove)
+                PanelBoard(game: game, counts: counts, playing: session.playing,
+                           reducedMotion: session.reducedMotion, remove: session.remove)
+                    #if DEBUG
+                    .environment(\.panelReleaseInterruption, session.level?.id == "level-02" ? releaseInterruption : nil)
+                    #endif
                     .disabled(!session.playing || game.outcome != .playing)
                     .accessibilityHidden(!session.playing)
                 if session.playing {
@@ -187,6 +200,26 @@ struct UnscrewTitleGameplayView: View {
             }
         }
     }
+
+    #if DEBUG
+    private var interruptionScrew: Screw? {
+        guard session.level?.id == "level-02", let game = session.game,
+              game.parked.count == 1, game.parked[0].panel == 1, game.parked[0].cell == 8 else { return nil }
+        return game.exposed.first { $0.panel == 1 && $0.cell == 18 }
+    }
+
+    private func armRelease(_ screw: Screw, fixture: PanelReleaseInterruption) {
+        guard fixture.arm() else { return }
+        let request = session.request
+        // Schedule the real move so XCTest can go Home without waiting for an
+        // accessibility query against the animating board.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            guard session.playing, session.request == request, interruptionScrew == screw else { return }
+            fixture.startRelease()
+            session.remove(screw)
+        }
+    }
+    #endif
 
     @ViewBuilder
     private func boardHeading(_ game: PanelGame) -> some View {
@@ -413,14 +446,58 @@ private struct ScrewHead: View {
 }
 
 /// Native buttons cover whole grid cells. Only exposed screws accept input.
+#if DEBUG
+private struct ReleaseProgress: AnimatableModifier {
+    var progress: Double
+    let fixture: PanelReleaseInterruption
+
+    var animatableData: Double {
+        get { progress }
+        set {
+            progress = newValue
+            fixture.sample(newValue)
+        }
+    }
+
+    func body(content: Content) -> some View {
+        content.opacity(1 - progress).offset(y: CGFloat(10 * progress))
+    }
+}
+#endif
+
 private struct PanelBoard: View {
     @Environment(\.panelMaterial) private var material
+    #if DEBUG
+    @Environment(\.panelReleaseInterruption) private var releaseInterruption
+    #endif
     let game: PanelGame
     let counts: [PanelGame.PanelCount]
+    let playing: Bool
     let reducedMotion: Bool
     let remove: (Screw) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     private let side = PanelGame.side
+
+    private var releaseAnimation: Animation? {
+        guard playing, !reducedMotion else { return nil }
+        #if DEBUG
+        if releaseInterruption?.started == true, !game.remaining.contains(1) {
+            return .easeOut(duration: PanelReleaseInterruption.duration)
+        }
+        #endif
+        return .easeOut(duration: 0.16)
+    }
+
+    private func releaseTransition(for panel: Int) -> AnyTransition {
+        #if DEBUG
+        if let releaseInterruption, panel == 1, !reducedMotion {
+            return .modifier(
+                active: ReleaseProgress(progress: 1, fixture: releaseInterruption),
+                identity: ReleaseProgress(progress: 0, fixture: releaseInterruption))
+        }
+        #endif
+        return .opacity.combined(with: .offset(y: reducedMotion ? 0 : 10))
+    }
 
     private var layoutSummary: String {
         counts.map { count in
@@ -448,11 +525,14 @@ private struct PanelBoard: View {
                     ForEach(game.remaining, id: \.self) { index in
                         strip(index, unit, inset)
                             .zIndex(Double(index))
-                            .transition(.opacity.combined(with: .offset(y: reducedMotion ? 0 : 10)))
+                            .transition(releaseTransition(for: index))
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
-                .animation(reducedMotion ? nil : .easeOut(duration: 0.16), value: game.remaining)
+                .animation(releaseAnimation, value: game.remaining)
+                // Rebuild only the artwork from the rule state on pause.
+                // An interrupted removal can otherwise survive across Resume.
+                .id(playing)
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Panel layout")

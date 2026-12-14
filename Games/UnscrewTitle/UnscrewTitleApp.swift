@@ -1,5 +1,8 @@
 import GamePlatform
 import SwiftUI
+#if DEBUG
+import os
+#endif
 
 @main
 struct UnscrewTitleApp: App {
@@ -11,6 +14,7 @@ struct UnscrewTitleApp: App {
             let arguments = ProcessInfo.processInfo.arguments
             let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"))
                 .modifier(SeededAccessibilityViolation(arguments: arguments))
+                .modifier(PanelReleaseEvidence(fixture: host.module.releaseInterruption))
             if arguments.contains("--shell-large-text") {
                 shell.dynamicTypeSize(.accessibility5)
             } else {
@@ -27,12 +31,110 @@ struct UnscrewTitleApp: App {
     private static func makeHost() -> ModuleHost<UnscrewTitleModule> {
         let module = UnscrewTitleModule()
         let storage = TitleStorage.open(titleID: module.title.id)
+        #if DEBUG
+        if storage.fixture != nil, ProcessInfo.processInfo.arguments.contains("--ui-test-panel-release-interruption") {
+            module.releaseInterruption = PanelReleaseInterruption()
+        }
+        #endif
         return ModuleHost(module: module, feedback: ShellFeedbackController(),
                           store: storage.store, storageError: storage.errorMessage)
     }
 }
 
 #if DEBUG
+/// Holds frame and scene observations without publishing changes during drawing.
+final class PanelReleaseInterruption {
+    // Leave room for Home, foregrounding and the first screenshot.
+    static let duration: Double = 16
+
+    private struct Evidence: Sendable {
+        var armed = false
+        var startedAt: ContinuousClock.Instant?
+        var lastInteriorAt: ContinuousClock.Instant?
+        var finished = false
+        var deactivation: (scene: ObjectIdentifier, time: ContinuousClock.Instant)?
+    }
+
+    private let evidence = OSAllocatedUnfairLock(initialState: Evidence())
+
+    func arm() -> Bool {
+        evidence.withLock {
+            guard !$0.armed else { return false }
+            $0.armed = true
+            return true
+        }
+    }
+
+    func startRelease() {
+        evidence.withLock { $0.startedAt = .now }
+    }
+
+    var started: Bool { evidence.withLock { $0.startedAt != nil } }
+
+    func sample(_ progress: Double) {
+        evidence.withLock {
+            guard $0.startedAt != nil else { return }
+            if progress >= 1, $0.lastInteriorAt != nil {
+                $0.finished = true
+            } else if (0.01...0.98).contains(progress), !$0.finished {
+                $0.lastInteriorAt = .now
+            }
+        }
+    }
+
+    func willDeactivate(_ scene: UIScene) {
+        evidence.withLock {
+            $0.deactivation = nil
+            let now = ContinuousClock.Instant.now
+            guard let lastFrame = $0.lastInteriorAt, let start = $0.startedAt, !$0.finished,
+                  lastFrame.duration(to: now) <= .milliseconds(500),
+                  start.duration(to: now) < .seconds(Self.duration) else { return }
+            $0.deactivation = (ObjectIdentifier(scene), now)
+        }
+    }
+
+    func didEnterBackground(_ scene: UIScene) -> Bool {
+        evidence.withLock {
+            guard let deactivation = $0.deactivation, deactivation.scene == ObjectIdentifier(scene) else { return false }
+            $0.deactivation = nil
+            return deactivation.time.duration(to: .now) <= .seconds(2)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var panelReleaseInterruption: PanelReleaseInterruption? = nil
+}
+
+private struct PanelReleaseEvidence: ViewModifier {
+    let fixture: PanelReleaseInterruption?
+    @State private var backgroundResult: String?
+
+    func body(content: Content) -> some View {
+        if let fixture {
+            content
+                .environment(\.panelReleaseInterruption, fixture)
+                .onReceive(NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)) { event in
+                    if let scene = event.object as? UIScene { fixture.willDeactivate(scene) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { event in
+                    if let scene = event.object as? UIScene {
+                        backgroundResult = fixture.didEnterBackground(scene) ? "overlap" : "no overlap"
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    if let backgroundResult {
+                        Text(backgroundResult)
+                            .accessibilityIdentifier("ui-test.panel-release.evidence")
+                            .allowsHitTesting(false)
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
 /// The audit must detect this unlabeled, undersized button in a disposable UI test fixture.
 private struct SeededAccessibilityViolation: ViewModifier {
     let arguments: [String]

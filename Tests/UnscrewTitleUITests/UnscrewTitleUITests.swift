@@ -170,6 +170,93 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testBackgroundDuringPanelReleaseKeepsBoardAndUndo() throws {
+        let app = begin(["--ui-test-panel-release-interruption"])
+        tap(app, "panel.screw.0.11")
+        tap(app, "panel.screw.0.13")
+        wait(app, "shell.result.success")
+        let status = app.staticTexts["save.status"]
+        XCTAssertTrue(status.wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        tap(app, "shell.result.retry")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 2 of 7")
+
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let layout = app.otherElements["panel.layout"]
+        let lastPlus = app.buttons["panel.screw.1.18"]
+        let coveredBar = app.buttons["panel.screw.0.13"]
+        tap(app, "panel.screw.1.8")
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Plus")
+        XCTAssertTrue(lastPlus.exists)
+        XCTAssertFalse(coveredBar.exists)
+
+        tap(app, "ui-test.panel-release.arm")
+        // Give the scheduled release time to start without an accessibility
+        // query waiting for the artwork to settle before Home is sent.
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.state == .runningBackgroundSuspended
+                      || app.wait(for: .runningBackground, timeout: allowance)
+                      || app.state == .runningBackgroundSuspended)
+        app.activate()
+        wait(app, "shell.paused")
+
+        let evidence = app.staticTexts["ui-test.panel-release.evidence"]
+        XCTAssertTrue(evidence.waitForExistence(timeout: allowance))
+        XCTAssertEqual(evidence.label, "overlap",
+                       "Backgrounding must interrupt the departing panel's animation")
+
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        let resumed = try panelSamples(in: layout, attachmentName: "panel-artwork-resumed")
+        XCTAssertGreaterThan(resumed.bar, 20, "Resume must show the Bar artwork")
+        XCTAssertLessThan(resumed.plus, 4, "Resume must discard departing Plus artwork")
+        XCTAssertTrue(coveredBar.waitForExistence(timeout: allowance))
+        XCTAssertFalse(lastPlus.exists)
+        XCTAssertTrue((rack.value as? String)?.hasPrefix("0 of 2 holes filled.") == true)
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 1")
+        capture("panel-release-resumed")
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(lastPlus.waitForExistence(timeout: allowance))
+        XCTAssertFalse(coveredBar.exists)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Plus")
+        let undone = try panelSamples(in: layout, attachmentName: "panel-artwork-undone")
+        XCTAssertGreaterThan(undone.plus, 20, "Undo must redraw the orange Plus panel")
+        capture("panel-release-undone")
+    }
+
+    /// Board 2's default finish uses teal for Bar and orange for Plus.
+    /// Sample both in an sRGB thumbnail to catch a leftover strip.
+    @MainActor
+    private func panelSamples(in layout: XCUIElement, attachmentName: String) throws -> (bar: Int, plus: Int) {
+        let screenshot = layout.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = attachmentName
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let side = 64
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(
+                data: bytes.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                bytesPerRow: side * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        var bar = 0
+        var plus = 0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let r = Int(pixels[index]), g = Int(pixels[index + 1]), b = Int(pixels[index + 2])
+            if g > 140 && b > 115 && r * 2 < g { bar += 1 }
+            if r > 120 && g > 40 && r * 100 > g * 155 && g * 2 > b * 3 { plus += 1 }
+        }
+        return (bar, plus)
+    }
+
+    @MainActor
     func testBlockedRackUndoAndFailure() throws {
         let app = begin()
         tap(app, "panel.screw.0.11")

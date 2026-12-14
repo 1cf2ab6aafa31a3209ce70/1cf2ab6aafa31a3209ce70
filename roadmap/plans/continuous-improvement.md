@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.5b | Resume after backgrounding during a panel release | On Board 2, confirm the app loses activity while the Plus artwork is still departing. On Resume, verify the exposed Bar, empty rack and saved Board 1 completion. Undo should restore the covered Bar and parked Plus. Capture positive overlap on phone and tablet. |
+| 10.6 | Recognize a completed set when an original save clears the inserted board | Seed the original six completed boards, clear Board 6, then verify “All 7 boards cleared” and “Replay board 1.” Replay must open Board 1 with all seven wins saved. A save that still needs Board 7 should keep the ordinary Next board action. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -772,4 +772,36 @@ play, the phone exceeded the load ceiling and the tablet fell one
 percentage point below the idle floor. Keep the pilot in
 `loaded-observations.json`. The earlier run had a different setup
 history, so the comparison is descriptive. Quiet timing and the
-iOS 18.0 run remain open. Verify the panel-release interruption next.
+iOS 18.0 run remain open.
+
+### 10.5b · Resume during a panel release · 2026-12-13
+
+The iPhone 12 screenshot showed the departing orange Plus artwork
+covering part of the revealed Bar after Resume, even though the screw
+and rack accessibility checks passed. Pausing now rebuilds the
+decorative panel layer from the current rules. The screw controls and
+rack stay outside that layer.
+
+The Board 2 fixture slows the Plus release to sixteen seconds and
+schedules the real removal after parking the first Plus. A sample
+from the departing artwork must precede scene deactivation, followed
+by a background event for the same scene. On Resume the test requires
+the visible Bar, empty rack and saved Board 1 completion. Undo must
+restore the overlapping orange panel and parked Plus. The test
+samples the same image for visible Bar artwork and leftover Plus
+color, then saves the images it checked.
+
+With both pause-related artwork changes removed in an isolated
+iPhone build, the Resume crop produced 444 orange samples, where
+the test allows fewer than four. The eight-second fixture window
+sometimes elapsed before the screenshot. The final test captures
+the artwork sooner and uses a longer fixture window.
+
+The timed overlap covers the slowed fixture on iOS Simulator 26.0.
+The standard release is configured for 160 ms. The full Panel Shift
+suites each passed 26 tests on iPhone 12 and iPad (9th generation)
+with Xcode 27.2 (27B52), with zero retries and no observed
+app-originated network activity. Both runs passed the artwork and
+Undo assertions in the interruption test.
+The unsigned iOS Release build passed capability and required-reason
+API checks. Its executable contained none of the fixture markers.
