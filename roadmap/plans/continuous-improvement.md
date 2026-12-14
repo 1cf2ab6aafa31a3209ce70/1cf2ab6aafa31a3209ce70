@@ -40,7 +40,8 @@ decisions.
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
-| 10.5a | Measure Panel Shift on a host that stays quiet through play | Test whether a separately labeled XCTest rehearsal reduces setup load. Keep the [recorder](../../scripts/record-baselines.py) workload and load criteria fixed. Confirm both geometries before recording the full title matrix. |
+| 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
+| 10.5b | Resume after backgrounding during a panel release | On Board 2, confirm the app loses activity while the Plus artwork is still departing. On Resume, verify the exposed Bar, empty rack and saved Board 1 completion. Undo should restore the covered Bar and parked Plus. Capture positive overlap on phone and tablet. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -742,9 +743,33 @@ the occupied face against the empty slot. These captures cover two
 marks at standard text size in light appearance. Live grayscale and
 the other accessibility checks remain tracked under [P-12](../polishing.md).
 
-For the next timing diagnostic, measure the six launch processes as
-before, run one uninstrumented XCTest rehearsal, then let the host
-settle before measuring the original interaction in a fresh fixture.
-Keep the setup history in the receipt. Assess the measured interaction
-against the same host criteria and keep the rehearsal protocol separate
-from the prior observations.
+### 10.5a · XCTest rehearsal timing · 2026-12-13
+
+At `ac6d359`, the 263 recorder inputs matched the earlier post-install
+run. Each geometry ran six launch processes, one uninstrumented
+rehearsal of `testLargestTextAndReducedMotion`, and then the original
+measured test with its own fixture after a second host check. The launch
+gates required two whole four-second intervals at 70% idle or above with
+one-minute load at most 12. The recording limits stayed at 50% idle or
+above and load at most 12 throughout the whole intervals.
+
+| Device | Post-install wait | Post-rehearsal wait | Launch peak load | Play peak load | Play min idle | Callback p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| iPhone 12 | 196.7 s | 73.9 s | 10.24 | 16.78 | 50% | 18.08 ms |
+| iPad (9th generation) | 242.3 s | 102.2 s | 10.40 | 10.23 | 49% | 18.47 ms |
+
+All four XCTest runs passed on iOS Simulator 26.0 (23A5287g) with Xcode
+27.2 (27B52). Each geometry logged six launch PIDs, zero probe rows
+during rehearsal and one measured app PID with display and memory
+samples. The first attempt stopped before rehearsal because the plan
+check rejected Xcode's test-runner libraries. The corrected check
+accepted the stock runner configuration and confirmed the plans
+differed only in the probe environment. Eight mocked cases passed
+before the full rerun.
+
+Both launch windows met the local timing criteria. During measured
+play, the phone exceeded the load ceiling and the tablet fell one
+percentage point below the idle floor. Keep the pilot in
+`loaded-observations.json`. The earlier run had a different setup
+history, so the comparison is descriptive. Quiet timing and the
+iOS 18.0 run remain open. Verify the panel-release interruption next.
