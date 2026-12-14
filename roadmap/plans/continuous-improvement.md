@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local release and mobile gates passed. Run the iOS 18.0 checks on both geometries when a compatible runner is available for the reviewed inputs. Reconcile that evidence, timing and the [accessibility record](../../Games/UnscrewTitle/ACCESSIBILITY.md) against the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The longer post-install wait cleared the launch checks. Start another [recorder](../../scripts/record-baselines.py) run when conditions can also hold during active play. Confirm Panel Shift on both geometries before recording the full title matrix. Compare display-link and SpriteKit samples separately. Keep loaded observations out of the baseline. |
-| 12 planning | Prepare the 2D excavation restart check | When the remaining Epic 10 runners are unavailable, document the comparison for the existing SpriteKit candidate. Start from the [Spike 11 evidence](../audits/spike-11-dig-feasibility.md#restart-cycles-and-correctness) and existing restart test. The implementation follows the Epic 10 exit. |
+| 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
 
@@ -701,3 +701,18 @@ and the iOS 18.0 runtime check. Hardware accessibility remains in
 prepare the Epic 12 restart comparison as test planning. The comparison
 should measure the existing five restart cycles on both geometries
 and check that previously dug tiles and collected markers reset.
+
+### Epic 12 · Prepare the excavation restart check · 2026-12-13
+
+The [restart comparison](epic-12-restart-check.md) records the existing
+five-cycle workload, the unchanged budgets and the order for calibrating
+the host. It pairs the timing run with a separate SpriteKit test that
+checks the visible tile and collectible after Restart.
+
+On `fff5e89`, a headless trace verified the proposed test target. Item 0
+was collected and cell (10, 4) moved from depth band 0 to 8. Restart
+restored both, and replay produced the same dug state. The eight mocked
+verifier scenarios passed. Recomputing the historical results counted two
+iPad runs and excluded both void iPhone runs. The rendered regression
+and timing remain next steps for the Epic 12 implementation after the
+Epic 10 exit checks.
