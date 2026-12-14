@@ -88,7 +88,7 @@ is separate.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.21 | Keep the rack visible during Board 5 recovery at the largest text size | On iPhone, take Bar 2 then Plus 5 and 15. The longer warning moves the board down and hides the rack. Keep the rack and Undo in view as the count goes from two to three and back, preserving the exact count and Pause shortcut. |
+| 10.22 | Keep Undo still while recovering on iPad | Compare Board 5 at AX5 after Bar 2, Plus 5 and Plus 15, then Undo. The warning grows from one line to three. Keep the Undo target and rack steady through repeated presses, preserving full-size guidance and the phone layout. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -1256,3 +1256,33 @@ settings changed. With the build directory moved away, a normal launch
 of the new Panel Shift build reached Play on an iPhone 12 and iPad
 (9th generation), including a tablet reboot. Other titles have only
 the configuration check. Next player-facing check remains 10.21.
+
+### 10.21 · Keep the rack in view during recovery · 2026-12-14
+
+On Board 5, take Bar 2, Plus 5 and Plus 15. At `c036159` the third
+press moved the rack to y=850 on an 844-point iPhone 12. The failing
+test recorded the correct warning and rack contents. The first layout
+trial still moved the rack by 15 points. A second reserved too much
+space. The simulator logs showed the presses reaching the game.
+
+At `bbc0587`, compact Board 5 uses smaller, scaled text for advice
+requiring more than two undos at AX4 and AX5. It reserves two headline
+lines without clipping the message. In the AX5 iPhone test the rack
+stayed within one point of its position through two moves, three and
+Undo. Plus left the rack and returned. Pause and Undo stayed reachable,
+and the full rack still showed the seven-move count and restart route.
+
+Xcode 27.2, iOS 26.0, portrait. All three Board 5 UI cases passed on
+both iPhone 12 and iPad (9th generation), including ordinary text, the
+AX5 reduced-motion fixture and recovery that preserves useful moves.
+Foundation checks passed. The iPad kept all controls visible, but its
+Undo button moved with the longer warning. Compare `restart-two-AX5`,
+`restart-three-AX5` and `restart-back-AX5` for 10.22. AX4, Bold Text,
+narrower phones and spoken VoiceOver remain unchecked.
+
+Cleanup removed the idle build and verified redundant exports, including
+the temporary copies used for comparison (1.69 GiB total). The local
+`panel-shift-rack-view` evidence retains six original result bundles,
+recordings, captures, logs and input hashes. Both disposable devices
+were retired. Both manual Panel Shift sessions kept their original
+processes. No cleanup was deferred.
