@@ -1,0 +1,37 @@
+Games/UnscrewContent/Sources/UnscrewContent/PanelGame.swift
+  s_0bb841341afc6a::t_6af1e5de9c130f 50-60,78,85-87,93-97,120-121,125,171,181-182,200,204-213,216-217,220-221,262,294
+  s_0bb841341afc6a::t_bea7056cc8a60f 174,180,304
+  s_0bb841341afc6a::t_ba65c7f1bdfef9 1-2,14-15,20,24,39-41,66-67,70-77,79-80,83-84,92,106,109,111-117,130-132,134-142,145,149-170,172-173,175-176,178-179,183-199,201-203,214-215,218-219,249,253,259,271,274,277,284,286,302-303,308-348,369,372-382
+  s_0bb841341afc6a::t_fcbd3d08cef0aa 42,44-49,122-124,126-129,177,349-368,370-371,383
+Games/UnscrewContent/Tests/UnscrewContentTests/PanelChoiceTests.swift
+  s_0bb841341afc6a::t_bb4bf06fecc995 1,10-11,16,49,54-57,67,77-80
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_f9cbfe01cbe8a6 473,475,480,499-500,577,579,666,672-673
+  s_0bb841341afc6a::t_50471b670f42d6 510-511,525-539,542-545,606-609,615-617,626-629,763-764
+  s_0bb841341afc6a::t_2a39af32eef99f 472,479,498,501,580,671
+  s_0bb841341afc6a::t_13fbffdddf9cff 541
+  s_0bb841341afc6a::t_ef2d43f7842765 581-587,599
+Games/UnscrewContent/Tests/UnscrewContentTests/UnscrewContentTests.swift
+  s_0bb841341afc6a::t_13f34fb99728bb 151-187
+  s_0bb841341afc6a::t_80c8c705253109 188-206
+  s_0bb841341afc6a::t_5e857234456732 207-222
+  s_0bb841341afc6a::t_c9f24d473d4c0b 117,140,145
+roadmap/decisions/ADR-012-panel-shift.md
+  s_0bb841341afc6a::t_9fa65a25991385 15-20,27-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fdc3291e76cf7c751c5a912aa5877b3460d6627c",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
