@@ -14,23 +14,33 @@ extension EnvironmentValues {
     }
 }
 
-/// The shared shell around one registered module: menus, settings, saves and
-/// results come from the shell; the renderer and play controls from the module.
+/// The shared shell around a registered module. A title can supply a custom
+/// home screen while the shell continues to handle its actions and local data.
 @MainActor
 public struct ModuleShellView<Module: GameModule>: View {
     @ObservedObject private var host: ModuleHost<Module>
     private let forceReducedMotion: Bool
+    private let home: ((ShellHomeActions) -> AnyView)?
 
     public init(host: ModuleHost<Module>, forceReducedMotion: Bool = false) {
         self.host = host
         self.forceReducedMotion = forceReducedMotion
+        self.home = nil
+    }
+
+    public init<Home: View>(host: ModuleHost<Module>, forceReducedMotion: Bool = false,
+                           @ViewBuilder home: @escaping (ShellHomeActions) -> Home) {
+        self.host = host
+        self.forceReducedMotion = forceReducedMotion
+        self.home = { AnyView(home($0)) }
     }
 
     public var body: some View {
         SharedShellView(controller: host.controller, presentation: host.module.presentation,
                         forceReducedMotion: forceReducedMotion,
                         resultSummary: { host.module.session.resultSummary },
-                        completedSetPresentation: { host.module.session.completedSetPresentation }) {
+                        completedSetPresentation: { host.module.session.completedSetPresentation },
+                        home: home) {
             host.module.makeGameplay()
                 .environment(\.playingController, host.controller.flow.inputIsActive ? host.controller : nil)
         } gameplayControls: { reducesMotion in
@@ -38,5 +48,6 @@ public struct ModuleShellView<Module: GameModule>: View {
                                                        pause: host.controller.pause))
         }
     }
+
 }
 #endif

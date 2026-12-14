@@ -13,7 +13,9 @@ struct UnscrewTitleApp: App {
         WindowGroup {
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
-            let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"))
+            let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion")) { actions in
+                PanelShiftHome(actions: actions)
+            }
                 .modifier(SeededAccessibilityViolation(arguments: arguments))
                 .modifier(PanelReleaseEvidence(fixture: host.module.releaseInterruption))
                 .modifier(LegacyPanelSaveFixture(titleID: host.module.title.id, arguments: arguments))
@@ -23,7 +25,9 @@ struct UnscrewTitleApp: App {
                 shell
             }
             #else
-            ModuleShellView(host: host)
+            ModuleShellView(host: host) { actions in
+                PanelShiftHome(actions: actions)
+            }
             #endif
         }
     }

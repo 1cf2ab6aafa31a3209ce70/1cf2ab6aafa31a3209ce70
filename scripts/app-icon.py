@@ -106,6 +106,38 @@ def design_frames(seed):
     return pixels
 
 
+def capsule(ax, ay, bx, by, radius):
+    dx, dy = bx - ax, by - ay
+    length_squared = dx * dx + dy * dy
+
+    def inside(x, y):
+        t = min(1, max(0, ((x - ax) * dx + (y - ay) * dy) / length_squared))
+        return (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= radius * radius
+
+    return inside, (min(ax, bx) - radius, min(ay, by) - radius,
+                    max(ax, bx) + radius, max(ay, by) + radius)
+
+
+def design_panel_shift():
+    """Two overlapping plates and a screw holding the swinging plate."""
+    pixels = canvas(hex_color("091725"))
+    fill(pixels, rounded_square(512, 512, 382, 94), hex_color("142c40"))
+    for x in (266, 430, 594, 758):
+        for y in (262, 426, 590, 754):
+            fill(pixels, disc(x, y, 13), hex_color("31546a"))
+    fill(pixels, capsule(275, 362, 751, 362, 79), hex_color("13555d"))
+    fill(pixels, capsule(275, 349, 751, 349, 74), hex_color("53d5c7"))
+    fill(pixels, capsule(565, 353, 691, 745, 79), hex_color("7f4525"))
+    fill(pixels, capsule(565, 342, 691, 729, 73), hex_color("edaa66"))
+    fill(pixels, disc(691, 729, 26), hex_color("302f35"))
+    for x, y in ((275, 349), (565, 342)):
+        fill(pixels, disc(x, y, 53), hex_color("0e2434"))
+        fill(pixels, disc(x, y - 3, 41), hex_color("e8eff1"))
+        fill(pixels, capsule(x - 17, y, x + 17, y, 6), hex_color("243948"))
+    fill(pixels, capsule(565, 325, 565, 359, 6), hex_color("243948"))
+    return pixels
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -113,11 +145,14 @@ def main():
     designs.add_argument("--disc", nargs=2, metavar=("BACKGROUND", "FOREGROUND"))
     designs.add_argument("--blocks", nargs="+", metavar="COLOR", help="Background, then block colors")
     designs.add_argument("--frames", metavar="TITLE_ID", help="Placeholder hue derived from a title ID")
+    designs.add_argument("--panel-shift", action="store_true", help="Panel Shift plates and hinge")
     args = parser.parse_args()
     if args.disc:
         pixels = design_disc(hex_color(args.disc[0]), hex_color(args.disc[1]))
     elif args.blocks:
         pixels = design_blocks(hex_color(args.blocks[0]), [hex_color(c) for c in args.blocks[1:]])
+    elif args.panel_shift:
+        pixels = design_panel_shift()
     else:
         pixels = design_frames(args.frames)
     args.output.parent.mkdir(parents=True, exist_ok=True)

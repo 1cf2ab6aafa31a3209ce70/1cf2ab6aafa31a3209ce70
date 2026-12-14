@@ -15,6 +15,14 @@ extension EnvironmentValues {
 }
 #endif
 
+/// Actions a title can place on its home screen. The shell still owns
+/// loading, data recovery and presenting Settings.
+public struct ShellHomeActions {
+    public let canStart: Bool
+    public let start: @MainActor () -> Void
+    public let showSettings: @MainActor () -> Void
+}
+
 /// Common mobile UI and lifecycle integration. A title supplies its renderer
 /// and active play controls as ordinary SwiftUI content, without a module protocol.
 @MainActor
@@ -30,6 +38,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     private let forceReducedMotion: Bool
     private let resultSummary: () -> String?
     private let completedSetPresentation: () -> CompletedSetPresentation?
+    private let home: ((ShellHomeActions) -> AnyView)?
     private let gameplayHost: () -> GameplayHost
     private let gameplayControls: (Bool) -> GameplayControls
 
@@ -37,6 +46,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 forceReducedMotion: Bool = false,
                 resultSummary: @escaping () -> String? = { nil },
                 completedSetPresentation: @escaping () -> CompletedSetPresentation? = { nil },
+                home: ((ShellHomeActions) -> AnyView)? = nil,
                 @ViewBuilder gameplayHost: @escaping () -> GameplayHost,
                 @ViewBuilder gameplayControls: @escaping (Bool) -> GameplayControls) {
         self.controller = controller
@@ -44,11 +54,13 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         self.forceReducedMotion = forceReducedMotion
         self.resultSummary = resultSummary
         self.completedSetPresentation = completedSetPresentation
+        self.home = home
         self.gameplayHost = gameplayHost
         self.gameplayControls = gameplayControls
     }
 
     private var reducesMotion: Bool { reduceMotion || forceReducedMotion }
+    private var canStart: Bool { controller.persistenceReady && !controller.recoveryRequired }
 
     private var saveStatus: String {
         if controller.isSaving { return "Saving local data…" }
@@ -60,11 +72,16 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                let title = Text(controller.flow.title.displayName).font(.largeTitle.bold())
-                if menuTitleIsHeading {
-                    title.accessibilityAddTraits(.isHeader).accessibilityIdentifier("shell.menu")
+                if page == "menu", let home {
+                    home(ShellHomeActions(canStart: canStart, start: controller.start,
+                                          showSettings: { showingSettings = true }))
                 } else {
-                    title
+                    let title = Text(controller.flow.title.displayName).font(.largeTitle.bold())
+                    if menuTitleIsHeading {
+                        title.accessibilityAddTraits(.isHeader).accessibilityIdentifier("shell.menu")
+                    } else {
+                        title
+                    }
                 }
                 // Keep Resume ahead of the frozen board and save details.
                 // The board stays mounted and the secondary actions stay last.
@@ -97,7 +114,9 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                         Text("Completed levels: \(controller.progress.completedLevels.count)").accessibilityIdentifier("save.progress")
                     }
                 }
-                content
+                if page != "menu" || home == nil {
+                    content
+                }
             }
             .frame(maxWidth: 640, alignment: .leading)
             .padding(24)
@@ -139,7 +158,8 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         .onChange(of: page) { _, _ in
             // Start compact menus and results with their first actions in view.
             // Moves, save updates and changes in pause reasons keep their offset.
-            if showsGameplayHost || (usesCompactAccessibilityLayout && (page == "menu" || page == "result")) {
+            if showsGameplayHost || (page == "menu" && home != nil)
+                || (usesCompactAccessibilityLayout && (page == "menu" || page == "result")) {
                 scrollPosition.scrollTo(edge: .top)
             }
             // A page change removes the control that has keyboard focus. Left
@@ -189,7 +209,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 }
                 if !usesCompactAccessibilityLayout { menuInstructions }
                 ShellActionButton(presentation.startLabel, id: "shell.start", prominent: true, action: controller.start)
-                    .disabled(!controller.persistenceReady || controller.recoveryRequired)
+                    .disabled(!canStart)
                 ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
                 if usesCompactAccessibilityLayout { menuInstructions }
             }
@@ -251,6 +271,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         default: return false
         }
     }
+
 }
 
 /// Common, accessible action styling for both shell pages and title controls.
