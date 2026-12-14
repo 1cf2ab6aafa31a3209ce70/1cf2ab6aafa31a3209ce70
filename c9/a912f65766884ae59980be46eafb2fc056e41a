@@ -1,0 +1,37 @@
+Games/UnscrewTitle/UnscrewTitleApp.swift
+  s_0bb841341afc6a::t_34596d82a33da9 4,19,47-85
+Tests/UnscrewTitleTests/UnscrewTitleModuleTests.swift
+  s_0bb841341afc6a::t_f289d6d48a4b90 231-285
+Games/UnscrewTitle/UnscrewTitleModule.swift
+  s_0bb841341afc6a::t_20914db55ac7cb 92-94,99,122-124,130,139-141,164,166
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_a4963510ba90e1 773-816
+  s_313c4d381e3c8d::t_1788851238a59e 772
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_5ce946a92019dc 44,808-822
+  s_0bb841341afc6a::t_eff083eb81864b 823-832
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c9a912f65766884ae59980be46eafb2fc056e41a",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_313c4d381e3c8d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e196a135-9f72-427e-b776-eecc8350800a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
