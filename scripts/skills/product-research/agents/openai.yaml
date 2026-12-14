@@ -1,0 +1,4 @@
+interface:
+  display_name: "Product Research"
+  short_description: "Compare products, apps and game mechanics with evidence"
+  default_prompt: "Use $product-research to compare competing apps, update the findings inventory and identify the next test."
