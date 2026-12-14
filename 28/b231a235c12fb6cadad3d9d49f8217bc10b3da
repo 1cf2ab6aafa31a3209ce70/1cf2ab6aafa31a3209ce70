@@ -1,0 +1,24 @@
+scripts/skills/product-research/SKILL.md
+  s_0bb841341afc6a::t_da35c7a24d02f1 1-2,4-5,7
+  s_0bb841341afc6a::t_0cf867c9c5b7eb 3,6,8-28
+scripts/skills/product-research/references/games.md
+  s_0bb841341afc6a::t_0cf867c9c5b7eb 1-27
+scripts/skills/product-research/agents/openai.yaml
+  s_0bb841341afc6a::t_da35c7a24d02f1 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "28b231a235c12fb6cadad3d9d49f8217bc10b3da",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
