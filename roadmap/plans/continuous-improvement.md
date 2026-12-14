@@ -941,8 +941,12 @@ On both disposable devices, SpringBoard trapped in BaseBoard from
 PaperBoardUI's appearance-change callback just after switching to dark
 appearance at first boot. The iPhone event occurred at 05:38:43 UTC
 and the iPad event at 05:41:05 UTC. The simulator IDs match the test
-receipts. Both devices recovered and reported the requested system
-traits. Panel Shift launched afterward and the selected tests passed
+receipts. The supplied iPhone report confirms `com.apple.springboard`
+exited with `EXC_BREAKPOINT (SIGTRAP)` on its main thread, in
+`_BSCompoundAssertionAcquisitionReference.dealloc` called from
+`PBUIPosterViewController._userInterfaceStyleTraitDidChange`. Both devices
+recovered and reported the requested system traits. Panel Shift launched
+afterward and the selected tests passed
 without retries. The crash is a simulator setup observation. The
 minimum-runtime and quiet-host checks stay open. Next check a fast
 second contact during the first swing (10.12).
