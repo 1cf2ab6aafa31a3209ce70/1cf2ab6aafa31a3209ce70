@@ -1,6 +1,7 @@
 import GamePlatform
 import SwiftUI
 #if DEBUG
+import GameCore
 import os
 #endif
 
@@ -15,6 +16,7 @@ struct UnscrewTitleApp: App {
             let shell = ModuleShellView(host: host, forceReducedMotion: arguments.contains("--shell-reduced-motion"))
                 .modifier(SeededAccessibilityViolation(arguments: arguments))
                 .modifier(PanelReleaseEvidence(fixture: host.module.releaseInterruption))
+                .modifier(LegacyPanelSaveFixture(titleID: host.module.title.id, arguments: arguments))
             if arguments.contains("--shell-large-text") {
                 shell.dynamicTypeSize(.accessibility5)
             } else {
@@ -42,6 +44,45 @@ struct UnscrewTitleApp: App {
 }
 
 #if DEBUG
+/// Wait for a disposable fixture to be seeded before the shell reads its save.
+private struct LegacyPanelSaveFixture: ViewModifier {
+    let titleID: String
+    let arguments: [String]
+    @State private var ready = false
+    @State private var failure: String?
+
+    func body(content: Content) -> some View {
+        if ready || !arguments.contains("--ui-test-panel-legacy-complete") {
+            content
+        } else if let failure {
+            Text(failure)
+        } else {
+            ProgressView("Preparing test save")
+                .task {
+                    do {
+                        try await seed()
+                        ready = true
+                    } catch {
+                        failure = "Test save could not be prepared. \(error.localizedDescription)"
+                    }
+                }
+        }
+    }
+
+    private func seed() async throws {
+        let storage = TitleStorage.open(titleID: titleID, arguments: arguments)
+        guard storage.fixture != nil, let store = storage.store else { throw LocalSaveError.invalidSnapshot }
+        let existing = try await store.load()
+        // An explicit relaunch of the same fixture must read the saved win.
+        guard !existing.recovered, existing.snapshot.revision == 0,
+              existing.snapshot.progress == SaveProgress() else { return }
+        let original = (1...6).map { "level-0\($0)" }
+        let progress = SaveProgress(completedLevels: original, unlockedLevels: Array(original.dropFirst()))
+        _ = try await store.save(settings: existing.snapshot.settings, progress: progress,
+                                 generation: existing.generation)
+    }
+}
+
 /// Holds frame and scene observations without publishing changes during drawing.
 final class PanelReleaseInterruption {
     // Leave room for Home, foregrounding and the first screenshot.

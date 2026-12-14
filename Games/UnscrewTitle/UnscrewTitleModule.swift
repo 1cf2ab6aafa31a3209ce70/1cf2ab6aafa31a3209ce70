@@ -89,12 +89,14 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     private(set) var request: LoadRequest?
     private var progress = SaveProgress()
     private var preparationEpoch = UUID()
-    private var staged: (request: LoadRequest, level: UnscrewContentLevel, number: Int, total: Int)?
+    private var staged: (request: LoadRequest, level: UnscrewContentLevel, number: Int, levelIDs: Set<String>)?
+    private var levelIDs: Set<String> = []
+    private var showsSetCompletion = false
     private var finished = false
     private let loader: () async throws -> UnscrewContentCatalog
 
     var completedSetPresentation: CompletedSetPresentation? {
-        guard game?.outcome == .cleared, number == total else { return nil }
+        guard game?.outcome == .cleared, showsSetCompletion else { return nil }
         return CompletedSetPresentation(heading: "All \(total) boards cleared", replayLabel: "Replay board 1")
     }
 
@@ -117,13 +119,15 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         }
         // A fresh or reset save starts at its first unfinished board.
         // Once the set is complete, restart an uncleared replay in place.
-        var next = catalog.nextLevel(after: progress, following: level?.id)
+        // A set result promises Replay board 1, even if the last missing
+        // board was inserted before another board the player already won.
+        var next = catalog.nextLevel(after: progress, following: showsSetCompletion ? nil : level?.id)
         if progress.completedLevels.contains(next.id),
            game?.outcome != .cleared, let current = catalog.levels.first(where: { $0.id == level?.id }) {
             next = current
         }
         let index = catalog.levels.firstIndex { $0.id == next.id } ?? 0
-        staged = (request, next, index + 1, catalog.levels.count)
+        staged = (request, next, index + 1, Set(catalog.levels.map(\.id)))
     }
 
     func begin(for request: LoadRequest) {
@@ -132,7 +136,9 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         self.request = request
         level = staged.level
         number = staged.number
-        total = staged.total
+        levelIDs = staged.levelIDs
+        total = levelIDs.count
+        showsSetCompletion = false
         game = PanelGame(level: staged.level)
         finished = false
     }
@@ -155,7 +161,9 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
 
     func recordSuccess(in progress: inout SaveProgress) {
         guard let level, game?.outcome == .cleared else { return }
+        let firstClear = !progress.completedLevels.contains(level.id)
         _ = progress.recordCompletion(levelID: level.id, unlocks: level.payload.nextLevelIDs)
+        showsSetCompletion = (firstClear || number == total) && levelIDs.isSubset(of: progress.completedLevels)
     }
 
     private func finish(_ outcome: ShellOutcome, _ request: LoadRequest) {

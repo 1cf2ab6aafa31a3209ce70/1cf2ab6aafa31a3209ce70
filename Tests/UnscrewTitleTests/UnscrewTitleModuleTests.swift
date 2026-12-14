@@ -228,4 +228,59 @@ final class UnscrewTitleModuleTests: XCTestCase {
         await waitUntil { session.playing }
         XCTAssertEqual(session.level?.id, "level-02")
     }
+
+    func testClearingLegacyBridgeCompletesSetAndReplaysBoardOne() async throws {
+        let host = try await clearBridge(afterOriginalWins: 6)
+        let session = host.module.session
+        let controller = host.controller
+        guard case .result(_, .success) = controller.flow.state else {
+            return XCTFail("Clearing the bridge should show a success result")
+        }
+        XCTAssertEqual(session.completedSetPresentation,
+                       CompletedSetPresentation(heading: "All 7 boards cleared", replayLabel: "Replay board 1"))
+
+        controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-01")
+
+        await controller.flushPersistence()
+        let reader = try LocalSaveStore(titleID: "unscrew", root: root)
+        let saved = try await reader.load()
+        let allBoards = try BundledContent.load().levels.map(\.id).sorted()
+        XCTAssertEqual(saved.snapshot.progress.completedLevels, allBoards)
+    }
+
+    func testClearingLegacyBridgeWithOriginalFinalUnfinishedShowsOrdinaryResult() async throws {
+        let host = try await clearBridge(afterOriginalWins: 5)
+        let session = host.module.session
+        let controller = host.controller
+        guard case .result(_, .success) = controller.flow.state else {
+            return XCTFail("Clearing the bridge should show a success result")
+        }
+        XCTAssertNil(session.completedSetPresentation)
+        XCTAssertFalse(controller.progress.completedLevels.contains("level-06"))
+
+        controller.restart()
+        await waitUntil { session.playing }
+        XCTAssertEqual(session.level?.id, "level-06")
+        XCTAssertEqual(session.number, 7)
+    }
+
+    private func clearBridge(afterOriginalWins count: Int) async throws -> ModuleHost<UnscrewTitleModule> {
+        let originalBoards = ["level-01", "level-02", "level-03", "level-04", "level-05", "level-06"]
+        let store = try LocalSaveStore(titleID: "unscrew", root: root)
+        let initial = try await store.load()
+        let progress = SaveProgress(completedLevels: Array(originalBoards.prefix(count)),
+                                    unlockedLevels: Array(originalBoards.dropFirst()))
+        _ = try await store.save(settings: initial.snapshot.settings, progress: progress, generation: initial.generation)
+
+        let host = try await launch()
+        let session = host.module.session
+        let bridge = try XCTUnwrap(session.level)
+        XCTAssertEqual(bridge.id, "level-05b")
+        for cell in bridge.payload.solution {
+            session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+        }
+        return host
+    }
 }

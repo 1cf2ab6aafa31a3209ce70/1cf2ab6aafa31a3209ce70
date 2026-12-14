@@ -770,6 +770,51 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testLegacySaveCompletesSetAndReplaysBoardOne() throws {
+        let app = launch(["--ui-test-panel-legacy-complete", "--shell-large-text", "--shell-reduced-motion"])
+        wait(app, "save.progress")
+        let progress = app.staticTexts["save.progress"]
+        XCTAssertEqual(progress.label, "Completed levels: 6")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 6 of 7")
+
+        // Follow the bridge solution, addressing the new screw when a cell is uncovered.
+        let solution = [(3, [4, 24]), (4, [10, 11, 12]), (2, [0, 10, 20]), (0, [0, 2, 4]), (1, [20, 22, 24])]
+        for (panel, cells) in solution {
+            for cell in cells {
+                tap(app, "panel.screw.\(panel).\(cell)")
+            }
+        }
+        wait(app, "shell.result.success")
+        XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        capture("legacy-set-complete")
+        let completion = app.staticTexts["shell.result.success"]
+        let replay = app.buttons["shell.result.retry"]
+        let scroll = app.scrollViews["shell.scroll"]
+        let viewport = scroll.frame.intersection(app.windows.firstMatch.frame.insetBy(dx: 0, dy: 44))
+        XCTAssertEqual(completion.label, "All 7 boards cleared")
+        XCTAssertEqual(replay.label, "Replay board 1")
+        XCTAssertTrue(!completion.frame.isEmpty && viewport.contains(completion.frame))
+        XCTAssertTrue(!replay.frame.isEmpty && viewport.contains(replay.frame) && replay.isHittable)
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
+
+        replay.press(forDuration: 0.15)
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 1 of 7")
+        for cell in [11, 13] {
+            let screw = app.buttons["panel.screw.0.\(cell)"]
+            XCTAssertTrue(screw.isEnabled && screw.isHittable)
+        }
+        XCTAssertEqual(progress.label, "Completed levels: 7")
+        capture("legacy-set-replay")
+        app.terminate()
+        app.launch()
+        wait(app, "save.progress")
+        XCTAssertEqual(progress.label, "Completed levels: 7")
+    }
+
+    @MainActor
     private func assertUndoAvailable(_ app: XCUIApplication, beside warning: String? = nil, line: UInt = #line) {
         XCTAssertEqual(app.buttons.matching(identifier: "panel.undo").count, 1, line: line)
         let undo = app.buttons["panel.undo"]

@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.6 | Recognize a completed set when an original save clears the inserted board | Seed the original six completed boards, clear Board 6, then verify “All 7 boards cleared” and “Replay board 1.” Replay must open Board 1 with all seven wins saved. A save that still needs Board 7 should keep the ordinary Next board action. |
+| 10.7 | Read and play the final board in WoodCarpentry at the largest text size | Seed the first six authored clears in an owned fixture and select WoodCarpentry. Set dark appearance and system AX5 on phone and tablet. Check first contact, the rack, a covered screw becoming visible, and Undo. Capture the board and fix any observed readability or reachability failure. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -805,3 +805,28 @@ app-originated network activity. Both runs passed the artwork and
 Undo assertions in the interruption test.
 The unsigned iOS Release build passed capability and required-reason
 API checks. Its executable contained none of the fixture markers.
+
+### 10.6 · Complete the set from an original save · 2026-12-13
+
+A fixture with the six original wins opened the inserted Board 6.
+Clearing it saved all seven wins. The iPhone still showed “Board
+cleared” and the real-host Next action opened the already-cleared
+Board 7. The five-win fixture correctly advanced to an unfinished
+Board 7 through the ordinary result.
+
+The title now compares saved wins with the authored board IDs when
+it records the clear. A clear that finishes the set offers “All 7
+boards cleared” and “Replay board 1,” including when the last
+unfinished board is the inserted one. Replay uses the first board.
+The ordinary result remains available when more boards are needed
+or when a player clears an early board on a completed-set replay.
+
+On iPhone 12 and iPad (9th generation), 11 focused app-hosted and
+UI tests passed per device on iOS Simulator 26.0 (23A5287g) with
+Xcode 27.2 (27B52). The largest in-app Dynamic Type size showed the
+set heading and Replay in the first viewport. The result passed
+the hit region, element description and text clipping audits.
+Replay opened Board 1 and relaunch retained all seven wins.
+The nine content tests and unsigned Release build also passed.
+The Release capability and API checks passed, and the fixture
+flag was absent from the executable.
