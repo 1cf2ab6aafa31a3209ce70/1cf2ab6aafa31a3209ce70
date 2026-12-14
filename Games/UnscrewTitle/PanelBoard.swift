@@ -186,7 +186,7 @@ struct UnscrewTitleGameplayView: View {
                     #if DEBUG
                     .environment(\.panelReleaseInterruption, session.level?.id == "level-02" ? releaseInterruption : nil)
                     #endif
-                    .accessibilityHidden(!session.playing)
+                    .accessibilityHidden(true, isEnabled: !session.playing)
                 if displayingBoard {
                     if undoInHeading {
                         rack(game)

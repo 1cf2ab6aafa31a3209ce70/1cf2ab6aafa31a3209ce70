@@ -103,7 +103,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                     gameplayHost()
                         .disabled(holdsVictoryArtwork)
                         .allowsHitTesting(!holdsVictoryArtwork)
-                        .accessibilityHidden(holdsVictoryArtwork)
+                        .accessibilityHidden(true, isEnabled: holdsVictoryArtwork)
                 }
                 if controller.hasPersistence {
                     Text(saveStatus)
