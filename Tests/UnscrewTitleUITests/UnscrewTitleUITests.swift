@@ -189,6 +189,67 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testBoardThreeRestsAgainstPlusAndUndoRestoresBothPoses() throws {
+        let app = begin()
+        for screws in [["panel.screw.0.11", "panel.screw.0.13"],
+                       ["panel.screw.1.18", "panel.screw.1.8", "panel.screw.0.10", "panel.screw.0.13"]] {
+            for screw in screws { tap(app, screw) }
+            wait(app, "shell.result.success")
+            tap(app, "shell.result.retry")
+            wait(app, "shell.play")
+        }
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 3 of 7")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let firstBar = app.buttons["panel.screw.0.5"]
+        let barAnchor = app.buttons["panel.screw.0.8"]
+        let plusAnchor = app.buttons["panel.screw.1.16"]
+        let contact = "Bar panel is resting against another panel."
+        let opening = try XCTUnwrap(layout.value as? String)
+        let empty = try XCTUnwrap(rack.value as? String)
+        XCTAssertFalse(opening.contains(contact))
+        capture("board-three-before-contact")
+
+        tap(app, "panel.screw.0.5")
+        let resting = try XCTUnwrap(layout.value as? String)
+        XCTAssertTrue(resting.hasSuffix(contact), resting)
+        XCTAssertFalse(firstBar.exists)
+        XCTAssertTrue(barAnchor.isEnabled && plusAnchor.isEnabled)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        capture("board-three-contact")
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(firstBar.exists)
+        XCTAssertEqual(layout.value as? String, opening)
+        XCTAssertEqual(rack.value as? String, empty)
+
+        tap(app, "panel.screw.0.5")
+        XCTAssertEqual(layout.value as? String, resting)
+        tap(app, "panel.screw.0.8")
+        let released = try XCTUnwrap(layout.value as? String)
+        XCTAssertFalse(released.contains("Bar panel"))
+        XCTAssertFalse(barAnchor.exists)
+        XCTAssertEqual(rack.value as? String, empty)
+        capture("board-three-bar-released")
+
+        tap(app, "panel.undo")
+        XCTAssertTrue(barAnchor.exists && !firstBar.exists)
+        XCTAssertEqual(layout.value as? String, resting)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+
+        tap(app, "panel.screw.0.8")
+        tap(app, "panel.screw.1.19")
+        XCTAssertTrue(plusAnchor.isEnabled)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Plus")
+        tap(app, "panel.screw.1.16")
+        wait(app, "shell.result.success")
+        XCTAssertEqual(app.staticTexts["shell.result.success"].label, "Board cleared")
+        XCTAssertTrue(app.staticTexts["save.status"].wait(for: \.label, toEqual: "Local data saved", timeout: allowance))
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 3")
+    }
+
+    @MainActor
     func testBackgroundDuringPanelReleaseKeepsBoardAndUndo() throws {
         let app = begin(["--ui-test-panel-release-interruption"])
         tap(app, "panel.screw.0.11")
