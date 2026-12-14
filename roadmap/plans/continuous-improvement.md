@@ -1065,3 +1065,6 @@ Xcode 27.2 and iOS 26.0, including Board 3 with Reduce Motion and the
 iPhone largest-text audit. Unsigned iOS Release, foundation,
 bundle and capability checks passed. Release excludes the fixture.
 Live motion changes, iOS 18.0 and quiet-host runs remain open.
+
+The [wood screw game inventory](../audits/wood-screw-games-inventory.xlsx)
+tracks comparable mechanics, source evidence, and GameCore follow-ups.
