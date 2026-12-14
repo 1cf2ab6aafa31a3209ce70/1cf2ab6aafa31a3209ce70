@@ -71,7 +71,7 @@ struct UnscrewTitleGameplayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if DEBUG
     @Environment(\.panelReleaseInterruption) private var releaseInterruption
-    @State private var rapidSwingEvidence: String?
+    @State private var rapidSwingEvidence: (label: String, interruption: String)?
     #endif
 
     // Keep Undo in one place for the entire attempt, including before
@@ -147,11 +147,21 @@ struct UnscrewTitleGameplayView: View {
                     }
                     if session.level?.id == "level-03",
                        ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-swing") {
-                        Button("Replay quick taps", action: replayRapidSwing)
+                        Button("Replay quick taps") { replayRapidSwing() }
                             .accessibilityIdentifier("ui-test.panel-rapid-swing")
-                        if let rapidSwingEvidence {
-                            Text(rapidSwingEvidence)
-                                .accessibilityIdentifier("ui-test.panel-rapid-swing.evidence")
+                        if ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-swing-interruptions") {
+                            HStack {
+                                if let pauseGameplay {
+                                    Button("Replay and pause") {
+                                        replayRapidSwing(interruption: "Pause", then: pauseGameplay)
+                                    }
+                                    .accessibilityIdentifier("ui-test.panel-rapid-swing.pause")
+                                }
+                                Button("Replay and undo") {
+                                    replayRapidSwing(interruption: "Undo", then: session.undo)
+                                }
+                                .accessibilityIdentifier("ui-test.panel-rapid-swing.undo")
+                            }
                         }
                     }
                     #endif
@@ -194,8 +204,15 @@ struct UnscrewTitleGameplayView: View {
                         }
                     }
                 }
+                #if DEBUG
+                if session.level?.id == "level-03", let rapidSwingEvidence {
+                    Text(rapidSwingEvidence.label)
+                        .accessibilityValue(rapidSwingEvidence.interruption)
+                        .accessibilityIdentifier("ui-test.panel-rapid-swing.evidence")
+                }
+                #endif
                 PanelBoard(game: game, counts: counts, displayingBoard: displayingBoard,
-                           playing: session.playing,
+                           playing: session.playing, queuedScrew: session.queuedScrew,
                            reducedMotion: session.reducedMotion, remove: session.remove)
                     #if DEBUG
                     .environment(\.panelReleaseInterruption, session.level?.id == "level-02" ? releaseInterruption : nil)
@@ -250,7 +267,7 @@ struct UnscrewTitleGameplayView: View {
         }
     }
 
-    private func replayRapidSwing() {
+    private func replayRapidSwing(interruption: String = "", then: (@MainActor () -> Void)? = nil) {
         guard let request = session.request, let game = session.game, game.parked.isEmpty,
               let bar = game.exposed.first(where: { $0.panel == 0 && $0.cell == 8 }),
               let plus = game.exposed.first(where: { $0.panel == 1 && $0.cell == 16 }) else { return }
@@ -261,7 +278,9 @@ struct UnscrewTitleGameplayView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
             guard session.playing, session.request == request, session.game?.parked == [bar] else { return }
             session.remove(plus)
-            rapidSwingEvidence = session.game?.parked == [bar] ? "Queued during swing" : "Applied immediately"
+            let label = session.queuedScrew == plus ? "Queued during swing" : "Tap did not wait"
+            rapidSwingEvidence = (label, interruption)
+            then?()
         }
     }
     #endif
@@ -595,6 +614,7 @@ private struct PanelBoard: View {
     let counts: [PanelGame.PanelCount]
     let displayingBoard: Bool
     let playing: Bool
+    let queuedScrew: Screw?
     let reducedMotion: Bool
     let remove: (Screw) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -739,6 +759,7 @@ private struct PanelBoard: View {
                 ForEach(game.exposed, id: \.self) { screw in
                     let point = center(screw.cell, unit, inset)
                     let head = ScrewHead(panel: screw.panel, size: unit * 0.66)
+                    let isQueued = screw == queuedScrew
                     Group {
                         if playing {
                             Button { remove(screw) } label: {
@@ -746,13 +767,25 @@ private struct PanelBoard: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .disabled(game.outcome != .playing)
+                            .disabled(game.outcome != .playing || queuedScrew != nil)
                             .accessibilityLabel("\(PanelStyle.names[screw.panel]) panel, screw at row \(screw.cell / side + 1), column \(screw.cell % side + 1)")
-                            .accessibilityValue(counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
+                            .accessibilityValue(isQueued ? "Waiting for the swing to finish"
+                                                : counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
                             .accessibilityHint("Moves the screw to the rack")
                             .accessibilityIdentifier("panel.screw.\(screw.panel).\(screw.cell)")
                         } else {
                             head.frame(width: unit, height: unit).accessibilityHidden(true)
+                        }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if isQueued {
+                            Image(systemName: "hourglass")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.black)
+                                .frame(width: 18, height: 18)
+                                .background(.white, in: Circle())
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
                         }
                     }
                     // Keep the accessibility frame at the size of this cell.

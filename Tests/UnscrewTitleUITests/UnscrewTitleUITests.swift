@@ -369,6 +369,70 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testPendingBoardThreeSwingIsDiscardedOnPauseAndUndo() throws {
+        let app = launch(["--ui-test-panel-rapid-swing", "--ui-test-panel-rapid-swing-interruptions"])
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 2")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 3 of 7")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let bar = app.buttons["panel.screw.0.8"]
+        let plus = app.buttons["panel.screw.1.16"]
+        let blocked = app.staticTexts["panel.blocked"]
+        let undo = app.buttons["panel.undo"]
+        let evidence = app.staticTexts["ui-test.panel-rapid-swing.evidence"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        let empty = try XCTUnwrap(rack.value as? String)
+
+        func assertQueued(_ action: String, line: UInt = #line) {
+            // The action value ensures the second arm cannot reuse the first arm's evidence.
+            let predicate = NSPredicate(format: "exists == YES AND label == %@ AND value == %@",
+                                        "Queued during swing", action)
+            let observation = XCTNSPredicateExpectation(predicate: predicate, object: evidence)
+            XCTAssertEqual(XCTWaiter.wait(for: [observation], timeout: allowance), .completed,
+                           "Missing queued swing evidence for \(action)", line: line)
+        }
+
+        func assertOpening(line: UInt = #line) {
+            XCTAssertTrue(bar.exists && plus.exists, line: line)
+            XCTAssertEqual(layout.value as? String, opening, line: line)
+            XCTAssertEqual(rack.value as? String, empty, line: line)
+            XCTAssertFalse(blocked.exists || undo.isEnabled, line: line)
+        }
+
+        tap(app, "ui-test.panel-rapid-swing.pause")
+        wait(app, "shell.paused")
+        assertQueued("Pause")
+        tap(app, "shell.resume")
+        wait(app, "shell.play")
+        XCTAssertFalse(bar.exists || blocked.exists)
+        XCTAssertTrue(plus.exists && plus.isEnabled && plus.isHittable)
+        // Observe past the end of the interrupted swing before delivering a real tap.
+        XCTAssertFalse(plus.waitForNonExistence(timeout: 1), "Queued Plus played after Resume")
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        capture("board-three-pending-resumed")
+
+        plus.press(forDuration: 0.15)
+        wait(app, "panel.blocked")
+        XCTAssertFalse(plus.exists)
+        XCTAssertEqual(rack.value as? String, "2 of 2 holes filled. Bar, Plus")
+        tap(app, "panel.undo")
+        XCTAssertTrue(plus.exists && !bar.exists)
+        XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        tap(app, "panel.undo")
+        assertOpening()
+
+        tap(app, "ui-test.panel-rapid-swing.undo")
+        assertQueued("Undo")
+        XCTAssertFalse(plus.waitForNonExistence(timeout: 1), "Queued Plus played after Undo")
+        assertOpening()
+        capture("board-three-pending-undone")
+    }
+
+    @MainActor
     func testBackgroundDuringPanelReleaseKeepsBoardAndUndo() throws {
         let app = begin(["--ui-test-panel-release-interruption"])
         tap(app, "panel.screw.0.11")

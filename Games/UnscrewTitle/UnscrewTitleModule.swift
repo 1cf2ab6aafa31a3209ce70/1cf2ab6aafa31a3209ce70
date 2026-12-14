@@ -91,6 +91,7 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         }
     }
     @Published private(set) var game: PanelGame?
+    @Published private(set) var queuedScrew: Screw?
     private(set) var level: UnscrewContentLevel?
     private(set) var number = 0
     private(set) var total = 0
@@ -103,7 +104,6 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     private var showsSetCompletion = false
     private var finished = false
     private var activeSwings: [Int: UUID] = [:]
-    private var queuedScrew: Screw?
     private let loader: () async throws -> UnscrewContentCatalog
 
     var completedSetPresentation: CompletedSetPresentation? {
@@ -173,7 +173,7 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
 
     func undo() {
         guard playing, !finished, let previous = game else { return }
-        queuedScrew = nil
+        if queuedScrew != nil { queuedScrew = nil }
         var next = previous
         guard next.undo() else { return }
         present(next, after: previous)
@@ -207,7 +207,7 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     }
 
     private func discardPendingInput() {
-        queuedScrew = nil
+        if queuedScrew != nil { queuedScrew = nil }
         activeSwings.removeAll()
     }
 

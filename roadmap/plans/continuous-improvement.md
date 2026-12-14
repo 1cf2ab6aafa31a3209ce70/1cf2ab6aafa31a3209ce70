@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.13 | Verify a paused board discards an unplayed tap | Pause Board 3 after tapping Plus 16 while the Bar is still swinging. Resume and verify that Plus 16 stays installed, the rack still holds one Bar, and the next tap works normally. Check Restart or Undo while the tap waits. |
+| 10.14 | Keep rapid Undo smooth on Board 3 | Play both moves into the shared swing, then Undo twice before the first reverse swing settles. Review the recording for a jump as the shared path clears and verify the opening board and empty rack. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -972,3 +972,22 @@ Reduce Motion and the existing background-release regression. The
 unsigned Release passed bundle and capability checks and excludes
 the fixture. Pausing with a buffered tap still needs its own replay
 (10.13). The iOS 18.0 and quiet-host checks remain open.
+
+### 10.13 · Show and verify a waiting screw tap · 2026-12-14
+
+When a screw is queued during a swing, its button shows an hourglass
+and exposes a waiting status to accessibility. Other screws dim until
+the slot clears. Pause and Undo remain available.
+
+The Board 3 replay delivers Plus 16 during Bar 8's swing and confirms
+that Plus is queued before invoking Pause or Undo. Resume keeps one
+Bar in the rack and accepts a fresh Plus tap. Undo while waiting
+restores the opening and empties the rack. The uninterrupted replay
+verifies the waiting tap still plays at the end of the swing.
+
+The two targeted UI cases passed on iPhone 12 and iPad (9th generation)
+with Xcode 27.2 and iOS 26.0 in the default appearance. Recordings show
+the hourglass on Plus 16 on both screen sizes. The unsigned Release
+build omits the replay controls. Foundation, bundle and
+capability checks passed. The iOS 18.0 and quiet-host runs remain open.
+Next, check two quick Undos while the shared swing reverses (10.14).
