@@ -879,3 +879,30 @@ position after removing the upper screw. The unsigned iOS build
 passed the bundle, capability, required-reason API, localization,
 asset provenance and foundation checks. The updated iPhone 17 Pro
 preview opened with the same save bytes and three completed levels.
+
+### 10.10 · Panel collisions and pendulum motion · 2026-12-13
+
+The Board 3 recording showed the Bar crossing through the Plus.
+The Bar now stops against the Plus and keeps its last screw
+accessible. Removing a support can let another hinged panel keep
+swinging. Crossings at different authored depths stay playable.
+When two hinges move at once, their animations follow the same
+sequence of collision checks. A free hinge swings past vertical
+within its clearance and settles. After a fall contact, the released
+strip can tip over the support without occupying a rack slot.
+
+All 15 rules tests and the seven authored solutions passed. The
+search found additional resting states on Boards 3 and 5–7,
+while the counts of safe openings and safe two-move sequences on the
+last three boards stayed the same. Undo restores the supported and
+unsupported poses, and Reduce Motion uses the same settled rules.
+
+On Xcode 27.2 and iOS Simulator 26.0, five iPhone 12 and three
+iPad (9th generation) cases passed at `d7ada8c`. They cover Board 3
+contact, Undo, the saved win, and Reduce Motion. The phone also
+completed all seven boards and resumed after an interrupted drop.
+The final iPhone 17 Pro replay at `799ead6` passed with the revised
+fall draw order and captured the resting Bar. The unsigned Release
+and bundle checks passed. **Panel Shift Collisions** carries a
+byte-for-byte copy of the saved progress from **Panel Shift Preview**.
+The original simulator kept its open Board 4 attempt.
