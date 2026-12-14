@@ -6,6 +6,12 @@
 
 ## Scope and tasks
 
+The [working rules](../decisions/ADR-012-panel-shift.md) and
+[work log](../plans/continuous-improvement.md) cover the opening set.
+Run `swift run --package-path Games/UnscrewContent UnscrewContentValidator`
+to check the bundled layouts and replay each solution. For an edited copy,
+append its Resources directory to the command.
+
 1. Specify screw placement, panel overlap, supported removal order, hole occupancy, gravity/physics policy, win/fail states, and undo/restart behavior. Pick a deliberately small mechanic set for the first release.
 2. Implement a deterministic rules model for constraints and moves. Treat visual physics as presentation unless a physics outcome is part of the puzzle rules; if it is, define a reproducible simulation strategy.
 3. Build input and hit testing for small screws, clear animation and feedback, tutorial levels, accessible alternatives to precision dragging, and original audiovisual assets.

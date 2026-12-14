@@ -44,7 +44,7 @@ def settings(values):
     return "{ " + " ".join(f"{quoted(k)} = {quoted(v)};" for k, v in values.items()) + " }"
 
 
-def configs(name, extra):
+def configs(name, extra, *, debug=None):
     ids = []
     for config in ["Debug", "Release"]:
         values = {
@@ -64,6 +64,8 @@ def configs(name, extra):
             "CODE_SIGN_STYLE": "Automatic",
         }
         values.update(extra)
+        if config == "Debug" and debug:
+            values.update(debug)
         ids.append(add(f"{name}-{config}", f"isa = XCBuildConfiguration; name = {config}; buildSettings = {settings(values)};"))
     return add(f"{name}-config-list", f"isa = XCConfigurationList; buildConfigurations = {array(ids)}; defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;")
 
@@ -146,7 +148,11 @@ for title in TITLES:
         info_path = str(info_plist.relative_to(ROOT))
         app_settings["INFOPLIST_FILE"] = info_path
         refs.append(add(f"{name}-app-info", f"isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = {quoted(info_path)}; sourceTree = SOURCE_ROOT;"))
-    app_config = configs(f"{name}-app", app_settings)
+    # Xcode can link Debug package products dynamically. A manual launch
+    # must still find the embedded copies after DerivedData is gone.
+    app_config = configs(f"{name}-app", app_settings, debug={
+        "LD_RUNPATH_SEARCH_PATHS[sdk=iphonesimulator*]": "$(inherited) @executable_path/Frameworks",
+    })
     app = add(f"{name}-app-target", f"isa = PBXNativeTarget; name = {name}; productName = {name}; productReference = {app_ref}; productType = {quoted('com.apple.product-type.application')}; buildConfigurationList = {app_config}; buildPhases = {array([validation_phase, phases['app'], phases['app-frameworks'], phases['app-resources']])}; buildRules = (); dependencies = (); packageProductDependencies = {array(linked)};")
     proxy = add(f"{name}-app-proxy", f"isa = PBXContainerItemProxy; containerPortal = {project_id}; proxyType = 1; remoteGlobalIDString = {app}; remoteInfo = {name};")
     dependency = add(f"{name}-app-dependency", f"isa = PBXTargetDependency; target = {app}; targetProxy = {proxy};")

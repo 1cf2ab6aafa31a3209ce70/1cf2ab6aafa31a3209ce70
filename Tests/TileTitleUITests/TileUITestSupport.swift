@@ -47,17 +47,24 @@ extension XCTestCase {
         }
     }
 
-    /// Swipe the shell one step. A swipe that starts on the SpriteKit board
-    /// does not scroll, and at the largest text sizes the board can cover the
-    /// middle of the screen; then the swipe starts on the save status text.
+    /// Swipe beside the SpriteKit board when it covers the screen center.
+    /// Swiping the save label scales the gesture to its text height, which
+    /// can produce only 10 points of travel at standard size.
     @MainActor
     func dragShell(_ app: XCUIApplication, _ scroll: XCUIElement, towardEnd: Bool) {
         let board = app.otherElements["tile.board"]
-        let status = app.staticTexts["save.status"]
-        let center = CGPoint(x: scroll.frame.midX, y: scroll.frame.midY)
-        let onBoard = board.exists && board.frame.contains(center)
-        let target = onBoard && status.exists && status.isHittable ? status : scroll
-        if towardEnd { target.swipeUp() } else { target.swipeDown() }
+        let bounds = scroll.frame
+        if board.exists && board.frame.contains(CGPoint(x: bounds.midX, y: bounds.midY)) {
+            let x = (board.frame.minX - bounds.minX) / (2 * bounds.width)
+            let upper = scroll.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.36))
+            let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.64))
+            let start = towardEnd ? lower : upper
+            start.press(forDuration: 0.05, thenDragTo: towardEnd ? upper : lower)
+        } else if towardEnd {
+            scroll.swipeUp()
+        } else {
+            scroll.swipeDown()
+        }
     }
 
     @MainActor

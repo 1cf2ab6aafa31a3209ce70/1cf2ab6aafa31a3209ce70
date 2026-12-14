@@ -96,13 +96,12 @@ final class TileTitleSession: ObservableObject, ModuleSession {
         guard preparationEpoch == epoch, request.titleID == catalog.envelope.titleID else {
             throw ContentValidationError(message: "Superseded preparation or another title's catalog")
         }
-        // Restart, Try again and Play after leaving a board replay it; only a
-        // cleared board moves on.
-        let next: TileLevel
-        if let game, game.outcome != .cleared, let same = catalog.level(id: game.levelID) {
+        // A fresh or reset save starts at its first unfinished board.
+        // Once the set is complete, restart an uncleared replay in place.
+        var next = catalog.nextLevel(after: progress, following: game?.levelID)
+        if progress.completedLevels.contains(next.id),
+           let game, game.outcome != .cleared, let same = catalog.level(id: game.levelID) {
             next = same
-        } else {
-            next = catalog.nextLevel(after: progress, following: game?.levelID)
         }
         let number = (catalog.levels.firstIndex { $0.id == next.id } ?? 0) + 1
         staged = (request, next, number, catalog.levels.count)
@@ -282,6 +281,7 @@ struct TileControlsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ShellHeading("Clear the board", id: "shell.play")
+            BoardPauseButton(action: context.pause)
             if let game = session.game {
                 Text("Board \(session.levelNumber) of \(session.levelCount)")
                     .accessibilityIdentifier("tile.level")
@@ -319,8 +319,7 @@ struct TileControlsView: View {
                     }
                 }
             }
-            ShellActionButton("Pause", id: "shell.pause", action: context.pause)
-            ShellActionButton("End board", id: "shell.fail", action: session.fail)
+            EndBoardButton(action: session.fail)
         }
         .onChange(of: session.game?.outcome == .trayFull) { _, full in
             if full { UIAccessibility.post(notification: .announcement, argument: TileTeaching.trayFull) }

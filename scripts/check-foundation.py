@@ -133,7 +133,10 @@ def check_title_resources(title):
             f"{title.target}: string catalog must use English as its source language")
     catalog = directory / "Assets.xcassets"
     entries = sorted(path.name for path in catalog.iterdir() if path.name != ".DS_Store")
-    require(entries == ["AppIcon.appiconset", "Contents.json"], f"{title.target}: asset catalog holds only the app icon")
+    expected = {"AppIcon.appiconset", "Contents.json"}
+    if title.target == "UnscrewTitle":
+        expected.update({"PanelShiftHero.imageset", "PanelShiftLaunchColor.colorset", "PanelShiftLaunchMark.imageset"})
+    require(set(entries) == expected, f"{title.target}: asset catalog differs from its reviewed resources")
     icon_set = catalog / "AppIcon.appiconset"
     images = json.loads((icon_set / "Contents.json").read_text())["images"]
     require(len(images) == 1 and images[0].get("idiom") == "universal" and images[0].get("size") == "1024x1024",
@@ -211,6 +214,10 @@ def check_project():
             settings = objects[configuration]["buildSettings"]
             require(settings.get("PRODUCT_BUNDLE_IDENTIFIER") == title.bundle_identifier,
                     f"{title.target}: bundle identifier must match its manifest")
+            if objects[configuration]["name"] == "Debug":
+                paths = settings.get("LD_RUNPATH_SEARCH_PATHS[sdk=iphonesimulator*]", "").split()
+                require("@executable_path/Frameworks" in paths,
+                        f"{title.target}: Simulator must find bundled frameworks after removing build products")
     allowed_info = {
         "CFBundleDisplayName", "UIApplicationSceneManifest_Generation", "UILaunchScreen_Generation",
         "UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations_iPad",
@@ -232,9 +239,13 @@ def check_project():
     for path in sorted(reviewed_info):
         if (ROOT / path).is_file():
             info = plistlib.loads((ROOT / path).read_bytes())
-            require(info == {"UIApplicationSceneManifest": {
-                "UIApplicationSupportsMultipleScenes": False, "UISceneConfigurations": {}}},
-                f"{path} must retain the reviewed single-window scene configuration")
+            expected = {"UIApplicationSceneManifest": {
+                "UIApplicationSupportsMultipleScenes": False, "UISceneConfigurations": {}}}
+            if path == "Games/UnscrewTitle/Info.plist":
+                expected["UILaunchScreen"] = {"UIColorName": "PanelShiftLaunchColor",
+                                              "UIImageName": "PanelShiftLaunchMark",
+                                              "UIImageRespectsSafeAreaInsets": True}
+            require(info == expected, f"{path} differs from its reviewed scene and launch configuration")
 
 
 def source_without_comments(source):

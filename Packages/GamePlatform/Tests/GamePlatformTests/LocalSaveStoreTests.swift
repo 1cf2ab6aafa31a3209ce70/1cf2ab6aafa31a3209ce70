@@ -109,6 +109,123 @@ final class LocalSaveStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file("save.json")), Data("bad".utf8))
     }
 
+    @MainActor
+    private func controller(for writer: LocalSaveStore) -> ShellController {
+        ShellController(title: TitleRegistration(id: "practice", displayName: "Practice"), feedback: nil,
+                        preparation: {}, preparationFailureMessage: "Unable to load",
+                        prepareSession: {}, setPlaying: { _ in }, setReducedMotion: { _ in }, store: writer)
+    }
+
+    @MainActor
+    func testFailedSoundChangeStaysInMemoryUntilRetryPersistsIt() async throws {
+        let writer = try store()
+        let initial = try await writer.load()
+        let saved = try await writer.save(settings: ShellSettings(), progress: progress, generation: initial.generation)
+        let shell = controller(for: writer)
+        shell.finishSplash()
+        await shell.flushPersistence()
+        XCTAssertTrue(shell.flow.settings.soundEnabled)
+
+        // Block staging in this test's store without affecting reads of the saved preferences.
+        let pending = file("save.pending")
+        try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: false)
+        XCTAssertTrue(shell.updateSettings(sound: false))
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.flow.settings.soundEnabled)
+        XCTAssertTrue(shell.saveNeedsRetry)
+        XCTAssertEqual(shell.persistenceMessage, "Retry before closing the game.")
+        XCTAssertFalse(shell.canExportLocalData)
+        let beforeRetry = try await store().load()
+        XCTAssertEqual(beforeRetry.snapshot, saved.snapshot)
+        XCTAssertTrue(beforeRetry.snapshot.settings.soundEnabled)
+
+        try FileManager.default.removeItem(at: pending)
+        shell.retryPersistence()
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.saveNeedsRetry)
+        XCTAssertNil(shell.persistenceMessage)
+        XCTAssertTrue(shell.canExportLocalData)
+        let restored = try await store().load()
+        XCTAssertFalse(restored.snapshot.settings.soundEnabled)
+        XCTAssertEqual(restored.snapshot.progress, progress)
+    }
+
+    @MainActor
+    func testInterruptedConfirmationKeepsRetryUntilChangesCanBeExported() async throws {
+        let writer = try store()
+        let shell = controller(for: writer)
+        shell.finishSplash()
+        await shell.flushPersistence()
+        XCTAssertTrue(shell.canExportLocalData)
+        await writer.setInterruption(.currentPromoted)
+        XCTAssertTrue(shell.updateSettings(sound: false))
+        await shell.flushPersistence()
+        let committed = try await store().load()
+        XCTAssertFalse(committed.snapshot.settings.soundEnabled)
+        XCTAssertTrue(shell.saveNeedsRetry)
+        XCTAssertFalse(shell.canExportLocalData)
+        shell.reportExportFailure(LocalSaveError.invalidSnapshot)
+        XCTAssertEqual(shell.persistenceMessage, "Retry before closing the game.")
+
+        await writer.setInterruption(nil)
+        shell.retryPersistence()
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.saveNeedsRetry)
+        XCTAssertNil(shell.persistenceMessage)
+        XCTAssertTrue(shell.canExportLocalData)
+        let data = try await shell.exportLocalData()
+        XCTAssertFalse(try JSONDecoder().decode(SaveSnapshot.self, from: data).settings.soundEnabled)
+    }
+
+    @MainActor
+    func testFutureSaveDiscoveredDuringWriteRetryKeepsItsWarningAndBytes() async throws {
+        let writer = try store()
+        let shell = controller(for: writer)
+        shell.finishSplash()
+        await shell.flushPersistence()
+        XCTAssertTrue(shell.persistenceReady)
+        await writer.setAttributeFailure(true)
+        XCTAssertTrue(shell.updateSettings(sound: false))
+        // Export can begin while a write is queued and must recheck after it fails.
+        await expect(.invalidSnapshot) { _ = try await shell.exportLocalData() }
+        XCTAssertTrue(shell.saveNeedsRetry)
+        XCTAssertFalse(shell.canExportLocalData)
+
+        await writer.setAttributeFailure(false)
+        let future = try JSONEncoder().encode(SaveSnapshot(schemaVersion: 99, titleID: "practice"))
+        try future.write(to: file("save.json"))
+        shell.retryPersistence()
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.saveNeedsRetry)
+        XCTAssertFalse(shell.canExportLocalData)
+        shell.reportExportFailure(LocalSaveError.invalidSnapshot)
+        XCTAssertTrue(try XCTUnwrap(shell.persistenceMessage).contains("not supported"))
+        XCTAssertEqual(try Data(contentsOf: file("save.json")), future)
+    }
+
+    @MainActor
+    func testLoadAndDeletionIOFailuresAreNotPendingWrites() async throws {
+        let writer = try store()
+        let shell = controller(for: writer)
+        await writer.setAttributeFailure(true)
+        shell.finishSplash()
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.persistenceReady)
+        XCTAssertFalse(shell.saveNeedsRetry)
+        XCTAssertNotNil(shell.persistenceMessage)
+
+        await writer.setAttributeFailure(false)
+        shell.retryPersistence()
+        await shell.flushPersistence()
+        XCTAssertTrue(shell.persistenceReady)
+        await writer.setAttributeFailure(true)
+        shell.deleteLocalData()
+        await shell.flushPersistence()
+        XCTAssertFalse(shell.persistenceReady)
+        XCTAssertFalse(shell.saveNeedsRetry)
+        XCTAssertTrue(try XCTUnwrap(shell.persistenceMessage).contains("deletion"))
+    }
+
     func testFutureAndForeignCurrentAndBackupPreserved() async throws {
         for destination in ["save.json", "save.previous.json"] {
             for foreign in [false, true] {

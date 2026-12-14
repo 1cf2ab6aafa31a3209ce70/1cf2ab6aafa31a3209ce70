@@ -64,12 +64,18 @@ final class TileTitleUITests: XCTestCase {
         for index in [8, 9, 11, 0, 7, 4, 10] { tap(app, "tile.cell.\(index)") }
         waitFor(app.staticTexts["tile.full"])
         XCTAssertFalse(app.buttons["tile.cell.1"].exists, "A full tray offers no tile")
+        tap(app, "shell.fail")
+        waitFor(app.alerts.buttons["Keep playing"])
+        app.alerts.buttons["Keep playing"].tap()
+        waitFor(app.staticTexts["tile.full"])
         tap(app, "tile.undo")
         XCTAssertTrue(app.buttons["tile.cell.10"].waitForExistence(timeout: queryAllowance), "Undo puts the tile back")
         XCTAssertFalse(app.staticTexts["tile.full"].exists)
         tap(app, "tile.cell.10")
         waitFor(app.staticTexts["tile.full"])
         tap(app, "shell.fail")
+        waitFor(app.alerts.buttons["End board"])
+        app.alerts.buttons["End board"].tap()
         waitFor(app.staticTexts["shell.result.failure"])
         XCTAssertEqual(app.buttons["shell.result.retry"].label, "Try again")
         let progress = app.staticTexts["save.progress"]

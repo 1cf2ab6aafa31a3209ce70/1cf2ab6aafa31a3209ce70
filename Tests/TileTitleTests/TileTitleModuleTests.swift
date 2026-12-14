@@ -62,6 +62,35 @@ final class TileTitleModuleTests: XCTestCase {
         XCTAssertEqual(relaunched.module.session.game?.levelID, "intro-02", "Saved progress chooses the next board")
     }
 
+    func testDeleteLocalDataDiscardsPausedSecondBoard() async throws {
+        let host = try host()
+        await launchAndPlay(host)
+        let controller = host.controller
+        let session = host.module.session
+        for index in 0...5 { session.select(index) }
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.progress.completedLevels, ["intro-01"])
+        controller.restart()
+        await waitUntil { controller.flow.inputIsActive }
+        XCTAssertEqual(session.game?.levelID, "intro-02")
+        session.select(8)
+        XCTAssertEqual(session.game?.selections, 1)
+        controller.pause()
+        controller.restart()
+        await waitUntil { controller.flow.inputIsActive }
+        XCTAssertEqual(session.game?.levelID, "intro-02")
+        XCTAssertEqual(session.game?.selections, 0)
+
+        controller.pause()
+        controller.deleteLocalData()
+        await controller.flushPersistence()
+        XCTAssertEqual(controller.flow.state, .menu)
+        XCTAssertEqual(controller.progress, SaveProgress())
+        controller.start()
+        await waitUntil { controller.flow.inputIsActive }
+        XCTAssertEqual(session.game?.levelID, "intro-01")
+    }
+
     func testFullTrayStaysInPlayForUndoAndEndingItRecordsNothing() async throws {
         try await seed(SaveProgress(completedLevels: ["intro-01", "intro-02"]))
         let host = try host()

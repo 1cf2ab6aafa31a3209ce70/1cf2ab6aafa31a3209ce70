@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "level-03",
+  "gameType": "unscrew",
+  "contentVersion": 1,
+  "seed": 3,
+  "payload": {
+    "panels": [
+      {
+        "layer": 0,
+        "screws": [5, 8]
+      },
+      {
+        "layer": 0,
+        "screws": [16, 19]
+      }
+    ],
+    "holes": 2,
+    "solution": [16, 19, 5, 8],
+    "nextLevelIDs": [
+      "level-04"
+    ]
+  }
+}

@@ -10,6 +10,12 @@ After the merge, hosted iOS 26.5 and 18.0 on iPhone 12 geometry passed every cas
 
 ## Play page
 
+Pause now follows the play heading, before the tray summary and tile list.
+End board comes last. With a full tray, cancelling the confirmation keeps
+all seven tiles and the option to undo the last move. The recorded Epic
+09B results below describe the earlier layout.
+See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
+
 Above the board's tile buttons the play page shows the board's place ("Board 1 of 30"), one teaching line on each of the first three boards, the tiles left, the score and the tray in words ("Tray: 2 Leaf, Drop; 4 slots free"), then, once a move has been made, Undo. Below the board, the tray's seven slots repeat the same symbols; VoiceOver reads them as one element, "Tray", with the same words as its value. Each free tile is a button named by kind, row, column and layer ("Leaf, row 1, column 2, layer 1"); a tile on an odd layer sits between two rows and two columns and names both ("Sun, row 1 to 2, column 2 to 3, layer 2"). Its hint says whether it clears a triple and which tiles it frees. Covered tiles are drawn dimmed on the board and are not controls: no two free tiles share a row and column, because tiles that do overlap. A full tray keeps the play page: the notice "The tray is full. Undo a move, or end the board." appears above Undo, Undo becomes the prominent button, the tile buttons go away, and VoiceOver announces the notice.
 
 ## Results

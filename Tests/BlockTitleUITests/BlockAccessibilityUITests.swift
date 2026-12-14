@@ -18,19 +18,19 @@ final class BlockAccessibilityUITests: XCTestCase {
     /// the same entry in Games/BlockTitle/ACCESSIBILITY.md. All are in the
     /// shared settings sheet (`SharedShellSettingsView` in GamePlatform).
     static let excuses: [Excuse] = [
-        Excuse(page: "settings", type: .contrast, elements: ["settings.done", "-"],
-               tracked: "S-2 Done on the sheet's bar and an unresolved element below 4.5:1 in the settings sheet"),
+        Excuse(page: "settings", type: .contrast,
+               elements: ["settings.done", "-"] + (ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26
+                                                  ? ["Settings"] : []),
+               tracked: "S-2 Settings bar and unresolved contrast reports"),
         Excuse(page: "settings", type: .dynamicType,
                elements: ["settings.done", "Export local data", "Reset progress", "Delete local data",
-                          "Export creates a JSON copy using Files. A provider you choose may transfer that copy. "
-                          + "The developer receives nothing. Exported copies remain under your control after reset or deletion."],
+                          "Local data", "settings.storage", "settings.backup", "settings.storage-loss",
+                          "settings.export-copy", "settings.export-transfer", "settings.export-retention"],
                tracked: "S-3 settings rows reported as not scaling"),
         Excuse(page: "settings", type: .dynamicType, elements: ["-"],
                tracked: "S-3 unresolved settings element reported as not scaling (iPad)"),
         Excuse(page: "settings", type: .textClipped,
-               elements: ["Export local data", "Reset progress", "Delete local data", "-",
-                          "Export creates a JSON copy using Files. A provider you choose may transfer that copy. "
-                          + "The developer receives nothing. Exported copies remain under your control after reset or deletion."],
+               elements: ["Export local data", "Reset progress", "Delete local data", "-"],
                tracked: "S-3 settings rows reported as clipped at larger sizes"),
         Excuse(page: "settings", type: .elementDetection, elements: ["-"],
                tracked: "S-4 text the audit cannot match to an element in the iPad settings sheet"),
@@ -80,7 +80,7 @@ final class BlockAccessibilityUITests: XCTestCase {
         continueAfterFailure = false
         let app = launchBlockTitle(arguments: ["--ui-test-seed-accessibility-violation"])
         waitFor(app.buttons["seeded.violation"])
-        let findings = try audit(app, "menu-seeded", .all, through: app.buttons["shell.settings"])
+        let findings = try audit(app, "menu-seeded", .all, through: lastMenuElement(app))
         let seeded = findings.filter { $0.hasPrefix("FAIL") && $0.contains("seeded.violation") }
         XCTAssertFalse(seeded.isEmpty, "The audit gate did not report the seeded control: \(findings)")
     }
@@ -109,11 +109,10 @@ final class BlockAccessibilityUITests: XCTestCase {
             XCTAssertEqual(button.label, label)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Block button \(index) is a full-size target")
         }
-        // VoiceOver reads the play page top to bottom: heading, place, teaching,
-        // counts, blocks, actions; Undo joins above the blocks after a move.
-        let order = [heading, app.staticTexts["block.level"], app.staticTexts["block.teaching"],
+        // Pause precedes the board controls. End board follows the last move.
+        let order = [heading, app.buttons["shell.pause"], app.staticTexts["block.level"], app.staticTexts["block.teaching"],
                      app.staticTexts["block.remaining"], app.buttons["block.cell.3"],
-                     app.buttons["block.cell.8"], app.buttons["shell.pause"], app.buttons["shell.fail"]]
+                     app.buttons["block.cell.8"], app.buttons["shell.fail"]]
         XCTAssertEqual(app.staticTexts["block.level"].label, "Board 1 of 30")
         for (earlier, later) in zip(order, order.dropFirst()) {
             XCTAssertLessThan(earlier.frame.minY, later.frame.minY, "\(earlier) reads before \(later)")
@@ -167,7 +166,7 @@ final class BlockAccessibilityUITests: XCTestCase {
         let app = launchBlockTitle(arguments: arguments)
         switch flow {
         case .shell:
-            findings += try audit(app, "menu-\(suffix)", types, through: app.buttons["shell.settings"])
+            findings += try audit(app, "menu-\(suffix)", types, through: lastMenuElement(app))
 
             tap(app, "shell.settings")
             let form = app.collectionViews["settings.form"]
@@ -198,6 +197,9 @@ final class BlockAccessibilityUITests: XCTestCase {
             findings += try audit(app, "stuck-\(suffix)", types, through: app.buttons["shell.fail"])
 
             tap(app, "shell.fail")
+            waitFor(app.alerts.buttons["End board"])
+            attachScreen("block-end-\(suffix)")
+            app.alerts.buttons["End board"].tap()
             waitFor(app.staticTexts["shell.result.failure"])
             findings += try audit(app, "failure-\(suffix)", types, through: app.buttons["shell.result.menu"])
         }
@@ -298,6 +300,15 @@ final class BlockAccessibilityUITests: XCTestCase {
                       file: file, line: line)
         attachScreen("audit-\(screen)")
         return findings
+    }
+
+    @MainActor
+    private func lastMenuElement(_ app: XCUIApplication) -> XCUIElement {
+        let instructions = app.staticTexts["shell.menu.instructions"]
+        let settings = app.buttons["shell.settings"]
+        waitFor(instructions)
+        waitFor(settings)
+        return instructions.frame.maxY > settings.frame.maxY ? instructions : settings
     }
 
     @MainActor

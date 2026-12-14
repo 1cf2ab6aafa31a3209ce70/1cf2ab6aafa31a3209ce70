@@ -12,6 +12,14 @@ The interactive steps ran on 2026-10-21 on `681a507`, the integration branch aft
 
 The shell fixes for S-1, S-2, S-5 and S-7 were checked the same day on both geometries: both audit tests, the heading list and the Full Keyboard Access page changes with the scripts below, and every app-hosted and UI test of both titles through `scripts/test-mobile.sh`. The last of three full runs passed every case on the first attempt. In the two before it, the AX3 audit on iPhone 12 failed once each on contrast near the top of a page before any scroll, both audit attempts agreeing, and passed on XCTest's retry: first on Done on the settings sheet's bar, now excused under S-2, then on the app name above the menu, black on the page background. The second of those runs also lost its result bundle when `xcodebuild` hung for six minutes after the last test and the runner's 900-second cap stopped it. Watch the app-name report; a repeat needs the screen at the failing pass.
 
+## Board actions
+
+Pause now follows the play heading, before the counts and block buttons.
+End board comes last and asks before discarding the attempt. Choose Keep
+playing on the stuck second board, then Undo to restore the previous group.
+The historical keyboard and reading-order checks below predate this change.
+See the [board action checks](../../roadmap/audits/board-actions.md) for the current layout.
+
 ## Epic 09A play page
 
 [ADR-010](../../roadmap/decisions/ADR-010-block-match-rules.md) adds to the play page, above the blocks: the board's place ("Board 1 of 30"), one teaching line on each of the first three boards, and, once a move has been made, Undo. A board with no group left stays on the play page: the notice "No moves left. Undo a move, or end the board." appears above Undo, Undo becomes the prominent button, and VoiceOver announces the notice. End board leads to the failure page, now headed "Board ended", with Try again; the success page adds the score line and names its continue button Next board. The board keeps its grid's shape with cells up to 56 points, so an 8 × 8 board's cells take the full width (about 42 points on iPhone 12).
@@ -20,7 +28,7 @@ The shell fixes for S-1, S-2, S-5 and S-7 were checked the same day on both geom
 - **F-4 A dimmed Undo failed contrast.** Undo first showed on a fresh board as a disabled button; its dimmed label failed the contrast audit on the play page at the default size (`-`, unresolved, on both audit attempts). Undo now appears only once there is a move to take back. The block grid already reflows after every move, so its appearance moves nothing a player relies on. Owner: `Games/BlockTitle/BlockModule.swift`.
 
 - **Results.** Recorded 2026-10-21 with the environment above on new owned simulators, through `scripts/test-mobile.sh`. With the S-8 fix in place, all 16 Blocky Marty tests (7 app-hosted, 9 UI) and all 28 practice-title tests passed on both geometries on the first attempt, with no XCTest retry and no app-originated network activity. Every audit reported findings only on the settings sheet, all excused under S-2 and S-3; the play, stuck, success and failure pages reported none at either size on either geometry. One earlier, interrupted run repeated the app-name watch item from the shell fixes: at AX3 on iPhone 12 the stuck page's pass 0 reported the app name, black on the page background, below 4.5:1 on both audit attempts, and XCTest's retry passed; `xcodebuild` then hung after the last test and the runner's cap lost the result bundle. A repeated audit failure now attaches the screen, so the next occurrence keeps it.
-- **Not re-run.** The scripted keyboard and heading steps below predate these changes. Undo is the same shared `ShellActionButton` as Pause and End board, and the new lines are plain text, so the keyboard order is expected to follow the accessibility order the UI test checks; a keyboard pass over a stuck board is still to do. The stuck announcement needs VoiceOver speech, so it belongs to the [hardware check](../../docs/hardware-check.md). Both are [Polishing](../../roadmap/polishing.md) items, P-1 and P-2.
+- **Not re-run.** The scripted keyboard and heading steps below predate these changes. A keyboard pass over a stuck board, including both choices in the confirmation, is still to do. The stuck announcement needs VoiceOver speech, so it belongs to the [hardware check](../../docs/hardware-check.md). Both are [Polishing](../../roadmap/polishing.md) items, P-1 and P-2.
 
 ## Results
 
@@ -54,6 +62,13 @@ Block Match has no open title-owned action. The settings sheet belongs to the sh
 | S-6 | iPad (9th generation) geometry only: Full Keyboard Access cannot reach Done on the settings sheet. Tab, Shift-Tab and Control-Tab stay in the form, and the arrow keys stop at its first and last rows. Escape closes the sheet. On iPhone 12, Tab reaches Done. | Not yet known: repeat on an iPad before changing the toolbar item | Open; [Polishing](../../roadmap/polishing.md) P-4 |
 | S-7 | Every page has two headings: the app name, which `SharedShellView` draws with the header trait above every page, then the page heading. On Block Match's menu both read "Block Match". The checklist asks for one heading per page. | The app-name `Text` in `SharedShellView.body` no longer carries `.isHeader`; each page keeps its `ShellHeading` | Fixed |
 | S-8 | Scrolled page content passes under the transparent status bar, and its text runs into the clock. On hosted iOS 26.5 with iPhone 12 geometry, the default-size audit of the play page after one scroll reported unresolved "Potentially inaccessible text" on both audit attempts and on XCTest's retry; the attached screen showed "Blocky Marty" overlapping the clock (run [39688066051](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/39688066051)). | `SharedShellView` covers the status bar region with the page background, so scrolled content passes behind it. | Fixed: at the same scroll position locally, the app name now passes behind the backdrop and the clock stands clear; both titles' tests pass on both geometries |
+
+The [Panel Shift Settings check](../UnscrewTitle/ACCESSIBILITY.md#menu-settings-and-materials)
+covers the same sheet at standard and largest text sizes. The language
+value now uses the primary color, and the Settings bar stays opaque
+while scrolling. S-2 still records the named title and Done reports and
+unresolved contrast messages on iOS 26. The S-3 audit references use the
+stable identifiers of the shorter storage and export rows.
 
 ## Manual steps
 

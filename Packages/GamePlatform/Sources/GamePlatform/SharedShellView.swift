@@ -15,6 +15,14 @@ extension EnvironmentValues {
 }
 #endif
 
+/// Actions a title can place on its home screen. The shell still owns
+/// loading, data recovery and presenting Settings.
+public struct ShellHomeActions {
+    public let canStart: Bool
+    public let start: @MainActor () -> Void
+    public let showSettings: @MainActor () -> Void
+}
+
 /// Common mobile UI and lifecycle integration. A title supplies its renderer
 /// and active play controls as ordinary SwiftUI content, without a module protocol.
 @MainActor
@@ -23,59 +31,106 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var showingSettings = false
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    @State private var completedArtworkRequest: LoadRequest?
+    @State private var artworkDeadline: (request: LoadRequest, instant: ContinuousClock.Instant)?
     private let presentation: ShellPresentation
     private let forceReducedMotion: Bool
     private let resultSummary: () -> String?
+    private let completedSetPresentation: () -> CompletedSetPresentation?
+    private let successArtworkDuration: Duration?
+    private let home: ((ShellHomeActions) -> AnyView)?
     private let gameplayHost: () -> GameplayHost
     private let gameplayControls: (Bool) -> GameplayControls
 
     public init(controller: ShellController, presentation: ShellPresentation,
                 forceReducedMotion: Bool = false,
                 resultSummary: @escaping () -> String? = { nil },
+                completedSetPresentation: @escaping () -> CompletedSetPresentation? = { nil },
+                successArtworkDuration: Duration? = nil,
+                home: ((ShellHomeActions) -> AnyView)? = nil,
                 @ViewBuilder gameplayHost: @escaping () -> GameplayHost,
                 @ViewBuilder gameplayControls: @escaping (Bool) -> GameplayControls) {
         self.controller = controller
         self.presentation = presentation
         self.forceReducedMotion = forceReducedMotion
         self.resultSummary = resultSummary
+        self.completedSetPresentation = completedSetPresentation
+        self.successArtworkDuration = successArtworkDuration
+        self.home = home
         self.gameplayHost = gameplayHost
         self.gameplayControls = gameplayControls
     }
 
     private var reducesMotion: Bool { reduceMotion || forceReducedMotion }
+    private var canStart: Bool { controller.persistenceReady && !controller.recoveryRequired }
+
+    private var saveStatus: String {
+        if controller.isSaving { return "Saving local data…" }
+        if controller.saveNeedsRetry { return "Save not confirmed" }
+        return controller.persistenceMessage == nil && controller.persistenceReady
+            ? "Local data saved" : "Local data needs attention"
+    }
 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                // Each page's ShellHeading is its one heading; the title's
-                // name repeats above every page.
-                Text(controller.flow.title.displayName)
-                    .font(.largeTitle.bold())
+                if page == "menu", let home {
+                    home(ShellHomeActions(canStart: canStart, start: controller.start,
+                                          showSettings: { showingSettings = true }))
+                } else {
+                    let title = Text(controller.flow.title.displayName).font(.largeTitle.bold())
+                    if menuTitleIsHeading {
+                        title.accessibilityAddTraits(.isHeader).accessibilityIdentifier("shell.menu")
+                    } else {
+                        title
+                    }
+                }
+                // Keep Resume ahead of the frozen board and save details.
+                // The board stays mounted and the secondary actions stay last.
+                if case .paused(_, let reasons) = controller.flow.state {
+                    ShellHeading("Paused", id: "shell.paused")
+                    Text(reasons.contains(.audioInterruption) ? presentation.audioPauseMessage : presentation.pauseMessage)
+                    if let message = controller.resumeMessage {
+                        Text(message).foregroundStyle(.secondary)
+                    }
+                    ShellActionButton("Resume", id: "shell.resume", prominent: true, action: controller.resume)
+                        .disabled(reasons.contains(.applicationInactive))
+                }
                 if showsGameplayHost {
                     gameplayHost()
+                        .disabled(holdsVictoryArtwork)
+                        .allowsHitTesting(!holdsVictoryArtwork)
+                        .accessibilityHidden(true, isEnabled: holdsVictoryArtwork)
                 }
                 if controller.hasPersistence {
-                    Text(controller.isSaving ? "Saving local data…" : (controller.persistenceMessage == nil && controller.persistenceReady ? "Local data saved" : "Local data needs attention"))
+                    Text(saveStatus)
                         .accessibilityIdentifier("save.status")
                     if let message = controller.persistenceMessage {
                         Text(message).accessibilityIdentifier("save.message")
                         if controller.recoveryRequired {
                             ShellActionButton("Use recovered save", id: "save.recover", action: controller.acknowledgeRecovery)
                         } else {
-                            ShellActionButton("Retry local data", id: "save.retry", action: controller.retryPersistence)
+                            ShellActionButton(controller.saveNeedsRetry ? "Retry save" : "Retry local data",
+                                              id: "save.retry", action: controller.retryPersistence)
+                                .disabled(controller.isSaving)
                         }
                     }
-                    if !controller.progress.completedLevels.isEmpty {
+                    if displayedSetCompletion == nil && !controller.progress.completedLevels.isEmpty {
                         Text("Completed levels: \(controller.progress.completedLevels.count)").accessibilityIdentifier("save.progress")
                     }
                 }
-                content
+                if !holdsVictoryArtwork && (page != "menu" || home == nil) {
+                    content
+                }
             }
             .frame(maxWidth: 640, alignment: .leading)
             .padding(24)
             .frame(maxWidth: .infinity)
         }
+        .scrollPosition($scrollPosition)
         .accessibilityIdentifier("shell.scroll")
         .background(Color(.systemGroupedBackground))
         .overlay(alignment: .top) {
@@ -94,6 +149,9 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             // set on the title's root view reaches it only through here.
             SharedShellSettingsView(controller: controller, presentation: presentation)
                 .dynamicTypeSize(dynamicTypeSize)
+                // Leave room for a save warning below Feedback even when
+                // the player increases text size with Settings open.
+                .presentationSizing(.page)
         }
         .onAppear {
             controller.finishSplash()
@@ -104,8 +162,22 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         }
         .onChange(of: reducesMotion) { _, enabled in
             controller.setReducedMotion(enabled)
+            if enabled, let request = winningArtworkRequest {
+                completedArtworkRequest = request
+            }
         }
-        .onChange(of: page) { _, _ in
+        .task(id: winningArtworkRequest) {
+            await waitForVictoryArtwork()
+        }
+        .onChange(of: visiblePage) { _, _ in
+            // Keep the final board position and defer focus until the result is shown.
+            guard !holdsVictoryArtwork else { return }
+            // Start compact menus and results with their first actions in view.
+            // Moves, save updates and changes in pause reasons keep their offset.
+            if showsGameplayHost || (page == "menu" && home != nil) || winningArtworkRequest != nil
+                || (usesCompactAccessibilityLayout && (page == "menu" || page == "result")) {
+                scrollPosition.scrollTo(edge: .top)
+            }
             // A page change removes the control that has keyboard focus. Left
             // alone, Full Keyboard Access keeps its highlight on the removed
             // control whenever nothing takes its place, so ask the focus system
@@ -122,6 +194,24 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
         }
     }
 
+    private var usesCompactAccessibilityLayout: Bool {
+        widthClass == .compact && dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var menuTitleIsHeading: Bool {
+        usesCompactAccessibilityLayout && page == "menu"
+            && controller.flow.title.displayName == presentation.menuHeading
+    }
+
+    private var menuInstructions: some View {
+        Text(presentation.menuMessage).accessibilityIdentifier("shell.menu.instructions")
+    }
+
+    private var displayedSetCompletion: CompletedSetPresentation? {
+        guard case .result(_, .success) = controller.flow.state else { return nil }
+        return completedSetPresentation()
+    }
+
     @ViewBuilder
     private var content: some View {
         switch controller.flow.state {
@@ -130,11 +220,14 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 .accessibilityIdentifier("shell.splash")
         case .menu:
             VStack(alignment: .leading, spacing: 20) {
-                ShellHeading(presentation.menuHeading, id: "shell.menu")
-                Text(presentation.menuMessage)
+                if !menuTitleIsHeading {
+                    ShellHeading(presentation.menuHeading, id: "shell.menu")
+                }
+                if !usesCompactAccessibilityLayout { menuInstructions }
                 ShellActionButton(presentation.startLabel, id: "shell.start", prominent: true, action: controller.start)
-                    .disabled(!controller.persistenceReady || controller.recoveryRequired)
+                    .disabled(!canStart)
                 ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
+                if usesCompactAccessibilityLayout { menuInstructions }
             }
         case .loading:
             ProgressView(presentation.loadingMessage)
@@ -142,26 +235,30 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
             ShellActionButton("Back to menu", id: "shell.menu.back", action: controller.returnToMenu)
         case .playing:
             gameplayControls(reducesMotion)
-        case .paused(_, let reasons):
-            ShellHeading("Paused", id: "shell.paused")
-            Text(reasons.contains(.audioInterruption) ? presentation.audioPauseMessage : presentation.pauseMessage)
-            if let message = controller.resumeMessage {
-                Text(message).foregroundStyle(.secondary)
-            }
-            ShellActionButton("Resume", id: "shell.resume", prominent: true, action: controller.resume)
-                .disabled(reasons.contains(.applicationInactive))
+        case .paused:
             ShellActionButton(presentation.restartLabel, id: "shell.restart", action: controller.restart)
             ShellActionButton("Settings", id: "shell.settings") { showingSettings = true }
             ShellActionButton("Back to menu", id: "shell.menu.back", action: controller.returnToMenu)
         case .result(_, let outcome):
-            ShellHeading(outcome == .success ? presentation.successHeading : presentation.failureHeading,
+            let completion = displayedSetCompletion
+            let summary = resultSummary()
+            let heading = outcome == .success ? presentation.successHeading : presentation.failureHeading
+            let retryLabel = outcome == .success ? presentation.successRetryLabel : presentation.retryLabel
+            let message = outcome == .success ? presentation.successMessage : presentation.failureMessage
+            let actionBeforeMessage = usesCompactAccessibilityLayout && completion == nil && summary == nil
+            ShellHeading(completion?.heading ?? heading,
                          id: outcome == .success ? "shell.result.success" : "shell.result.failure")
-            Text(outcome == .success ? presentation.successMessage : presentation.failureMessage)
-            if let summary = resultSummary() {
+            if completion == nil && !actionBeforeMessage {
+                Text(message)
+            }
+            if let summary {
                 Text(summary).accessibilityIdentifier("shell.result.summary")
             }
-            ShellActionButton(outcome == .success ? presentation.successRetryLabel : presentation.retryLabel,
+            ShellActionButton(completion?.replayLabel ?? retryLabel,
                               id: "shell.result.retry", prominent: true, action: controller.restart)
+            if actionBeforeMessage {
+                Text(message)
+            }
             ShellActionButton("Back to menu", id: "shell.result.menu", action: controller.returnToMenu)
         case .loadFailed(_, let message):
             ShellHeading("Unable to start", id: "shell.load-error")
@@ -187,8 +284,46 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     private var showsGameplayHost: Bool {
         switch controller.flow.state {
         case .playing, .paused: return true
-        default: return false
+        default: return holdsVictoryArtwork
         }
+    }
+
+    private var winningArtworkRequest: LoadRequest? {
+        guard let successArtworkDuration, successArtworkDuration > .zero,
+              case .result(let request, .success) = controller.flow.state else { return nil }
+        return request
+    }
+
+    private var holdsVictoryArtwork: Bool {
+        guard let request = winningArtworkRequest else { return false }
+        return !reducesMotion && completedArtworkRequest != request
+    }
+
+    private var visiblePage: String {
+        holdsVictoryArtwork ? "victory artwork" : page
+    }
+
+    private func waitForVictoryArtwork() async {
+        guard let request = winningArtworkRequest, let duration = successArtworkDuration,
+              completedArtworkRequest != request else { return }
+        if !reducesMotion {
+            // Reuse the deadline if SwiftUI cancels and recreates the task.
+            let clock = ContinuousClock()
+            let deadline: ContinuousClock.Instant
+            if let artworkDeadline, artworkDeadline.request == request {
+                deadline = artworkDeadline.instant
+            } else {
+                deadline = clock.now.advanced(by: duration)
+                artworkDeadline = (request, deadline)
+            }
+            do {
+                try await clock.sleep(until: deadline, tolerance: nil)
+            } catch {
+                return
+            }
+        }
+        guard !Task.isCancelled, winningArtworkRequest == request else { return }
+        completedArtworkRequest = request
     }
 }
 
@@ -229,6 +364,65 @@ public struct ShellActionButton: View {
     }
 }
 
+/// Put Pause ahead of long lists of moves so it stays within easy reach.
+public struct BoardPauseButton: View {
+    private let pause: @MainActor () -> Void
+
+    public init(action: @escaping @MainActor () -> Void) {
+        pause = action
+    }
+
+    public var body: some View {
+        Button(action: pause) {
+            Label("Pause", systemImage: "pause.fill")
+                .font(.headline)
+                // Hierarchical .primary inherits the low-contrast button tint.
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, 4)
+        }
+        .buttonStyle(.bordered)
+        .tint(.teal)
+        .accessibilityIdentifier("shell.pause")
+        .accessibilityHint("Resume from the same position.")
+    }
+}
+
+/// Keep the decision local to the play page. Cancelling leaves the current
+/// session and its undo history untouched.
+public struct EndBoardButton: View {
+    private let end: @MainActor () -> Void
+    @State private var confirming = false
+
+    public init(action: @escaping @MainActor () -> Void) {
+        end = action
+    }
+
+    public var body: some View {
+        Button { confirming = true } label: {
+            Label {
+                Text("End board").foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: "xmark.circle").foregroundStyle(.red)
+            }
+            .font(.body)
+            .frame(minHeight: 44)
+            .padding(.horizontal, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("shell.fail")
+        .accessibilityHint("Asks before discarding this attempt.")
+        .frame(maxWidth: .infinity)
+        .alert("End this board?", isPresented: $confirming) {
+            Button("Keep playing", role: .cancel) {}
+            Button("End board", role: .destructive, action: end)
+        } message: {
+            Text("You can’t resume this attempt.")
+        }
+    }
+}
+
 public struct ShellHeading: View {
     private let title: String
     private let identifier: String
@@ -248,11 +442,29 @@ private struct SharedShellSettingsView: View {
     @ObservedObject var controller: ShellController
     let presentation: ShellPresentation
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var confirmation: LocalDataAction?
     @State private var exportDocument: SaveExportDocument?
     @State private var showingExporter = false
 
     var body: some View {
+        ScrollViewReader { scroll in
+            settingsPage
+                .onChange(of: revealRetry, initial: true) { _, reveal in
+                    // Keep Feedback first. On narrow screens the warning
+                    // appears below the fold at accessibility text sizes.
+                    if reveal { scroll.scrollTo(SettingsSaveWarning.retryID) }
+                }
+        }
+    }
+
+    private var revealRetry: Bool {
+        widthClass == .compact && textSize.isAccessibilitySize
+            && controller.saveNeedsRetry && !controller.isSaving
+    }
+
+    private var settingsPage: some View {
         NavigationStack {
             Form {
                 Section {
@@ -269,21 +481,58 @@ private struct SharedShellSettingsView: View {
                     SettingsHeader(title: "Feedback")
                 }
                 .disabled(!controller.persistenceReady || controller.recoveryRequired)
+                SettingsSaveWarning(controller: controller)
                 Section {
-                    LabeledContent("Language", value: presentation.languageName)
+                    LabeledContent("Language") {
+                        Text(presentation.languageName).foregroundStyle(Color.primary)
+                    }
                     Text(presentation.languageMessage)
                 } header: {
                     SettingsHeader(title: "Language")
                 }
+                if let fallback = presentation.materialOptions.first {
+                    let options = presentation.materialOptions
+                    let selected = options.first { $0.id == controller.flow.settings.materialID } ?? fallback
+                    Section {
+                        NavigationLink {
+                            MaterialSettingsView(controller: controller, options: options, fallback: fallback)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Materials")
+                                Text(selected.displayLabel).foregroundStyle(Color.primary)
+                            }
+                        }
+                        .accessibilityLabel("Materials")
+                        .accessibilityValue(selected.label)
+                        .accessibilityIdentifier("settings.materials")
+                    }
+                    .disabled(!controller.persistenceReady || controller.recoveryRequired)
+                }
                 Section {
-                    Text(controller.hasPersistence ? "Settings and progress are saved on this device. Automatic backup and sync are disabled. Uninstalling the app or losing the device can erase them." : "Settings apply to this session and reset when the app closes.")
+                    if controller.hasPersistence {
+                        Text("Settings and progress stay on this device.")
+                            .accessibilityIdentifier("settings.storage")
+                        Text("Automatic backup and sync are disabled.")
+                            .accessibilityIdentifier("settings.backup")
+                        Text("Uninstalling the app or losing this device can erase local data.")
+                            .accessibilityIdentifier("settings.storage-loss")
+                    } else {
+                        Text("Settings apply to this session and reset when the app closes.")
+                    }
                 }
                 if controller.hasPersistence {
                     Section {
-                        if let message = controller.persistenceMessage {
+                        if controller.saveNeedsRetry {
+                            Text("Retry the save before exporting your changes.")
+                        } else if let message = controller.persistenceMessage {
                             Text(message).accessibilityIdentifier("settings.save-message")
                         }
-                        Text("Export creates a JSON copy using Files. A provider you choose may transfer that copy. The developer receives nothing. Exported copies remain under your control after reset or deletion.")
+                        Text("Export saves a JSON copy in Files.")
+                            .accessibilityIdentifier("settings.export-copy")
+                        Text("Your chosen Files provider may transfer the copy. The developer receives nothing.")
+                            .accessibilityIdentifier("settings.export-transfer")
+                        Text("You keep control of exported copies after resetting or deleting local data.")
+                            .accessibilityIdentifier("settings.export-retention")
                         Button {
                             Task {
                                 do {
@@ -294,7 +543,7 @@ private struct SharedShellSettingsView: View {
                         } label: {
                             LocalDataLabel(title: "Export local data", symbol: "square.and.arrow.up")
                         }.accessibilityIdentifier("save.export")
-                            .disabled(!controller.persistenceReady || controller.recoveryRequired || controller.isSaving)
+                            .disabled(!controller.canExportLocalData)
                         Button(role: .destructive) { confirmation = .reset } label: {
                             LocalDataLabel(title: "Reset progress", symbol: "arrow.counterclockwise")
                         }.accessibilityIdentifier("save.reset")
@@ -308,6 +557,8 @@ private struct SharedShellSettingsView: View {
             }
             .accessibilityIdentifier("settings.form")
             .navigationTitle("Settings")
+            .toolbarBackground(Color(.systemGroupedBackground), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .alert(confirmation == .delete ? "Delete local data?" : "Reset progress?", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })) {
                 Button("Cancel", role: .cancel) { confirmation = nil }
                 Button(confirmation == .delete ? "Delete local data" : "Reset progress", role: .destructive) {
@@ -315,7 +566,7 @@ private struct SharedShellSettingsView: View {
                     confirmation = nil
                 }
             } message: {
-                Text(confirmation == .delete ? "Remove this title’s progress, preferences and recovery files from this device. Other titles and exported copies are unchanged." : "Remove this title’s progress and close the current session. Keep sound, music, haptics and language preferences. This cannot be undone.")
+                Text(confirmation == .delete ? "Remove this title’s progress, preferences and recovery files from this device. Other titles and exported copies are unchanged." : "Remove this title’s progress and close the current session. Keep all preferences. This cannot be undone.")
             }
             .fileExporter(isPresented: $showingExporter, document: exportDocument, contentType: .json, defaultFilename: "\(controller.flow.title.id)-save") { result in
                 if case .failure(let error) = result { controller.reportExportFailure(error) }
@@ -339,6 +590,77 @@ private struct SharedShellSettingsView: View {
             traits.userInterfaceStyle == .dark ? UIColor(red: 0.39, green: 0.69, blue: 1, alpha: 1)
                 : UIColor(red: 0, green: 0.35, blue: 0.8, alpha: 1)
         })
+    }
+}
+
+@MainActor
+private struct SettingsSaveWarning: View {
+    static let retryID = "settings.save-retry"
+    @ObservedObject var controller: ShellController
+    var retryScrollID = SettingsSaveWarning.retryID
+
+    var body: some View {
+        if controller.saveNeedsRetry, let message = controller.persistenceMessage {
+            Section {
+                Text("Save not confirmed. \(message)")
+                    .accessibilityIdentifier("settings.save-message")
+                ShellActionButton("Retry save", id: Self.retryID, action: controller.retryPersistence)
+                    .disabled(controller.isSaving)
+                    .id(retryScrollID)
+            }
+        }
+    }
+}
+
+@MainActor
+private struct MaterialSettingsView: View {
+    private static let retryScrollID = "materials.save-retry"
+    @ObservedObject var controller: ShellController
+    let options: [ShellMaterialOption]
+    let fallback: ShellMaterialOption
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            materialsForm
+                .onChange(of: controller.saveNeedsRetry, initial: true) { _, reveal in
+                    if reveal { scroll.scrollTo(Self.retryScrollID) }
+                }
+        }
+        .navigationTitle("Materials")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var materialsForm: some View {
+        let selected = options.first { $0.id == controller.flow.settings.materialID } ?? fallback
+        return Form {
+            if !controller.saveNeedsRetry, let message = controller.persistenceMessage {
+                Section {
+                    Text(message).accessibilityIdentifier("settings.save-message")
+                }
+            }
+            SettingsSaveWarning(controller: controller, retryScrollID: Self.retryScrollID)
+            Section {
+                ForEach(options) { option in
+                    Button {
+                        if option.id != selected.id { controller.updateSettings(materialID: option.id) }
+                    } label: {
+                        HStack {
+                            Text(option.displayLabel).foregroundStyle(Color.primary)
+                            Spacer()
+                            if option.id == selected.id {
+                                Image(systemName: "checkmark")
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                    .accessibilityLabel(option.label)
+                    .accessibilityIdentifier("settings.material.\(option.label)")
+                    .accessibilityAddTraits(option.id == selected.id ? .isSelected : [])
+                }
+            }
+            .disabled(!controller.persistenceReady || controller.recoveryRequired)
+        }
+        .accessibilityIdentifier("settings.materials-form")
     }
 }
 

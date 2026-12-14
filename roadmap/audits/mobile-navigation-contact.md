@@ -178,6 +178,252 @@ The [promotion PR 28 run 39295644183](https://github.com/1cf2ab6aafa31a3209ce70/
 
 The collector now counts a failed run whose message names this launch timeout as explained, and records the count as `launchTimeouts` in `<model>-retries.json`. Against the retained bundles, it explains this retry and leaves the N09 classification unchanged.
 
+## N11 short swipes on the paused page
+
+On 2026-12-12 during [10.3e](board-actions.md#resume-before-the-board), the paused
+Blocky Marty board covered the middle of the iPhone 12 screen at standard
+size. The UI test avoided starting a swipe on SpriteKit by swiping on the
+save label. Both attempts at `testAuditsPassOnShellPagesAtDefaultTextSize`
+left Back to menu hittable but extending to y = 848.67 in an 844-point
+window. The AX3 case passed. The earlier N06 entry in the same iOS 26.0
+bundle occurred at 17:27:01, before either default-size attempt. The
+later backboardd events show touches delivered to BlockTitle.
+
+In the exported XCTest attachments, examine the coordinate pairs in
+the synthesized events. All 32 save-label gestures ran from y = 573.67
+to y = 563.33 in about 10 ms. The scroll view gestures travelled 200
+points. In both SpriteKit puzzles the helper now drags vertically in the
+margin beside a centered board, using the scroll view height to set the
+distance. The full-frame assertion, audit criteria and retry limits stay
+unchanged. See the [audit results](board-actions.md#resume-before-the-board).
+
+## System banner over the Few Tiles title
+
+On 2026-12-12 during [10.3c](board-actions.md#native-confirmation-at-system-text-sizes),
+the iPad 9 simulator at system AX3 reported low contrast on “Few Tiles”
+twice on the success page. The log scan found no input fault. In
+`audit-fail-success-large-text-pass0` a system notification overlaps
+the reported title frame (85, 56, 222, 62.5). The same test passed on
+retry with the banner gone. The alert appeared later in the test.
+No contrast exception or retry change was added.
+
+## Settings retry at the largest text size
+
+During [10.3g](board-actions.md#retry-an-unconfirmed-save) on 2026-12-12,
+a temporary iPhone 12 check compared the edges of two adjacent Settings
+rows. They differed by less than a trillionth of a point. The check now
+compares rounded edges. On the next attempt the clipping audit flagged
+the Retry save label with its arrow icon. The capture showed the full
+words with little space left. Settings now uses the same full-width
+button as the result screen.
+
+The full-width button passed the phone check. On iPad 9 the
+supplemental AX5 Settings audit reported clipping without an element
+or frame, including on retry. An initial attempt to align the views
+lost the Haptics anchor while scrolling and did not reliably clear the
+active fixture. Exclude that run from the recovery evidence.
+
+In a separate comparison, drag the form up 320 points and let it
+settle for one second. Haptics started at y = 317 in each state.
+XCTest reported one unnamed clip before changing Sound effects, three
+with a blocked save and one after retry and relaunch. In both captures
+Music extends under the navigation bar. With the warning, the Language
+heading reaches the lower sheet edge. The warning and button fit
+between y = 445.5 and 778.5, below the navigation bar and above the
+sheet edge at 860. No input fault appeared in the simulator
+log. The first post-audit event at (405, 585.75) landed above the
+visible button after the sheet shifted. On the next run the event at
+(405, 654.75) reached it and the muted setting survived relaunch.
+
+The raw audit still failed. The [S-3 observations](../../Games/BlockTitle/ACCESSIBILITY.md)
+at AX3 do not identify these AX5 reports. No exception was added.
+See the [10.3i background comparison](#space-for-the-settings-warning)
+and the separate check of the action without the audit moving the form.
+
+## Bottom screw on board 7
+
+On 2026-12-12 during [10.3g](board-actions.md#retry-an-unconfirmed-save),
+the first iPhone 12 run of
+`testCountsOnLayeredBoardsAndLargestTextRelaunch` failed on the
+postcondition that `panel.screw.2.22` had disappeared. The input
+scanner found no dropped contact. The archived event targeted
+(195, 838.67) for 150 ms in a 390 × 844 window. The simulator recorded
+one down and one up for Panel Shift, flagged as from the edge.
+
+The recording ends with just the top of the lower bar visible. Its
+middle screw is below the screen. The helper stopped scrolling when
+XCTest called the button hittable. The same test passed on retry.
+The [10.3h test](../../Games/UnscrewTitle/ACCESSIBILITY.md#bottom-row-on-board-7)
+now checks the full opening targets before pressing any of them. It
+presses each screw once, directly, and checks its return after Undo.
+
+The first full iPhone 12 run with shorter prompts failed the new
+opening audit twice. No simulator input fault appeared in the log.
+Both element captures showed the entire two-line prompt. Its
+accessibility label still contained the longer sentence. Moving the
+explanation to the accessibility hint let the label follow the visible
+text. The same clipping audit then passed on the phone, with identical
+opening pixels below the top 50 points. No exception was added.
+
+The [253-file digest](panel-counts.md#integrated-checks-on-2026-12-12)
+was `1550e2468e1ff27e8a9cba5010b517626df70e32f56125a6527f71ef01fb041b`
+for the final runs. Only `PanelBoard.swift` and `UnscrewTitleUITests.swift`
+changed among those inputs since `f3f6803`. On Xcode 27.2 (27B52) and
+iOS Simulator 26.0 (23A5287g), the full Panel Shift suite passed on
+iPhone 12 and iPad (9th generation). The same case ran separately on
+the phone, then on both devices with system text set to AX5 before
+the first board. Each run passed on the first attempt. Across the five
+device runs the network observer found no app activity in 2,835 samples.
+The longest sampling gap was 5.918 seconds.
+
+## Space for the Settings warning
+
+For 10.3i, open Panel Shift → Settings on iPad (9th generation) in
+portrait at system AX5. Change Sound effects while the first save is
+blocked in a disposable fixture. The original form ran from y = 210 to
+860. The explanation extended to 963.5 and Retry save ended at 1079.
+Even without an error, the Language cell extended to 973. The new
+`testMenuSettingsAtLargestTextSize` caught that last case twice on the
+original shell.
+
+### Separating the sheet from its background
+
+In a temporary copy of `1f79ed0`, compare the same form over the menu
+and over a plain background with only the presenting scroll view
+transparent. Drag up 320 points at slow speed, hold for 0.45 seconds,
+then wait one second. Both backgrounds gave one unnamed `.textClipped`
+finding with no save pending and four with the failed save. The native
+retry repeated those counts. Neither failed run logged a contact fault.
+Removing the visible menu did not eliminate the reports.
+
+In the blocked captures Haptics started at y = 317 on both backgrounds.
+The warning and button were now fully visible. The audit itself shifted
+the form, putting Haptics under the bar and English across the bottom
+edge in its own screenshot. Seven more captures followed the form
+through Language, the device storage notice, the warning about export,
+the Files explanation and all three local data buttons. The text could
+be read by scrolling. XCTest supplied no element or frame to identify
+the particular labels behind its reports.
+
+### Choosing the presentation
+
+A page-sized sheet showed the warning and Retry together. An inline
+title also fit, but made the Settings heading much smaller. A prototype
+that chose a size based on Dynamic Type worked on first presentation.
+When switching from Large to AX5 with the sheet open, the Sound effects
+row grew from 52 to 93.5 points while the form stayed at 580 × 650.
+The warning ran off the bottom again. Only the first attempt exercised
+the live transition. The original probe sent the size change just once.
+The revised probe sends it for each fresh fixture.
+
+Settings now requests the native page size at every text size. On the
+test iPad this is an 810 × 998 sheet. At Large, the normal form fits
+through Delete without scrolling. At AX5 the failed-save message and
+button occupy y ≈ 618–889, below the bar and above the bottom at 1080.
+The dimmed game title still peeks above the sheet.
+
+In a separate iPad run, open Settings, fail a write and change system
+text from Large to AX5 and back. The message stayed visible and Sound
+effects stayed off. After retry and relaunch, a 465-point downward
+drag from the navigation bar in paused Settings left the sheet open
+on both attempts. The archived log showed no input fault. A longer
+drag from near the top through 84% of the form height dismissed the
+sheet. The board stayed paused until Resume.
+
+### Checks on the final layout
+
+On Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), the
+253 tracked build inputs match digest
+`a6a2b89643156349367b35028c5d81ad7e2904123ac534926a9913cc408b7ad2`.
+Only the shared shell and the Panel Shift UI test changed since
+`1f79ed0`. The temporary tests extend the same UI test source.
+`scripts/verify.sh` passed 110 package tests and the unsigned
+release checks for all four targets.
+
+The full Panel Shift suite passed all 22 tests across iPhone 12 and
+iPad (9th generation) without retries. Across eight final simulator
+runs, the observer found no app-originated networking in 2,794 samples.
+The longest sampling gap was 7.9 seconds.
+
+- At system AX5, the unfiltered iPad clipping audit passed both at the
+  top and after the 320-point drag, with and without a failed save.
+  Each drag started from a newly opened sheet. Haptics landed at
+  y ≈ 189.5 in both states. Five further captures reached Delete.
+  This resolves the observed reproduction. The earlier reports remain
+  unnamed. No audit exception changed.
+- Check the action separately. In a new test UUID on each simulator,
+  create an empty `save.pending` directory before changing Sound effects.
+  Remove that empty directory after capturing the warning. Retry save,
+  return to the menu, relaunch and open Settings from the menu and from
+  Pause. Both devices retained the muted switch and resumed play.
+  On iPhone 12 at AX5 the message initially extends below the viewport.
+  Scrolling brings the message and Retry together to y ≈ 283–739.
+- These temporary copies added UI test steps only. Their application
+  inputs matched the checkout. The persistent regression checks the
+  opening switches, the iPad language row, the unfiltered clipping audit
+  and Done. Fault injection stays outside the app.
+
+### Shared shell checks
+
+The default and AX3 shell audits ran on iPad for Blocky Marty and Few
+Tiles. Neither Settings check reported clipping. The existing handling
+of contrast under the navigation bar and the S-3 Dynamic Type findings
+still applied. Full Keyboard Access to Done (S-6) needs its own check.
+
+#### Blocky Marty Pause on iPad
+
+In `testAuditsPassOnShellPagesAtAccessibilityTextSize`, both scans of
+the first Pause view reported potentially inaccessible text with no
+element or frame. The native test retry passed. The failed and passing
+captures had identical pixels below the top 50 points. The archived
+touch log showed no input fault. This happened on Pause after leaving
+Settings, starting a board and pausing. Keep it separate from S-4 in
+Settings. Compare the Pause reading order and accessibility tree with
+and without that visit to Settings before assigning a cause.
+
+## Finding Retry save on iPhone
+
+On iPhone 12 in portrait at system AX5, open Panel Shift Settings and
+turn Sound effects off while writing the preference fails. Use a
+disposable simulator with a new title fixture UUID and insert an empty
+directory at `unscrew/save.pending` in that fixture before the change.
+The original sheet ends at y ≈ 844. The message started at y ≈ 650 and
+extended to y ≈ 991. Retry save was below the viewport. The no-gesture
+visibility assertion failed both times. The simulator logs showed no
+dropped touch.
+
+Settings keeps the warning and action after Feedback. Once writes
+settle with a retry pending, the native form scrolls to bring Retry
+into view on compact widths at accessibility text sizes. The scroll
+also runs when Settings opens with a pending write. There is no
+animation or explicit accessibility focus change. In the first iPhone
+capture the message and button occupied y ≈ 280–737 together. After
+reopening they were at y ≈ 336–793. The same form let the player scroll
+back to Sound effects.
+
+The direct-contact probe retried once with staging still blocked and
+found the warning still present. After reopening, it confirmed the
+full message and button again before removing the empty directory.
+The next Retry restored normal save status. The muted value survived
+relaunch, Settings from Pause, and Resume. The permanent package
+regression checks the previous snapshot while writing is blocked,
+then verifies the new setting and untouched progress from a fresh
+reader after retry.
+
+On Xcode 27.2 (27B52) and iOS Simulator 26.0 (23A5287g), the
+supplemental failed-write case passed on iPhone 12 and iPad (9th
+generation) at system AX5. The iPad warning fit at y ≈ 618–889 and
+the Feedback switches stayed in place. The iPhone warning passed
+unfiltered clipping, hit region and element description checks.
+
+The final package run passed all 44 GamePlatform tests. The existing
+large-text Settings and completion/relaunch cases passed once on each
+device against matching build inputs. No retries or app networking
+appeared in those four cases. The full verification run was
+interrupted before its release checks completed. A standard-size
+failed-write comparison, hardware focus and iOS 18 runtime behavior
+remain unverified.
+
 ## Current disposition and finite review ledger
 
 **U10 is addressed for full hosted acceptance of `0b85d51`.** The original six-case local trial, canceled hosted run, verified `cb11d71` pass, later same-input failure and `e8158f2` full iPad failure remain separate historical evidence. The instrumentation changes timing and improves observation. The `2dc849e` recurrence (N06) shows that repeat reliability is not established and narrows that failure to missing Button action entry after an on-target pressed contact. No production guard or action, contact duration, retry, strict postcondition or timeout allowance was changed by these diagnostics. Simulator logs later located N06 in XCTest's input injection, before the app (see Cause above). The collector now retries a failed case once and matches each failed run to an input fault; contacts and postconditions are unchanged, and only the Export wait grew. Epic 05 and Spike 06 are merged; [Epic 07](../epics/07-module-integration.md) is next.

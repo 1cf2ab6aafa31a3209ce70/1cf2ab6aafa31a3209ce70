@@ -18,19 +18,19 @@ final class TileAccessibilityUITests: XCTestCase {
     /// the same entry in Games/TileTitle/ACCESSIBILITY.md. All are in the
     /// shared settings sheet (`SharedShellSettingsView` in GamePlatform).
     static let excuses: [Excuse] = [
-        Excuse(page: "settings", type: .contrast, elements: ["settings.done", "-"],
-               tracked: "S-2 Done on the sheet's bar and an unresolved element below 4.5:1 in the settings sheet"),
+        Excuse(page: "settings", type: .contrast,
+               elements: ["settings.done", "-"] + (ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26
+                                                  ? ["Settings"] : []),
+               tracked: "S-2 Settings bar and unresolved contrast reports"),
         Excuse(page: "settings", type: .dynamicType,
                elements: ["settings.done", "Export local data", "Reset progress", "Delete local data",
-                          "Export creates a JSON copy using Files. A provider you choose may transfer that copy. "
-                          + "The developer receives nothing. Exported copies remain under your control after reset or deletion."],
+                          "Local data", "settings.storage", "settings.backup", "settings.storage-loss",
+                          "settings.export-copy", "settings.export-transfer", "settings.export-retention"],
                tracked: "S-3 settings rows reported as not scaling"),
         Excuse(page: "settings", type: .dynamicType, elements: ["-"],
                tracked: "S-3 unresolved settings element reported as not scaling (iPad)"),
         Excuse(page: "settings", type: .textClipped,
-               elements: ["Export local data", "Reset progress", "Delete local data", "-",
-                          "Export creates a JSON copy using Files. A provider you choose may transfer that copy. "
-                          + "The developer receives nothing. Exported copies remain under your control after reset or deletion."],
+               elements: ["Export local data", "Reset progress", "Delete local data", "-"],
                tracked: "S-3 settings rows reported as clipped at larger sizes"),
         Excuse(page: "settings", type: .elementDetection, elements: ["-"],
                tracked: "S-4 text the audit cannot match to an element in the iPad settings sheet"),
@@ -92,7 +92,7 @@ final class TileAccessibilityUITests: XCTestCase {
         continueAfterFailure = false
         let app = launchTileTitle(arguments: ["--ui-test-seed-accessibility-violation"])
         waitFor(app.buttons["seeded.violation"])
-        let findings = try audit(app, "menu-seeded", .all, through: app.buttons["shell.settings"])
+        let findings = try audit(app, "menu-seeded", .all, through: lastMenuElement(app))
         let seeded = findings.filter { $0.hasPrefix("FAIL") && $0.contains("seeded.violation") }
         XCTAssertFalse(seeded.isEmpty, "The audit gate did not report the seeded control: \(findings)")
     }
@@ -125,12 +125,11 @@ final class TileAccessibilityUITests: XCTestCase {
             XCTAssertEqual(button.label, label)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44, "Tile button \(index) is a full-size target")
         }
-        // VoiceOver reads the play page top to bottom: heading, place, teaching,
-        // counts, tray, tiles, actions; Undo joins above the tiles after a move.
+        // Pause precedes the board controls. End board follows the last move.
         let summary = app.staticTexts["tile.tray.summary"]
-        let order = [heading, app.staticTexts["tile.level"], app.staticTexts["tile.teaching"],
+        let order = [heading, app.buttons["shell.pause"], app.staticTexts["tile.level"], app.staticTexts["tile.teaching"],
                      app.staticTexts["tile.remaining"], app.staticTexts["tile.score"], summary,
-                     app.buttons["tile.cell.0"], app.buttons["tile.cell.5"], app.buttons["shell.pause"], app.buttons["shell.fail"]]
+                     app.buttons["tile.cell.0"], app.buttons["tile.cell.5"], app.buttons["shell.fail"]]
         XCTAssertEqual(app.staticTexts["tile.level"].label, "Board 1 of 30")
         for (earlier, later) in zip(order, order.dropFirst()) {
             XCTAssertLessThan(earlier.frame.minY, later.frame.minY, "\(earlier) reads before \(later)")
@@ -183,7 +182,7 @@ final class TileAccessibilityUITests: XCTestCase {
         let app = launchTileTitle(arguments: arguments)
         switch flow {
         case .shell:
-            findings += try audit(app, "menu-\(suffix)", types, through: app.buttons["shell.settings"])
+            findings += try audit(app, "menu-\(suffix)", types, through: lastMenuElement(app))
 
             tap(app, "shell.settings")
             let form = app.collectionViews["settings.form"]
@@ -210,6 +209,9 @@ final class TileAccessibilityUITests: XCTestCase {
             waitFor(app.staticTexts["shell.play"])
             tap(app, "tile.cell.8")
             tap(app, "shell.fail")
+            waitFor(app.alerts.buttons["End board"])
+            attachScreen("tile-end-\(suffix)")
+            app.alerts.buttons["End board"].tap()
             waitFor(app.staticTexts["shell.result.failure"])
             findings += try audit(app, "failure-\(suffix)", types, through: app.buttons["shell.result.menu"])
         case .trayFull:
@@ -324,6 +326,15 @@ final class TileAccessibilityUITests: XCTestCase {
                       file: file, line: line)
         attachScreen("audit-\(screen)")
         return findings
+    }
+
+    @MainActor
+    private func lastMenuElement(_ app: XCUIApplication) -> XCUIElement {
+        let instructions = app.staticTexts["shell.menu.instructions"]
+        let settings = app.buttons["shell.settings"]
+        waitFor(instructions)
+        waitFor(settings)
+        return instructions.frame.maxY > settings.frame.maxY ? instructions : settings
     }
 
     @MainActor

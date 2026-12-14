@@ -11,6 +11,9 @@
 //   update  - intervals between successive -[SKScene update:] calls, the
 //             per-frame scene update SpriteKit makes while a scene is shown
 //             and unpaused. Gaps of one second or more are reported apart.
+//   display - for a SwiftUI gameplay test only, main-run-loop display-link
+//             callback intervals after launch, including idle time. These
+//             measure callback delivery, not rendered frames or tap latency.
 //   memory  - phys_footprint and its lifetime peak every half second.
 //
 // It links only Foundation and reaches UIKit, QuartzCore and SpriteKit
@@ -39,6 +42,7 @@ static NSMutableString *pendingGaps;
 static unsigned long pendingCount;
 static unsigned long flushSequence;
 static BOOL launchReported;
+static BOOL measureDisplayLink;
 
 static double now(void) { return (double)mach_absolute_time() * timebaseToSeconds; }
 
@@ -73,17 +77,14 @@ static void flush(void) {
     footprint(&current, &peak);
     os_log(probeLog, "memory footprintBytes=%llu peakBytes=%lld", current, peak);
     if (pendingCount == 0 && pendingGaps.length == 0) return;
-    os_log(probeLog, "update seq=%lu ms=%{public}@ gapsMs=%{public}@", ++flushSequence, pendingIntervals, pendingGaps);
+    os_log(probeLog, "%{public}s seq=%lu ms=%{public}@ gapsMs=%{public}@",
+           measureDisplayLink ? "display" : "update", ++flushSequence, pendingIntervals, pendingGaps);
     [pendingIntervals setString:@""];
     [pendingGaps setString:@""];
     pendingCount = 0;
 }
 
-static void recordUpdate(NSTimeInterval sceneTime) {
-    // A subclass that calls super reaches both hooks in one frame; the scene
-    // time identifies the frame.
-    if (sceneTime == lastSceneTime) return;
-    lastSceneTime = sceneTime;
+static void recordInterval(void) {
     double time = now();
     if (lastUpdate >= 0) {
         double interval = (time - lastUpdate) * 1000.0;
@@ -120,7 +121,11 @@ static void hookSceneUpdates(void) {
             Method method = methods[item];
             IMP original = method_getImplementation(method);
             IMP replacement = imp_implementationWithBlock(^(id scene, NSTimeInterval sceneTime) {
-                recordUpdate(sceneTime);
+                // A subclass calling super reaches both hooks in one frame.
+                if (sceneTime != lastSceneTime) {
+                    lastSceneTime = sceneTime;
+                    recordInterval();
+                }
                 ((void (*)(id, SEL, NSTimeInterval))original)(scene, selector, sceneTime);
             });
             method_setImplementation(method, replacement);
@@ -142,13 +147,20 @@ static void hookSceneUpdates(void) {
     if (launchReported || self.link) return;
     self.activeAt = wallNow();
     Class linkClass = NSClassFromString(@"CADisplayLink");
-    self.link = [(id<GCProbeDisplayLink>)linkClass displayLinkWithTarget:self selector:@selector(firstFrame:)];
+    self.link = [(id<GCProbeDisplayLink>)linkClass displayLinkWithTarget:self selector:@selector(displayTick:)];
     [(id<GCProbeDisplayLink>)self.link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
 }
 
-- (void)firstFrame:(id)link {
-    [(id<GCProbeDisplayLink>)link invalidate];
-    self.link = nil;
+- (void)displayTick:(id)link {
+    if (measureDisplayLink) {
+        // Timestamp actual delivery on the main thread, not the scheduled
+        // vsync time. The first callback only starts the interval clock.
+        recordInterval();
+        if (launchReported) return;
+    } else {
+        [(id<GCProbeDisplayLink>)link invalidate];
+        self.link = nil;
+    }
     launchReported = YES;
     double start = processStart();
     double frame = wallNow();
@@ -157,7 +169,7 @@ static void hookSceneUpdates(void) {
     os_log(probeLog, "launch pid=%d processStart=%.6f activeMs=%.2f firstFrameMs=%.2f footprintBytes=%llu peakBytes=%lld",
            getpid(), start, (self.activeAt - start) * 1000.0, (frame - start) * 1000.0, current, peak);
     // Hook after the launch measurement so the class walk does not count in it.
-    hookSceneUpdates();
+    if (!measureDisplayLink) hookSceneUpdates();
 }
 
 - (void)flushNow:(NSNotification *)notification { flush(); }
@@ -170,6 +182,8 @@ __attribute__((constructor)) static void startProbe(void) {
     const char *target = getenv("GAMECORE_BASELINE_PROBE_BUNDLE");
     NSString *bundle = [[NSBundle mainBundle] bundleIdentifier];
     if (!target || !bundle || strcmp(target, bundle.UTF8String) != 0) return;
+    const char *signal = getenv("GAMECORE_BASELINE_SIGNAL");
+    measureDisplayLink = signal && strcmp(signal, "display") == 0;
     mach_timebase_info_data_t timebase;
     mach_timebase_info(&timebase);
     timebaseToSeconds = (double)timebase.numer / (double)timebase.denom / 1e9;

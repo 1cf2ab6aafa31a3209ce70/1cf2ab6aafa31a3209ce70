@@ -56,7 +56,7 @@ def main():
              "registerForRemoteNotifications"),
             # The title Info.plist must match its reviewed content exactly.
             ("URL scheme in title Info.plist", info, plistlib.dumps(dict(values, CFBundleURLTypes=[{"CFBundleURLSchemes": ["fixture"]}])).decode(),
-             "Info.plist must retain the reviewed"),
+             "Info.plist differs from its reviewed scene and launch configuration"),
             # Any other committed plist is checked against release_policy.FORBIDDEN_INFO_KEYS.
             ("ad attribution in a package plist", copy / "Packages/GamePlatform/Sources/GamePlatform/Seeded.plist",
              plistlib.dumps({"SKAdNetworkItems": [{}]}).decode(), "SKAdNetworkItems"),

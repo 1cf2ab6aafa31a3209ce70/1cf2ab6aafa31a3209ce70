@@ -15,9 +15,15 @@ public final class ShellController: ObservableObject {
     @Published public private(set) var progress = SaveProgress()
     @Published public private(set) var persistenceReady = true
     @Published public private(set) var persistenceMessage: String?
+    @Published private(set) var saveNeedsRetry = false
     @Published public private(set) var recoveryRequired = false
     @Published public private(set) var isSaving = false
     public var hasPersistence: Bool { store != nil || initialPersistenceError != nil }
+    // Export reads the committed snapshot, which may still be empty
+    // or omit the latest win while there are unsaved changes.
+    var canExportLocalData: Bool {
+        hasPersistence && persistenceReady && !recoveryRequired && !isSaving && !dirty
+    }
     #if DEBUG
     /// Optional fixture-only observation; never changes an action or its result.
     public var diagnosticEvent: ((String, ShellFlow) -> Void)?
@@ -212,14 +218,15 @@ public final class ShellController: ObservableObject {
 
     @discardableResult
     public func updateSettings(sound: Bool? = nil, music: Bool? = nil,
-                               haptics: Bool? = nil, language: String? = nil) -> Bool {
+                               haptics: Bool? = nil, language: String? = nil, materialID: String? = nil) -> Bool {
         guard persistenceReady, !recoveryRequired else { return false }
         let old = flow.settings
         guard flow.updateSettings(ShellSettings(
             soundEnabled: sound ?? old.soundEnabled,
             musicEnabled: music ?? old.musicEnabled,
             hapticsEnabled: haptics ?? old.hapticsEnabled,
-            language: language ?? old.language
+            language: language ?? old.language,
+            materialID: materialID ?? old.materialID
         )) else { return false }
         synchronizeSession()
         persistCurrentState()
@@ -255,11 +262,13 @@ public final class ShellController: ObservableObject {
 
     public func exportLocalData() async throws -> Data {
         await flushPersistence()
-        guard let store else { throw LocalSaveError.invalidSnapshot }
+        guard canExportLocalData, let store else { throw LocalSaveError.invalidSnapshot }
         return try await store.exportData()
     }
 
     public func reportExportFailure(_ error: Error) {
+        // A late Files callback must not replace a storage warning.
+        guard canExportLocalData else { return }
         persistenceMessage = "Export could not finish: \(error.localizedDescription)"
     }
 
@@ -271,6 +280,7 @@ public final class ShellController: ObservableObject {
         persistenceEpoch = UUID()
         generation = nil
         dirty = false
+        saveNeedsRetry = false
         recoveryRequired = false
         persistenceReady = false
         enqueueStorage { controller, epoch in
@@ -285,7 +295,7 @@ public final class ShellController: ObservableObject {
         dirty = true
         let settings = flow.settings
         let progress = progress
-        enqueueStorage { controller, epoch in
+        enqueueStorage(savingChanges: true) { controller, epoch in
             let result = try await store.save(settings: settings, progress: progress, generation: generation)
             // A queued newer snapshot remains authoritative in the controller.
             guard controller.persistenceEpoch == epoch else { return }
@@ -310,7 +320,8 @@ public final class ShellController: ObservableObject {
         synchronizeSession()
     }
 
-    private func enqueueStorage(_ operation: @escaping @MainActor (ShellController, UUID) async throws -> Void) {
+    private func enqueueStorage(savingChanges: Bool = false,
+                                _ operation: @escaping @MainActor (ShellController, UUID) async throws -> Void) {
         let previous = persistenceTask
         let epoch = persistenceEpoch
         let operationID = UUID()
@@ -322,10 +333,19 @@ public final class ShellController: ObservableObject {
             do {
                 try await operation(self, epoch)
                 guard self.persistenceEpoch == epoch else { return }
+                self.saveNeedsRetry = false
                 if !self.recoveryRequired { self.persistenceMessage = nil }
             } catch {
                 guard self.persistenceEpoch == epoch else { return }
-                self.persistenceMessage = "Local data is unavailable: \(error.localizedDescription). Retry, reset progress or delete local data. A failed deletion may have removed some files; unreadable or unsupported data is never replaced automatically."
+                // An I/O error can occur after replacement. Retry the current
+                // snapshot without promising which revision reached disk.
+                if savingChanges, case LocalSaveError.io = error {
+                    self.saveNeedsRetry = true
+                    self.persistenceMessage = "Retry before closing the game."
+                } else {
+                    self.saveNeedsRetry = false
+                    self.persistenceMessage = "Local data is unavailable: \(error.localizedDescription). Retry, reset progress or delete local data. A failed deletion may have removed some files; unreadable or unsupported data is never replaced automatically."
+                }
             }
             // Yielding serial work is complete; later tasks may still be queued.
             if self.latestStorageOperation == operationID {

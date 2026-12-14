@@ -7,24 +7,24 @@ A title is an app target that registers one module with the shared shell. It own
 From the repository root:
 
 ```sh
-python3 scripts/new-title.py UnscrewTitle --title-id unscrew --display-name "Unscrew" --game-type unscrew
+python3 scripts/new-title.py ExampleTitle --title-id example-title --display-name "Example" --game-type tile
 bash scripts/verify.sh
-bash scripts/test-mobile.sh --title UnscrewTitle
+bash scripts/test-mobile.sh --title ExampleTitle
 ```
 
 The script copies [scripts/title-template](../scripts/title-template), renders a placeholder app icon and regenerates the Xcode project. It creates:
 
 | Path | Contents |
 | --- | --- |
-| `Games/UnscrewTitle/title.json` | The manifest: target, stable title ID, home-screen name, bundle identifier, content package and test directories |
-| `Games/UnscrewTitle/UnscrewTitleApp.swift` | The composition root: `TitleStorage`, `ShellFeedbackController` and `ModuleHost` |
-| `Games/UnscrewTitle/UnscrewTitleModule.swift` | The module, its session, its gameplay view and its play controls |
-| `Games/UnscrewTitle/Assets.xcassets` | The app icon, one opaque 1024-pixel PNG |
-| `Games/UnscrewTitle/Localizable.xcstrings` | The title's String Catalog, English source |
-| `Games/UnscrewTitle/PrivacyInfo.xcprivacy` | The reviewed privacy manifest: no tracking, collected data or required-reason APIs. `verify.sh` checks it against the Release build |
-| `Games/UnscrewTitle/Info.plist`, `CONTENT.md` | Single-window scene configuration; the content record to keep current |
-| `Games/UnscrewContent` | The content package: catalog, levels, payload validation, `UnscrewContentValidator` and package tests |
-| `Tests/UnscrewTitleTests`, `Tests/UnscrewTitleUITests` | App-hosted tests through the real host and save store, and a native UI test |
+| `Games/ExampleTitle/title.json` | The manifest: target, stable title ID, home-screen name, bundle identifier, content package and test directories |
+| `Games/ExampleTitle/ExampleTitleApp.swift` | The composition root: `TitleStorage`, `ShellFeedbackController` and `ModuleHost` |
+| `Games/ExampleTitle/ExampleTitleModule.swift` | The module, its session, its gameplay view and its play controls |
+| `Games/ExampleTitle/Assets.xcassets` | The app icon, one opaque 1024-pixel PNG |
+| `Games/ExampleTitle/Localizable.xcstrings` | The title's String Catalog, English source |
+| `Games/ExampleTitle/PrivacyInfo.xcprivacy` | The reviewed privacy manifest: no tracking, collected data or required-reason APIs. `verify.sh` checks it against the Release build |
+| `Games/ExampleTitle/Info.plist`, `CONTENT.md` | Single-window scene configuration; the content record to keep current |
+| `Games/ExampleContent` | The content package: catalog, levels, payload validation, `ExampleContentValidator` and package tests |
+| `Tests/ExampleTitleTests`, `Tests/ExampleTitleUITests` | App-hosted tests through the real host and save store, and a native UI test |
 
 The skeleton's session completes a level after a configured number of selections. It builds, validates and passes its tests before any gameplay exists; replace its rules, renderer, controls and levels with the title's own.
 
@@ -37,6 +37,8 @@ These are the module contract, [version 1](../roadmap/decisions/ADR-007-module-c
 - **`GameModule`** supplies `title` (a `TitleRegistration` whose ID is the save namespace and the catalog's `titleID`), `presentation` (`ShellPresentation` copy), `loadFailureMessage`, the retained `session`, `makeGameplay()`, `makeControls(_:)` and `setReducedMotion(_:)`.
 - **`ModuleSession`** receives `playing`, `settings` and `progressDidChange(_:)`. It decodes a level in `prepare(for:)`, creates fresh rule state in `begin(for:)`, reports each result through `outcomeHandler` with the request it belongs to, ends a session in `fail()`, and records completions in `recordSuccess(in:)` by stable level ID.
 - **`ModulePlayContext`** lends play controls the reduced-motion state and the shell's pause action. `ShellHeading` and `ShellActionButton` give controls the shell's look and accessibility identifiers; play controls use `shell.play`, `shell.pause` and `shell.fail`.
+- **Board games** can use `BoardPauseButton(action: context.pause)` before long lists of moves and `EndBoardButton(action: session.fail)` after them. Pause acts immediately. End board asks for confirmation before calling the title's failure handler. Keep playing dismisses the alert without changing the session or its undo history.
+- **Controls inside the board** can read `@Environment(\.pauseGameplay)` in the view returned by `makeGameplay()`. The action is available only during active play in `ModuleShellView`. Show a single Pause button in either the board or the controls. Panel Shift puts it next to the board number.
 - **`ModuleHost`**, **`ModuleShellView`** and **`TitleStorage`** assemble the app, as the template's app file shows.
 - **`GameCore`** supplies `CatalogEnvelope`, `LevelEnvelope`, `SaveProgress`, `InputFixture`, `GameTickClock` and `DeterministicRNG` for title-owned rules and fixtures.
 
