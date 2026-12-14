@@ -587,8 +587,8 @@ private struct PanelBoard: View {
         return .spring(response: 0.65, dampingFraction: 0.60)
     }
 
-    private func releaseTransition(for panel: Int, hinge: PanelHinge?, size: CGSize,
-                                   unit: CGFloat, inset: Int) -> AnyTransition {
+    private func releaseTransition(for panel: Int, hinge: PanelHinge?, fallingContact: PanelFallContact?,
+                                   size: CGSize, unit: CGFloat, inset: Int) -> AnyTransition {
         guard !reducedMotion, size.width > 0, size.height > 0 else { return .identity }
         let cells = game.panels[panel].cells
         let first = center(cells[0], unit, inset)
@@ -604,7 +604,7 @@ private struct PanelBoard: View {
         }
         let anchor = unitPoint(midpoint, in: size)
         let drop = size.height + unit
-        let contact = game.fallContact(for: panel).flatMap { $0.distance * unit < drop ? $0 : nil }
+        let contact = fallingContact.flatMap { $0.distance * unit < drop ? $0 : nil }
         let deflectsRight = contact?.deflectsRight ?? (anchor.x >= 0.5)
         let direction = deflectsRight ? 1.0 : -1.0
         #if DEBUG
@@ -664,6 +664,7 @@ private struct PanelBoard: View {
                     ForEach(game.remaining, id: \.self) { index in
                         let hinge = game.hinge(for: index)
                         let swing = game.coupledSwing(for: index)
+                        let contact = game.fallContact(for: index)
                         let pivot = hinge.map { center($0.pivot, unit, inset) }
                         let anchor = pivot.map { unitPoint($0, in: proxy.size) } ?? .center
                         strip(index, unit, inset)
@@ -671,9 +672,11 @@ private struct PanelBoard: View {
                             .modifier(HingedPanel(angle: hinge?.angleDegrees ?? 0, anchor: anchor,
                                                   overshootDegrees: hinge?.overshootDegrees ?? 0, swing: swing))
                             .animation(hingeAnimation(for: hinge, swing: swing), value: hinge)
-                            .zIndex(Double(index))
-                            .transition(releaseTransition(for: index, hinge: hinge, size: proxy.size,
-                                                          unit: unit, inset: inset))
+                            // A strip that can tip on release draws in front of
+                            // its support while remaining within its own layer.
+                            .zIndex(Double(game.panels[index].layer) + (contact == nil ? 0 : 0.5))
+                            .transition(releaseTransition(for: index, hinge: hinge, fallingContact: contact,
+                                                          size: proxy.size, unit: unit, inset: inset))
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
