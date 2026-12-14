@@ -39,8 +39,8 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5a | Measure Panel Shift on a quiet host | Retry the post-install check with a longer bounded settling window. Record host conditions before launch, during the repeats and through play. When conditions hold, use the [recorder](../../scripts/record-baselines.py) for Panel Shift and then the full title matrix. Compare display-link and SpriteKit samples separately. Keep incomplete runs out of the baseline. |
 | 10.5 | Verify the Epic 10 exit criteria on the current revision | Run the full fixed-revision release and mobile gates. Reconcile the local result, [accessibility steps](../../Games/UnscrewTitle/ACCESSIBILITY.md), timing and available hosted evidence against the [epic criteria](../epics/10-unscrew-title.md). Take this step if timing conditions are unavailable. |
+| 10.5a | Measure Panel Shift on a host that stays quiet through play | The longer post-install wait cleared the launch checks. Start another [recorder](../../scripts/record-baselines.py) run when conditions can also hold during active play. Confirm Panel Shift on both geometries before recording the full title matrix. Compare display-link and SpriteKit samples separately. Keep loaded observations out of the baseline. |
 
 ## Evidence
 
@@ -176,6 +176,31 @@ These were diagnostic thresholds for this host. The wait ended
 before the game launched. The owned simulator was deleted and the
 timing matrix stays open. Use the fixed revision mobile suite for
 the next acceptance pass.
+
+#### Sustained measurement after settling · 2026-12-13
+
+At `fff5e89`, the longer post-install check reached its launch threshold
+on both geometries. It waited for two whole four-second intervals with
+at least 70% idle and one-minute load at most 12. The launch and play
+checks used a 50% idle minimum and the same local load ceiling.
+The table uses whole sampling intervals.
+
+| Device | Post-install wait | Peak load during launches | Play peak load | Play minimum idle |
+| --- | ---: | ---: | ---: | ---: |
+| iPhone 12 | 178.7 s | 11.61 | 52.57 | 22% |
+| iPad (9th generation) | 198.3 s | 10.16 | 16.86 | 40% |
+
+Both interaction tests passed, with six unique launch processes
+and one gameplay app process per geometry. The probe recorded five
+repeat launch samples after the first launch following install. The
+largest gap between host samples was 4.02 s. The run used Xcode
+27.2 (27B52) and iOS Simulator 26.0 (23A5287g). Its 263 recorder inputs
+hash to `13c53bbab6d92c79c5e87135f107b4771cd2fd5fe91989e2e9285a45961f1270`.
+
+The launch phase met the local criteria and the gameplay phase
+exceeded them. The host check retained `loaded-observations.json`.
+Keep quiet-host timing and the cross-title comparison open. Run the
+Epic 10 exit checks while sustained quiet conditions are unavailable.
 
 ### 10.3d · Pause without scrolling past the legend · 2026-12-12
 
