@@ -1069,6 +1069,19 @@ Live motion changes, iOS 18.0 and quiet-host runs remain open.
 The [wood screw game inventory](../audits/wood-screw-games-inventory.xlsx)
 tracks comparable mechanics, source evidence, and GameCore follow-ups.
 
+The 14 Dec 2026 [product research](../../scripts/skills/product-research/SKILL.md)
+pass added WS-39 through WS-83 and 15 sources. The six selected US store
+reviews describe individual experiences from 2024–25. The three new
+YouTube transcripts support narration only. Check the rolling wheel in
+WS-81 against footage before drawing conclusions about input timing.
+
+For the next rules experiment, compare WS-20 and WS-55 on the same full
+rack. Panel Shift currently blocks play at capacity. In a separate trial,
+allow a visible last screw that immediately frees space. Check that a
+non-clearing move still fails, Undo restores the full rack, and players
+can predict both outcomes. Keep the existing rule until playtesting shows
+whether the exception improves recovery without removing the puzzle.
+
 ### 10.17 · Guide recovery through a motion change · 2026-12-14
 
 On Board 3, park Bar 8 and Plus 16. The full rack warning and its
