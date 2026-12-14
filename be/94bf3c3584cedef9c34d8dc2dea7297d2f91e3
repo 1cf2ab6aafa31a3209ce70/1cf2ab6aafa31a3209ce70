@@ -1,0 +1,45 @@
+Games/UnscrewTitle/Info.plist
+  s_0bb841341afc6a::t_68bfb0dc4bd043 12-20
+scripts/app-icon.py
+  s_0bb841341afc6a::t_3f618b6cecde45 109-140,148,154-155
+Games/UnscrewTitle/PanelShiftHome.swift
+  s_0bb841341afc6a::t_b546c9aaadc3de 1-49,51-65
+  s_0bb841341afc6a::t_433f4c14f52ac3 50
+scripts/check-foundation.py
+  s_0bb841341afc6a::t_4c103e4eb60502 136-139,238-244
+GameCore.xcodeproj/project.pbxproj
+  s_0bb841341afc6a::t_5549a6a7aa72a4 65,115,194,226
+Packages/GamePlatform/Sources/GamePlatform/ModuleShellView.swift
+  s_0bb841341afc6a::t_b546c9aaadc3de 17-18,23,28-35,42
+  s_0bb841341afc6a::t_79d5b4e5e51d64 43
+  s_0bb841341afc6a::t_60a7f21daa1172 51
+Games/UnscrewTitle/CONTENT.md
+  s_0bb841341afc6a::t_433f4c14f52ac3 4-5,9
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_b546c9aaadc3de 18-25,41,49,57,63,75-77,79-84,117
+  s_0bb841341afc6a::t_a8de8e0136ade3 118-119,161-162,212,274
+Games/UnscrewTitle/Assets.xcassets/PanelShiftHero.imageset/Contents.json
+  s_0bb841341afc6a::t_92ffb2ddb83c9d 1-9
+Games/UnscrewTitle/UnscrewTitleApp.swift
+  s_0bb841341afc6a::t_c9c20fa31c4b89 16-18,28-30
+Games/UnscrewTitle/Assets.xcassets/PanelShiftLaunchColor.colorset/Contents.json
+  s_0bb841341afc6a::t_92ffb2ddb83c9d 1-20
+Games/UnscrewTitle/Assets.xcassets/PanelShiftLaunchMark.imageset/Contents.json
+  s_0bb841341afc6a::t_92ffb2ddb83c9d 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "be94bf3c3584cedef9c34d8dc2dea7297d2f91e3",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
