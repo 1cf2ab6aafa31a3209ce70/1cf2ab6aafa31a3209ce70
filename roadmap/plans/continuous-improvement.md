@@ -40,7 +40,7 @@ decisions.
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
-| 10.5a | Measure Panel Shift on a host that stays quiet through play | The longer post-install wait cleared the launch checks. Start another [recorder](../../scripts/record-baselines.py) run when conditions can also hold during active play. Confirm Panel Shift on both geometries before recording the full title matrix. Compare display-link and SpriteKit samples separately. Keep loaded observations out of the baseline. |
+| 10.5a | Measure Panel Shift on a host that stays quiet through play | Test whether a separately labeled XCTest rehearsal reduces setup load. Keep the [recorder](../../scripts/record-baselines.py) workload and load criteria fixed. Confirm both geometries before recording the full title matrix. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -725,3 +725,26 @@ geometries, preserved retry and network evidence, and confirmed owned
 device cleanup. The missing-runtime case stopped before device
 creation. The workflow check confirmed the iOS 18.0 pin and both
 matrix geometries. Actual iOS 18.0 execution remains open.
+
+### 10.5 · Read the material marks in grayscale · 2026-12-13
+
+Reviewed eight Board 2 captures from the passing `fff5e89` material
+persistence test. Each finish showed the same position on iPhone 12
+and iPad (9th generation), with one Plus in the rack. The grayscale
+previews preserve the horizontal Bar, the cross on the exposed and
+parked Plus, and the light occupied face beside the dark empty slot.
+WoodCarpentry and SteelMagnolia have similarly light panel fills in
+the preview. The marks and panel orientations still identify them.
+
+Median luminance from 5 × 5 rendered pixel patches yielded sampled
+ratios of 9.81:1–16.08:1 for the marks against their screw faces and
+the occupied face against the empty slot. These captures cover two
+marks at standard text size in light appearance. Live grayscale and
+the other accessibility checks remain tracked under [P-12](../polishing.md).
+
+For the next timing diagnostic, measure the six launch processes as
+before, run one uninstrumented XCTest rehearsal, then let the host
+settle before measuring the original interaction in a fresh fixture.
+Keep the setup history in the receipt. Assess the measured interaction
+against the same host criteria and keep the rehearsal protocol separate
+from the prior observations.
