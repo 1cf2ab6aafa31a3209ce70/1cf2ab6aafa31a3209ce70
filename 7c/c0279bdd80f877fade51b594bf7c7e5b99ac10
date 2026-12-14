@@ -1,0 +1,25 @@
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_259e9d8ad409d7 1193-1211
+scripts/generate-project.py
+  s_0bb841341afc6a::t_d303cab90d17f7 47,67-68,151-155
+scripts/check-foundation.py
+  s_0bb841341afc6a::t_f6c1ad0013c7bf 217-220
+GameCore.xcodeproj/project.pbxproj
+  s_0bb841341afc6a::t_c2384df0e06ab9 55,57,67,217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7cc0279bdd80f877fade51b594bf7c7e5b99ac10",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
