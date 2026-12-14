@@ -39,7 +39,7 @@ decisions.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
-| 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local release and mobile gates passed. Run the iOS 18.0 checks on both geometries when a compatible runner is available for the reviewed inputs. Reconcile that evidence, timing and the [accessibility record](../../Games/UnscrewTitle/ACCESSIBILITY.md) against the [epic criteria](../epics/10-unscrew-title.md). |
+| 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The longer post-install wait cleared the launch checks. Start another [recorder](../../scripts/record-baselines.py) run when conditions can also hold during active play. Confirm Panel Shift on both geometries before recording the full title matrix. Compare display-link and SpriteKit samples separately. Keep loaded observations out of the baseline. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
@@ -716,3 +716,12 @@ verifier scenarios passed. Recomputing the historical results counted two
 iPad runs and excluded both void iPhone runs. The rendered regression
 and timing remain next steps for the Epic 12 implementation after the
 Epic 10 exit checks.
+
+### 10.5 · Minimum-runtime runner preflight · 2026-12-13
+
+`python3 -B scripts/test-mobile-runner.py` passed nine mocked checks
+at `76a9b87`. It selected all four titles on both modeled iOS 18.0
+geometries, preserved retry and network evidence, and confirmed owned
+device cleanup. The missing-runtime case stopped before device
+creation. The workflow check confirmed the iOS 18.0 pin and both
+matrix geometries. Actual iOS 18.0 execution remains open.
