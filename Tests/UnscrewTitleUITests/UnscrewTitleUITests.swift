@@ -727,7 +727,37 @@ final class UnscrewTitleUITests: XCTestCase {
             assertOpeningInReach()
         }
 
-        for id in ["0.2", "1.5", "1.15", "2.9", "2.19", "3.10"] { tap(app, "panel.screw.\(id)") }
+        func assertRackVisible(line: UInt = #line) {
+            let viewport = app.windows.firstMatch.frame.intersection(app.scrollViews["shell.scroll"].frame)
+            let frame = rack.frame
+            XCTAssertFalse(frame.isEmpty, line: line)
+            XCTAssertTrue(viewport.contains(frame), "Rack \(frame) outside \(viewport)", line: line)
+        }
+
+        for id in ["0.2", "1.5"] { tap(app, "panel.screw.\(id)") }
+        if largestText {
+            let two = rack.frame
+            func checkRecovery(_ name: String, tip: String, slots: String, line: UInt = #line) {
+                XCTAssertEqual(app.staticTexts["panel.tip"].label, tip, line: line)
+                XCTAssertEqual(rack.value as? String, slots, line: line)
+                capture("restart-\(name)-AX5")
+                assertRackVisible(line: line)
+                if app.windows.firstMatch.frame.width < 600 {
+                    XCTAssertEqual(rack.frame.minY, two.minY, accuracy: 1, line: line)
+                }
+                assertPauseVisible(app, line: line)
+                assertUndoAvailable(app, beside: "panel.tip", line: line)
+            }
+            let pair = "2 of 3 holes filled. Bar, Plus"
+            checkRecovery("two", tip: "Dead end. Undo twice.", slots: pair)
+            let plus = app.buttons["panel.screw.1.15"]
+            plus.press(forDuration: 0.15)
+            checkRecovery("three", tip: "Dead end. Undo 3 moves or restart from Pause.",
+                          slots: "1 of 3 holes filled. Bar")
+            undo.press(forDuration: 0.15)
+            checkRecovery("back", tip: "Dead end. Undo twice.", slots: pair)
+        }
+        for id in ["1.15", "2.9", "2.19", "3.10"] { tap(app, "panel.screw.\(id)") }
         XCTAssertEqual(app.staticTexts["panel.tip"].label, "Dead end. Undo 6 moves or restart from Pause.")
         tap(app, "panel.screw.3.12")
         let warning = "Rack full. Undo 7 moves or restart from Pause."
@@ -740,6 +770,7 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertTrue(full.hasPrefix("3 of 3 holes filled."))
         XCTAssertFalse(blockedScrews.contains("panel.screw.0.2"))
         capture("restart-warning-\(size)")
+        assertRackVisible()
 
         pause.press(forDuration: 0.15)
         wait(app, "shell.paused")

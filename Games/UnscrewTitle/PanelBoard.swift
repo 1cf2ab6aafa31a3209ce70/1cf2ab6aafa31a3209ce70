@@ -72,6 +72,8 @@ struct UnscrewTitleGameplayView: View {
     static let panelFallMilliseconds = 740
 
     @ObservedObject var session: UnscrewTitleSession
+    // Three lines of recovery advice fit in two headline lines at AX4 and AX5.
+    @ScaledMetric(relativeTo: .headline) private var recoverySize: CGFloat = 11
     @Environment(\.pauseGameplay) private var pauseGameplay
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -90,8 +92,7 @@ struct UnscrewTitleGameplayView: View {
         horizontalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize
     }
 
-    private func recoveryMessage(for game: PanelGame, compact: Bool) -> String? {
-        let count = game.recoveryUndoCount
+    private func recoveryMessage(for game: PanelGame, count: Int, compact: Bool) -> String? {
         guard count > 0 else { return nil }
         let remaining = count - session.queuedUndoCount
         guard remaining > 0 else { return "Undo in progress." }
@@ -179,7 +180,10 @@ struct UnscrewTitleGameplayView: View {
             let compactCounts = undoInHeading && session.level?.id == "level-05"
             let compactSearch = undoInHeading && session.level?.id == "level-06"
             let compactPrompt = compactCounts || compactSearch
-            let recovery = recoveryMessage(for: game, compact: compactSearch)
+            let recoveryCount = game.recoveryUndoCount
+            let recovery = recoveryMessage(for: game, count: recoveryCount, compact: compactSearch)
+            let longWarning = compactCounts && dynamicTypeSize >= .accessibility4
+                && recoveryCount - session.queuedUndoCount > 2
             let hint = tip(for: game)
             let prompt = compactCounts ? "Hidden screws count too."
                 : compactSearch ? "Find a panel in full view." : hint
@@ -231,7 +235,13 @@ struct UnscrewTitleGameplayView: View {
                         Group {
                             // At accessibility sizes the icon can push “Undo twice”
                             // onto a third line and move every screw during recovery.
-                            if undoInHeading {
+                            if longWarning {
+                                // Reserve two headline lines without limiting the visible text.
+                                ZStack(alignment: .leading) {
+                                    Text(" ").lineLimit(2, reservesSpace: true).hidden().accessibilityHidden(true)
+                                    Text(recovery).font(.system(size: recoverySize, weight: .semibold))
+                                }
+                            } else if undoInHeading {
                                 Text(recovery)
                             } else {
                                 Label(recovery, systemImage: blocked ? "exclamationmark.triangle.fill" : "arrow.uturn.backward")

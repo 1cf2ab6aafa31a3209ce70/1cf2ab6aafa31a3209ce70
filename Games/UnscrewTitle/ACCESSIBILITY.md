@@ -153,6 +153,13 @@ All nine targets must fit before scrolling. The test presses the lower
 Bar and Undo directly, then checks the same opening after a full rack
 and Restart. Listen for the full count explanation in each state.
 
+Take the upper Bar screw and both Plus screws. Compare `restart-two-AX5`,
+`restart-three-AX5` and `restart-back-AX5` after Undo. On iPhone the rack
+should stay in place as the advice changes from two undos to three and
+back. Check that the Plus leaves the rack and returns, Pause and Undo
+stay reachable, and the longer warning still names the move count and
+the restart route. Confirm the same information at a full rack.
+
 ### Bottom row on board 7
 
 On compact screens at accessibility text sizes, the last board uses
