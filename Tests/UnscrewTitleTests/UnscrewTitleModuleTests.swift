@@ -69,6 +69,36 @@ final class UnscrewTitleModuleTests: XCTestCase {
         XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
     }
 
+    func testQueuedUndosCapAtAvailableMovesAndDrainWithReduceMotion() async throws {
+        let session = UnscrewTitleSession()
+        let request = LoadRequest(titleID: UnscrewContentCatalog.titleID)
+        session.progressDidChange(SaveProgress(completedLevels: ["level-01", "level-02"]))
+        try await session.prepare(for: request)
+        session.begin(for: request)
+        session.playing = true
+        let opening = try XCTUnwrap(session.game)
+
+        let bar = try XCTUnwrap(opening.exposed.first { $0.panel == 0 && $0.cell == 8 })
+        session.reducedMotion = true
+        session.remove(bar)
+        let plus = try XCTUnwrap(session.game?.exposed.first { $0.panel == 1 && $0.cell == 16 })
+
+        session.reducedMotion = false
+        session.remove(plus)
+        let fullRack = [bar, plus]
+        XCTAssertEqual(session.game?.parked, fullRack)
+
+        for waiting in [1, 2, 2] {
+            session.undo()
+            XCTAssertEqual(session.queuedUndoCount, waiting)
+            XCTAssertEqual(session.game?.parked, fullRack)
+        }
+
+        session.reducedMotion = true
+        XCTAssertEqual(session.queuedUndoCount, 0)
+        XCTAssertEqual(session.game, opening)
+    }
+
     func testEndingNextBoardKeepsUnsavedWinAvailableForRetry() async throws {
         let host = try await launch()
         let session = host.module.session

@@ -75,6 +75,11 @@ final class UnscrewTitleModule: GameModule {
 /// progress, and beginning creates fresh rule state for that request.
 @MainActor
 final class UnscrewTitleSession: ObservableObject, ModuleSession {
+    private enum PendingInput {
+        case screw(Screw)
+        case undo(Int)
+    }
+
     @Published var playing = false {
         didSet { if !playing { discardPendingInput() } }
     }
@@ -86,12 +91,20 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         didSet {
             if reducedMotion {
                 activeSwings.removeAll()
-                playQueuedScrew()
+                playPendingInput()
             }
         }
     }
     @Published private(set) var game: PanelGame?
-    @Published private(set) var queuedScrew: Screw?
+    @Published private var pendingInput: PendingInput?
+    var queuedScrew: Screw? {
+        if case let .screw(screw)? = pendingInput { return screw }
+        return nil
+    }
+    var queuedUndoCount: Int {
+        if case let .undo(count)? = pendingInput { return count }
+        return 0
+    }
     private(set) var level: UnscrewContentLevel?
     private(set) var number = 0
     private(set) var total = 0
@@ -156,15 +169,11 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     }
 
     func remove(_ screw: Screw) {
-        guard playing, !finished, queuedScrew == nil, let request, let previous = game else { return }
+        guard playing, !finished, pendingInput == nil, let request, let previous = game else { return }
         var next = previous
         guard next.remove(screw) else { return }
-        // Coupled poses are solved from settled endpoints. A live hinge must
-        // reach that endpoint before it enters or leaves a shared swing path.
-        if activeSwings.keys.contains(where: {
-            previous.coupledSwing(for: $0) != nil || next.coupledSwing(for: $0) != nil
-        }) {
-            queuedScrew = screw
+        if waitsForCoupledSwing(from: previous, to: next) {
+            pendingInput = .screw(screw)
             return
         }
         present(next, after: previous)
@@ -172,11 +181,17 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     }
 
     func undo() {
-        guard playing, !finished, let previous = game else { return }
-        if queuedScrew != nil { queuedScrew = nil }
-        var next = previous
-        guard next.undo() else { return }
-        present(next, after: previous)
+        guard playing, !finished, let game, queuedUndoCount < game.undoCount else { return }
+        pendingInput = .undo(queuedUndoCount + 1)
+        playPendingInput()
+    }
+
+    private func waitsForCoupledSwing(from previous: PanelGame, to next: PanelGame) -> Bool {
+        // Shared paths start at settled endpoints. Keep the path in use
+        // until its live hinges reach that endpoint, even during Undo.
+        activeSwings.keys.contains {
+            previous.coupledSwing(for: $0) != nil || next.coupledSwing(for: $0) != nil
+        }
     }
 
     private func present(_ next: PanelGame, after previous: PanelGame) {
@@ -194,20 +209,32 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
             Task { @MainActor in
                 guard let self, self.activeSwings.values.contains(animation) else { return }
                 self.activeSwings = self.activeSwings.filter { $0.value != animation }
-                self.playQueuedScrew()
+                self.playPendingInput()
             }
         }
         withTransaction(transaction) { game = next }
     }
 
-    private func playQueuedScrew() {
-        guard let screw = queuedScrew else { return }
-        queuedScrew = nil
-        remove(screw)
+    private func playPendingInput() {
+        guard playing, !finished else { return }
+        if let screw = queuedScrew {
+            pendingInput = nil
+            remove(screw)
+        }
+        while case let .undo(count)? = pendingInput, let previous = game {
+            var next = previous
+            guard next.undo() else {
+                pendingInput = nil
+                return
+            }
+            guard !waitsForCoupledSwing(from: previous, to: next) else { return }
+            pendingInput = count > 1 ? .undo(count - 1) : nil
+            present(next, after: previous)
+        }
     }
 
     private func discardPendingInput() {
-        if queuedScrew != nil { queuedScrew = nil }
+        if pendingInput != nil { pendingInput = nil }
         activeSwings.removeAll()
     }
 

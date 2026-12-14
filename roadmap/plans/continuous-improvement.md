@@ -41,7 +41,7 @@ decisions.
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.14 | Keep rapid Undo smooth on Board 3 | Play both moves into the shared swing, then Undo twice before the first reverse swing settles. Review the recording for a jump as the shared path clears and verify the opening board and empty rack. |
+| 10.15 | Keep restored screws on their panels during Undo | Replay the Board 3 reverse. Plus 16 appears at its final cell while the strip is still angled. Check the artwork and tappable cells from the start of the reverse through settling, including Reduce Motion. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
@@ -991,3 +991,28 @@ the hourglass on Plus 16 on both screen sizes. The unsigned Release
 build omits the replay controls. Foundation, bundle and
 capability checks passed. The iOS 18.0 and quiet-host runs remain open.
 Next, check two quick Undos while the shared swing reverses (10.14).
+
+### 10.14 · Finish a shared reverse swing before the next Undo · 2026-12-14
+
+On Board 3, remove Bar 8, then Plus 16 to fill the rack. After the
+coupled swing settles, Undo twice, 60 ms apart. The iPhone replay at
+`e35906f` applied both Undos before the reverse finished. The Bar
+returned to horizontal while the Plus was still reversing.
+
+Panel Shift now keeps the active coupled path until the moving pieces
+reach its endpoint. It accepts as many waiting Undos as there are
+moves to undo and shows an hourglass on the control. Undo supersedes
+a waiting screw. Pause clears waiting input, and enabling Reduce Motion
+applies accepted Undos immediately.
+
+The replay passed on iPhone 12 and iPad (9th generation) with Xcode
+27.2 and iOS 26.0. Both recordings show the waiting Undo badge and the
+strips reversing together before the second Undo restores the opening
+board and empty rack. The session test confirmed that two pending Undos
+drain with Reduce Motion. Five focused native cases passed on iPhone
+and four on iPad. Fifteen content tests, the unsigned iOS Release
+build, and foundation, bundle and capability checks passed. Release
+excludes the replay controls. iOS 18.0 and quiet-host runs remain open.
+
+The recordings also show Plus 16 briefly appearing off its strip
+during the reverse. Check its artwork and tap target next (10.15).

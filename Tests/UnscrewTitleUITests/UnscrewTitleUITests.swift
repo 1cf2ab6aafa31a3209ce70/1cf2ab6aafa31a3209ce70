@@ -433,6 +433,39 @@ final class UnscrewTitleUITests: XCTestCase {
     }
 
     @MainActor
+    func testRapidBoardThreeUndoRestoresOpeningAfterCoupledReverse() throws {
+        let app = launch(["--ui-test-panel-rapid-swing", "--ui-test-panel-rapid-undo"])
+        wait(app, "save.progress")
+        tap(app, "shell.start")
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 3 of 7")
+
+        let layout = app.otherElements["panel.layout"]
+        let rack = app.descendants(matching: .any)["panel.rack"]
+        let bar = app.buttons["panel.screw.0.8"]
+        let plus = app.buttons["panel.screw.1.16"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        let empty = try XCTUnwrap(rack.value as? String)
+        XCTAssertTrue(bar.exists && plus.exists)
+        XCTAssertTrue(empty.hasPrefix("0 of 2 holes filled."))
+
+        tap(app, "ui-test.panel-rapid-swing")
+        wait(app, "panel.blocked")
+        XCTAssertEqual(rack.value as? String, "2 of 2 holes filled. Bar, Plus")
+        XCTAssertFalse(bar.exists || plus.exists)
+
+        tap(app, "ui-test.panel-rapid-swing.double-undo")
+        let evidence = app.staticTexts["ui-test.panel-rapid-swing.undo-evidence"]
+        XCTAssertTrue(evidence.wait(for: \.label, toEqual: "Undo waiting during reverse", timeout: allowance))
+        XCTAssertTrue(bar.waitForExistence(timeout: allowance))
+        XCTAssertTrue(bar.isEnabled && plus.exists && plus.isEnabled)
+        XCTAssertEqual(layout.value as? String, opening)
+        XCTAssertEqual(rack.value as? String, empty)
+        XCTAssertFalse(app.staticTexts["panel.blocked"].exists || app.buttons["panel.undo"].isEnabled)
+        capture("board-three-double-undo-restored")
+    }
+
+    @MainActor
     func testBackgroundDuringPanelReleaseKeepsBoardAndUndo() throws {
         let app = begin(["--ui-test-panel-release-interruption"])
         tap(app, "panel.screw.0.11")

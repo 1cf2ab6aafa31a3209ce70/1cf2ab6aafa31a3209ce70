@@ -295,7 +295,8 @@ public struct PanelGame: Equatable, Sendable {
         return true
     }
 
-    public var canUndo: Bool { !moves.isEmpty && outcome != .cleared }
+    public var undoCount: Int { outcome == .cleared ? 0 : moves.count }
+    public var canUndo: Bool { undoCount > 0 }
 
     @discardableResult
     public mutating func undo() -> Bool {

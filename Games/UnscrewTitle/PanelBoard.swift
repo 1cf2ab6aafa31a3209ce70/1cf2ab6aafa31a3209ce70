@@ -72,6 +72,7 @@ struct UnscrewTitleGameplayView: View {
     #if DEBUG
     @Environment(\.panelReleaseInterruption) private var releaseInterruption
     @State private var rapidSwingEvidence: (label: String, interruption: String)?
+    @State private var rapidUndoEvidence: String?
     #endif
 
     // Keep Undo in one place for the entire attempt, including before
@@ -149,6 +150,11 @@ struct UnscrewTitleGameplayView: View {
                        ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-swing") {
                         Button("Replay quick taps") { replayRapidSwing() }
                             .accessibilityIdentifier("ui-test.panel-rapid-swing")
+                        if ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-undo") {
+                            Button("Replay quick Undos") { replayRapidUndo() }
+                                .disabled(game.outcome != .blocked)
+                                .accessibilityIdentifier("ui-test.panel-rapid-swing.double-undo")
+                        }
                         if ProcessInfo.processInfo.arguments.contains("--ui-test-panel-rapid-swing-interruptions") {
                             HStack {
                                 if let pauseGameplay {
@@ -205,7 +211,11 @@ struct UnscrewTitleGameplayView: View {
                     }
                 }
                 #if DEBUG
-                if session.level?.id == "level-03", let rapidSwingEvidence {
+                if session.level?.id == "level-03", let rapidUndoEvidence {
+                    Text(rapidUndoEvidence)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("ui-test.panel-rapid-swing.undo-evidence")
+                } else if session.level?.id == "level-03", let rapidSwingEvidence {
                     Text(rapidSwingEvidence.label)
                         .accessibilityValue(rapidSwingEvidence.interruption)
                         .accessibilityIdentifier("ui-test.panel-rapid-swing.evidence")
@@ -213,6 +223,7 @@ struct UnscrewTitleGameplayView: View {
                 #endif
                 PanelBoard(game: game, counts: counts, displayingBoard: displayingBoard,
                            playing: session.playing, queuedScrew: session.queuedScrew,
+                           undoIsWaiting: session.queuedUndoCount > 0,
                            reducedMotion: session.reducedMotion, remove: session.remove)
                     #if DEBUG
                     .environment(\.panelReleaseInterruption, session.level?.id == "level-02" ? releaseInterruption : nil)
@@ -272,6 +283,7 @@ struct UnscrewTitleGameplayView: View {
               let bar = game.exposed.first(where: { $0.panel == 0 && $0.cell == 8 }),
               let plus = game.exposed.first(where: { $0.panel == 1 && $0.cell == 16 }) else { return }
         rapidSwingEvidence = nil
+        rapidUndoEvidence = nil
         session.remove(bar)
         // XCUI normally waits for animations between separate taps. Deliver
         // the second input to the same handler while the real board is moving.
@@ -281,6 +293,24 @@ struct UnscrewTitleGameplayView: View {
             let label = session.queuedScrew == plus ? "Queued during swing" : "Tap did not wait"
             rapidSwingEvidence = (label, interruption)
             then?()
+        }
+    }
+
+    private func replayRapidUndo() {
+        guard let request = session.request, let game = session.game, game.outcome == .blocked,
+              let bar = game.parked.first, bar.panel == 0, bar.cell == 8 else { return }
+        rapidUndoEvidence = nil
+        session.undo()
+        // XCTest waits for animation between independent button presses.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            guard session.playing, session.request == request else { return }
+            guard session.game?.parked == [bar] else {
+                rapidUndoEvidence = "First Undo did not start the reverse"
+                return
+            }
+            session.undo()
+            rapidUndoEvidence = session.queuedUndoCount == 1 && session.game?.parked == [bar]
+                ? "Undo waiting during reverse" : "Second Undo played before the reverse ended"
         }
     }
     #endif
@@ -320,8 +350,8 @@ struct UnscrewTitleGameplayView: View {
                 .accessibilityHint("Resume from the same position.")
         }
         headingAction("Undo", color: .accentColor, action: session.undo)
+            .modifier(UndoAvailability(queued: session.queuedUndoCount, available: game.undoCount))
             .accessibilityIdentifier("panel.undo")
-            .disabled(!game.canUndo)
     }
 
     // Reserve the row for the two full-size words. The system bordered
@@ -382,8 +412,42 @@ struct UnscrewTitleGameplayView: View {
                 .padding(.horizontal, 12)
         }
         .buttonStyle(BoardActionStyle(fill: Color(.secondarySystemGroupedBackground)))
-        .disabled(!game.canUndo)
+        .modifier(UndoAvailability(queued: session.queuedUndoCount, available: game.undoCount))
         .accessibilityIdentifier("panel.undo")
+    }
+}
+
+private struct UndoAvailability: ViewModifier {
+    let queued: Int
+    let available: Int
+
+    private var spokenStatus: String {
+        switch queued {
+        case 0: return ""
+        case 1: return "Waiting to undo one move"
+        default: return "Waiting to undo \(queued) moves"
+        }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(queued >= available)
+            .accessibilityValue(spokenStatus)
+            .overlay(alignment: .topTrailing) {
+                if queued > 0 { SwingWaitBadge() }
+            }
+    }
+}
+
+private struct SwingWaitBadge: View {
+    var body: some View {
+        Image(systemName: "hourglass")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.black)
+            .frame(width: 18, height: 18)
+            .background(.white, in: Circle())
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -615,6 +679,7 @@ private struct PanelBoard: View {
     let displayingBoard: Bool
     let playing: Bool
     let queuedScrew: Screw?
+    let undoIsWaiting: Bool
     let reducedMotion: Bool
     let remove: (Screw) -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -767,7 +832,7 @@ private struct PanelBoard: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .disabled(game.outcome != .playing || queuedScrew != nil)
+                            .disabled(game.outcome != .playing || queuedScrew != nil || undoIsWaiting)
                             .accessibilityLabel("\(PanelStyle.names[screw.panel]) panel, screw at row \(screw.cell / side + 1), column \(screw.cell % side + 1)")
                             .accessibilityValue(isQueued ? "Waiting for the swing to finish"
                                                 : counts.first { $0.panel == screw.panel }?.spokenCount ?? "")
@@ -778,15 +843,7 @@ private struct PanelBoard: View {
                         }
                     }
                     .overlay(alignment: .bottomTrailing) {
-                        if isQueued {
-                            Image(systemName: "hourglass")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.black)
-                                .frame(width: 18, height: 18)
-                                .background(.white, in: Circle())
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
+                        if isQueued { SwingWaitBadge() }
                     }
                     // Keep the accessibility frame at the size of this cell.
                     .offset(x: point.x - unit / 2, y: point.y - unit / 2)
