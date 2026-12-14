@@ -1,0 +1,34 @@
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_0f61b20324e461 704-718
+  s_ef2d860bc8e9d0::t_5f533bf6d0672c 44
+roadmap/epics/12-dig-title.md
+  s_0bb841341afc6a::t_6e6a429ad3b5e9 9-11
+roadmap/plans/epic-12-restart-check.md
+  s_0bb841341afc6a::t_2dd3d855a5bf1e 38,72
+  s_0bb841341afc6a::t_12b9d86257c473 1-37,39-71,73-97
+  s_0bb841341afc6a::t_091925adf36f25 98-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76a9b8754f5dfa62bf120188fd0e4412c6909208",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    },
+    "s_ef2d860bc8e9d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1f8bb14-8f4a-4ec6-b2fe-d06a09479953",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
