@@ -217,6 +217,8 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertFalse(firstBar.exists)
         XCTAssertTrue(barAnchor.isEnabled && plusAnchor.isEnabled)
         XCTAssertEqual(rack.value as? String, "1 of 2 holes filled. Bar")
+        // Accessibility describes the settled pose before the visual swing ends.
+        Thread.sleep(forTimeInterval: 0.65)
         capture("board-three-contact")
 
         tap(app, "panel.undo")
