@@ -1,0 +1,26 @@
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_c1a63fa24103ba 156-162
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_13bfdfaa0e9c59 730-739,741,743-750,753-754,757,759,773
+  s_0bb841341afc6a::t_c1a63fa24103ba 740,742,751-752,755-756,758,760
+Games/UnscrewTitle/PanelBoard.swift
+  s_0bb841341afc6a::t_c1a63fa24103ba 76
+  s_0bb841341afc6a::t_58db627af93d52 95,240,243-244
+  s_0bb841341afc6a::t_12302ff63cf3ba 75,183-186,238-239,241-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bbc05875f451345bcce173b811317bcc190f177c",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
