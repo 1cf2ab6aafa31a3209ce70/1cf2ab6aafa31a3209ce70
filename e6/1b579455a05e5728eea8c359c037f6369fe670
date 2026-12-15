@@ -1,0 +1,23 @@
+scripts/run-mobile-tests.py
+  s_0bb841341afc6a::t_957598b9476224 501-505,527
+scripts/test-mobile-runner.py
+  s_0bb841341afc6a::t_d5a9b43abfb659 60,94-95,212-217,256-257,261
+.github/workflows/mobile.yml
+  s_0bb841341afc6a::t_957598b9476224 110-111,177-178,185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e61b579455a05e5728eea8c359c037f6369fe670",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
