@@ -1,0 +1,19 @@
+.gitlab/ci/mobile.yml
+  s_79ad72f01ee4e6::t_a2a6fc36d6d3c3 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b2db102c286faabc2b2859603ba6719168fc4ea",
+  "prompts": {},
+  "sessions": {
+    "s_79ad72f01ee4e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27838-dfd3-7bf3-88e0-8b15d31e3e53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
