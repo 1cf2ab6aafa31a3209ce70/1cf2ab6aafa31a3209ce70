@@ -1378,6 +1378,21 @@ final class UnscrewTitleUITests: XCTestCase {
         assertPauseVisible(app)
         XCTAssertFalse(app.buttons["panel.undo"].isEnabled)
         capture("pause-06-AX5-opening")
+    }
+
+    @MainActor
+    func testBoardSevenRecoveryAndReplayAtLargestText() throws {
+        let app = launch(["--ui-test-panel-last-board", "--shell-large-text", "--shell-reduced-motion"])
+        wait(app, "save.progress")
+        XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 6")
+        XCTAssertTrue(app.buttons["shell.start"].wait(for: \.label, toEqual: "Play board 7", timeout: allowance))
+        app.buttons["shell.start"].press(forDuration: 0.15)
+        wait(app, "shell.play")
+        XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 7 of 7")
+        let layout = app.otherElements["panel.layout"]
+        let opening = try XCTUnwrap(layout.value as? String)
+        XCTAssertTrue(opening.contains("Plus panel, 2 screws left, 2 covered"))
+
         let screws = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'panel.screw.'"))
         let mistake = "panel.screw.0.2"
         let bottom = "panel.screw.2.22"
@@ -1443,6 +1458,10 @@ final class UnscrewTitleUITests: XCTestCase {
                       && plusLegend.label.contains("2 covered"), plusLegend.label)
         XCTAssertEqual(layout.value as? String, opening)
 
+        func remove(_ panel: Int, _ cells: Int...) {
+            for cell in cells { tap(app, "panel.screw.\(panel).\(cell)") }
+        }
+
         // Finish the last board, using the newly exposed screw at each shared cell.
         remove(5, 10, 12, 14)
         let largeReveal = app.staticTexts["panel.tip"]
@@ -1490,6 +1509,7 @@ final class UnscrewTitleUITests: XCTestCase {
         tap(app, "shell.menu.back")
         assertMenuVisible(app, snapshot: "menu-paused-return-AX5")
         app.terminate()
+        app.launchArguments.removeAll { $0 == "--ui-test-panel-last-board" }
         app.launch()
         wait(app, "save.progress")
         XCTAssertEqual(progress.label, "Completed levels: 7")
