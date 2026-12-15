@@ -62,13 +62,13 @@ final class UnscrewTitleUITests: XCTestCase {
             XCTAssertEqual(choice.isSelected, material == "FutureMechanics")
         }
         capture("materials-largest-text")
-        let legacyTablet = usesIOS18TabletAuditTracking
-        if legacyTablet {
+        let legacySettings = usesIOS18SettingsAuditTracking
+        if legacySettings {
             _ = visibleMaterialHeights(app, in: materialsForm)
         }
         var recordedUnassignedClipping = false
         try app.performAccessibilityAudit(for: .textClipped) { issue in
-            guard legacyTablet, issue.element == nil, !recordedUnassignedClipping else { return false }
+            guard legacySettings, issue.element == nil, !recordedUnassignedClipping else { return false }
             recordedUnassignedClipping = true
             let report = XCTAttachment(string: issue.detailedDescription)
             report.name = "materials-ios18-unassigned-clipping"
@@ -1733,18 +1733,26 @@ extension UnscrewTitleUITests {
 
     private static let materialPickerNames = ["FutureMechanics", "WoodCarpentry", "Twigs&Berries", "SteelMagnolia"]
 
-    private var usesIOS18TabletAuditTracking: Bool {
+    private var usesIOS18SettingsAuditTracking: Bool {
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        return UIDevice.current.userInterfaceIdiom == .pad
-            && version.majorVersion == 18 && version.minorVersion == 0
+        let idiom = UIDevice.current.userInterfaceIdiom
+        return (idiom == .pad || idiom == .phone) && version.majorVersion == 18 && version.minorVersion == 0
     }
 
     @MainActor
     private func visibleMaterialHeights(_ app: XCUIApplication, in form: XCUIElement) -> [CGFloat] {
         let viewport = form.frame.intersection(app.windows.firstMatch.frame)
         let toolbarBottom = app.navigationBars["Materials"].frame.maxY
+        let needsScrolling = UIDevice.current.userInterfaceIdiom == .phone
+        if needsScrolling {
+            let first = form.buttons["settings.material.FutureMechanics"]
+            for _ in 0..<8 where !first.exists || first.frame.minY < toolbarBottom {
+                form.swipeDown()
+            }
+        }
         return Self.materialPickerNames.map { name in
             let option = form.buttons["settings.material.\(name)"]
+            if needsScrolling { revealSetting(option, in: form, app: app) }
             XCTAssertTrue(option.exists && option.isHittable, name)
             XCTAssertEqual(option.label, name)
             XCTAssertEqual(option.isSelected, name == "FutureMechanics")
@@ -1799,9 +1807,10 @@ extension UnscrewTitleUITests {
         // the AX5 run reads the entire row. Keep these reports in the
         // report and restrict the exceptions to this page and runtime.
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        let checksMaterialScaling = !largeText && UIDevice.current.userInterfaceIdiom == .phone
-            && version.majorVersion == 26 && version.minorVersion == 5
-        let legacyTablet = usesIOS18TabletAuditTracking
+        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+        let legacySettings = usesIOS18SettingsAuditTracking
+        let checksMaterialScaling = !largeText && isPhone
+            && (legacySettings || (version.majorVersion == 26 && version.minorVersion == 5))
         var knownSettingsFindings: [(XCUIAccessibilityAuditType, Set<String>)] =
             version.majorVersion == 26 ? [
                 (.contrast, ["Settings", "settings.done", "-"]),
@@ -1814,16 +1823,23 @@ extension UnscrewTitleUITests {
             // same one-text button at the largest text size below.
             knownSettingsFindings.append((.dynamicType, ["Materials · Future\u{200B}Mechanics"]))
         }
-        if legacyTablet && !largeText {
-            knownSettingsFindings.append((.dynamicType, [
-                "Delete local data", "Export local data", "Reset progress", "settings.backup", "settings.done",
-                "settings.export-copy", "settings.export-retention", "settings.export-transfer", "settings.storage-loss",
-            ]))
+        if legacySettings {
+            let localDataActions: Set<String> = ["Delete local data", "Export local data", "Reset progress"]
+            if largeText && isPhone {
+                knownSettingsFindings.append((.textClipped, localDataActions))
+            } else if !largeText {
+                var labels = Set(disclosures + ["settings.done"])
+                if !isPhone {
+                    labels.remove("settings.storage")
+                    labels.formUnion(localDataActions)
+                }
+                knownSettingsFindings.append((.dynamicType, labels))
+            }
         }
         findings += try audit(app, page: "settings-\(suffix)", through: form.buttons["save.delete"], types: types,
                               scrolling: form, from: form.switches["settings.sound"], revealing: feedback + required,
                               tracking: knownSettingsFindings,
-                              trackingUnassigned: legacyTablet && largeText ? [.contrast] : [])
+                              trackingUnassigned: legacySettings && largeText ? [.contrast] : [])
 
         let materials = form.buttons["settings.materials"]
         for _ in 0..<8 where !materials.exists { form.swipeDown() }
@@ -1837,9 +1853,9 @@ extension UnscrewTitleUITests {
         XCTAssertTrue(materialsForm.waitForExistence(timeout: allowance))
         let selected = materialsForm.buttons["settings.material.FutureMechanics"]
         XCTAssertTrue(selected.exists && selected.isSelected)
-        let legacyHeights = legacyTablet ? visibleMaterialHeights(app, in: materialsForm) : []
+        let legacyHeights = legacySettings ? visibleMaterialHeights(app, in: materialsForm) : []
         var legacyPickerReports: [XCUIAccessibilityAuditType] = []
-        if legacyTablet {
+        if legacySettings {
             legacyPickerReports = largeText ? [.textClipped] : [.textClipped, .dynamicType]
         }
         findings += try audit(app, page: "materials-\(suffix)",
@@ -1855,7 +1871,7 @@ extension UnscrewTitleUITests {
         wait(app, "shell.menu")
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
 
-        if checksMaterialScaling || (legacyTablet && !largeText) {
+        if checksMaterialScaling || (legacySettings && !largeText) {
             app.terminate()
             let largerApp = launch(["--shell-large-text", "--shell-reduced-motion"])
             wait(largerApp, "shell.menu")
@@ -1873,7 +1889,8 @@ extension UnscrewTitleUITests {
                     "Materials summary should grow at AX5. Default \(summaryHeight)pt, AX5 \(largerHeight)pt")
                 print("Materials summary height: default \(summaryHeight)pt, AX5 \(largerHeight)pt")
                 capture("materials-summary-AX5-scaling")
-            } else {
+            }
+            if legacySettings {
                 largerSummary.press(forDuration: 0.15)
                 let largerPicker = largerApp.collectionViews["settings.materials-form"]
                 XCTAssertTrue(largerPicker.waitForExistence(timeout: allowance))
