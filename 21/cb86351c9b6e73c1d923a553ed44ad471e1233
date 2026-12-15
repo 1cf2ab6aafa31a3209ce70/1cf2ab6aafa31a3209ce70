@@ -1,0 +1,19 @@
+Games/UnscrewTitle/PanelBoard.swift
+  s_79ad72f01ee4e6::t_e44408c76aaa01 231-244,246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "21cb86351c9b6e73c1d923a553ed44ad471e1233",
+  "prompts": {},
+  "sessions": {
+    "s_79ad72f01ee4e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27838-dfd3-7bf3-88e0-8b15d31e3e53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
