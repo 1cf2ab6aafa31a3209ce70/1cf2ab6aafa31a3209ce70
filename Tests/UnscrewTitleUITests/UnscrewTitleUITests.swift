@@ -1884,6 +1884,7 @@ extension UnscrewTitleUITests {
         var findings: Set<String> = []
         var tracked: Set<String> = []
         var unseen = required
+        var revisited: Set<String> = []
         var reachedLast = false
         let passLimit = scrolling == nil ? 12 : 20
         for pass in 0..<passLimit {
@@ -1892,9 +1893,10 @@ extension UnscrewTitleUITests {
             let lastFrame = last.exists ? last.frame : .null
             let navigationFrame = scrolling != nil && navigation.exists ? navigation.frame : .null
             let navigationTitle = navigationFrame.isNull ? "" : navigation.identifier
-            reachedLast = !lastFrame.isEmpty && last.isHittable && viewport.contains(lastFrame)
-            log.append("pass \(pass) viewport \(viewport), last control \(lastFrame), reached \(reachedLast)")
-            if page == "settings-default", reachedLast, viewport.width >= 800, viewport.height >= 900 {
+            let lastVisible = !lastFrame.isEmpty && last.isHittable && viewport.contains(lastFrame)
+            reachedLast = reachedLast || lastVisible
+            log.append("pass \(pass) viewport \(viewport), last control \(lastFrame), reached \(lastVisible)")
+            if page == "settings-default", lastVisible, viewport.width >= 800, viewport.height >= 900 {
                 // On the full-size iPad sheet Music could end up underneath
                 // the toolbar, outside the contrast audit's visible area.
                 for target in required where target.id == "settings.music" || target.id == "settings.sound" {
@@ -1962,7 +1964,17 @@ extension UnscrewTitleUITests {
                 if !persistent.isEmpty { capture("audit-\(page)-finding-\(pass)") }
                 findings.formUnion(persistent)
             }
-            if reachedLast { break }
+            if reachedLast {
+                guard let target = unseen.first, revisited.insert(target.id).inserted else { break }
+                // A tall row can straddle the edge of successive viewports.
+                // Return to the opening before finding it in the lazy form.
+                for _ in 0..<8 where !openingVisible() {
+                    scroll.swipeDown()
+                }
+                revealSetting(target.element, in: scroll, app: app)
+                log.append("revisiting \(target.id) for an audit in full view")
+                continue
+            }
             // Keep successive viewports overlapping so that a control cut
             // by one scroll edge is available in full on another pass.
             let lower = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.75))
