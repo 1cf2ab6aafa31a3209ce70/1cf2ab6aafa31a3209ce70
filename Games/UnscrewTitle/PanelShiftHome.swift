@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PanelShiftHome: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ObservedObject var session: UnscrewTitleSession
     let actions: ShellHomeActions
 
     private static let navy = Color(red: 0.035, green: 0.090, blue: 0.145)
@@ -29,7 +30,7 @@ struct PanelShiftHome: View {
 
             VStack(spacing: 8) {
                 Button(action: actions.start) {
-                    actionLabel("Play", systemImage: "play.fill")
+                    actionLabel(session.homeActionLabel, systemImage: "play.fill")
                         .foregroundStyle(Self.navy)
                 }
                 .buttonStyle(.borderedProminent)
@@ -54,6 +55,7 @@ struct PanelShiftHome: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Self.navy, in: .rect(cornerRadius: 24))
+        .task { await session.loadHomePreview() }
     }
 
     private func actionLabel(_ title: String, systemImage: String) -> some View {

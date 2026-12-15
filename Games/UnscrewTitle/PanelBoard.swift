@@ -72,6 +72,8 @@ struct UnscrewTitleGameplayView: View {
     static let panelFallMilliseconds = 740
 
     @ObservedObject var session: UnscrewTitleSession
+    // Three lines of recovery advice fit in two headline lines at AX4 and AX5.
+    @ScaledMetric(relativeTo: .headline) private var recoverySize: CGFloat = 11
     @Environment(\.pauseGameplay) private var pauseGameplay
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -90,8 +92,7 @@ struct UnscrewTitleGameplayView: View {
         horizontalSizeClass == .compact && dynamicTypeSize.isAccessibilitySize
     }
 
-    private func recoveryMessage(for game: PanelGame, compact: Bool) -> String? {
-        let count = game.recoveryUndoCount
+    private func recoveryMessage(for game: PanelGame, count: Int, compact: Bool) -> String? {
         guard count > 0 else { return nil }
         let remaining = count - session.queuedUndoCount
         guard remaining > 0 else { return "Undo in progress." }
@@ -164,6 +165,12 @@ struct UnscrewTitleGameplayView: View {
         return screws.count == 1 ? "New \(marks) screw." : "New \(marks) screws."
     }
 
+    static func returningMessage(for revealed: [Screw], settling: Set<Screw>) -> String? {
+        let returning = revealed.filter { settling.contains($0) }
+        guard let first = returning.first else { return nil }
+        return returning.count == 1 ? "\(PanelStyle.names[first.panel]) screw returning." : "Screws returning."
+    }
+
     var body: some View {
         if let game = session.game {
             let displayingBoard = session.playing || game.outcome == .cleared
@@ -179,7 +186,10 @@ struct UnscrewTitleGameplayView: View {
             let compactCounts = undoInHeading && session.level?.id == "level-05"
             let compactSearch = undoInHeading && session.level?.id == "level-06"
             let compactPrompt = compactCounts || compactSearch
-            let recovery = recoveryMessage(for: game, compact: compactSearch)
+            let recoveryCount = game.recoveryUndoCount
+            let recovery = recoveryMessage(for: game, count: recoveryCount, compact: compactSearch)
+            let longWarning = compactCounts && dynamicTypeSize >= .accessibility4
+                && recoveryCount - session.queuedUndoCount > 2
             let hint = tip(for: game)
             let prompt = compactCounts ? "Hidden screws count too."
                 : compactSearch ? "Find a panel in full view." : hint
@@ -231,10 +241,22 @@ struct UnscrewTitleGameplayView: View {
                         Group {
                             // At accessibility sizes the icon can push “Undo twice”
                             // onto a third line and move every screw during recovery.
-                            if undoInHeading {
+                            if longWarning {
+                                // Reserve two headline lines without limiting the visible text.
+                                ZStack(alignment: .leading) {
+                                    Text(" ").lineLimit(2, reservesSpace: true).hidden().accessibilityHidden(true)
+                                    Text(recovery).font(.system(size: recoverySize, weight: .semibold))
+                                }
+                            } else if undoInHeading {
                                 Text(recovery)
                             } else {
-                                Label(recovery, systemImage: blocked ? "exclamationmark.triangle.fill" : "arrow.uturn.backward")
+                                ZStack(alignment: .topLeading) {
+                                    if session.level?.id == "level-06" && dynamicTypeSize.isAccessibilitySize {
+                                        // On iPad the opening tip can be taller than the Undo warning.
+                                        Text(prompt).font(.body).hidden().accessibilityHidden(true)
+                                    }
+                                    Label(recovery, systemImage: blocked ? "exclamationmark.triangle.fill" : "arrow.uturn.backward")
+                                }
                             }
                         }
                         .font(.headline)
@@ -259,8 +281,14 @@ struct UnscrewTitleGameplayView: View {
                                 let shortReveal = teachingSwing ? "Finish the Plus panel first."
                                     : revealed.count == 1 ? "New screw in view." : "New screws in view."
                                 let compactReveal = dynamicTypeSize.isAccessibilitySize || teachingSwing
-                                Text(compactReveal ? shortReveal : reveal)
-                                    .accessibilityHint(compactReveal ? reveal : "")
+                                let message = compactReveal ? shortReveal : reveal
+                                let returning = Self.returningMessage(for: revealed, settling: session.settlingScrews)
+                                if returning != nil {
+                                    // Undo can restore the reveal before the screw lands.
+                                    Text(message).hidden().accessibilityHidden(true)
+                                }
+                                Text(returning ?? message)
+                                    .accessibilityHint(returning == nil && compactReveal ? reveal : "")
                                     .accessibilityIdentifier("panel.tip")
                             } else {
                                 Text(prompt)

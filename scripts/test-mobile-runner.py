@@ -57,6 +57,7 @@ class Harness:
     def __init__(self, root, scenario):
         self.root, self.scenario = root, scenario
         self.calls, self.created, self.devices = [], [], {}
+        self.suite_timeouts = {}
         self.container = (root / "container").resolve()
         self.container.mkdir()
         self.counter = 0
@@ -90,6 +91,8 @@ class Harness:
             with info.open("wb") as stream:
                 plistlib.dump({"CFBundleExecutable": target, "CFBundleIdentifier": f"local.gamecore.{target}"}, stream)
         elif "test-without-building" in command:
+            if "-retry-tests-on-failure" in command:
+                self.suite_timeouts[command[command.index("-scheme") + 1]] = timeout
             text = self.test(command, log)
         elif "get_app_container" in command:
             text = str(self.container)
@@ -206,6 +209,12 @@ def main():
         assert len(tests) == len(targets) and all("-retry-tests-on-failure" in call
                                                   and call[call.index("-test-iterations") + 1] == "2" for call in tests)
         assert {call[call.index("-scheme") + 1] for call in tests} == set(targets)
+        assert harness.suite_timeouts == {
+            name: 2700 if name == "UnscrewTitle" else 1800 for name in targets
+        }, harness.suite_timeouts
+        for call in tests:
+            assert call[call.index("-maximum-test-execution-time-allowance") + 1] == "300"
+            assert not any(part.startswith(("-only-testing", "-skip-testing")) for part in call)
         assert len(reports) == len(targets) and all(r["passed"] and r["systemOwned"] for r in reports.values()), reports
         assert stdout.count("NETWORK PASS") == len(targets) and "Selected iOS 18.0" in stdout, stdout
         check_cleanup(harness, model)
@@ -244,9 +253,12 @@ def main():
     print("PASS missing iOS 18.0 runtime fails before any device is created")
 
     workflow = (ROOT / ".github/workflows/mobile.yml").read_text()
+    foundation = re.search(r"\n  foundation:\n(.*?)(?=\n  [A-Za-z0-9_-]+:\n|\Z)", workflow, re.S)
+    assert foundation and "timeout-minutes: ${{ matrix.title == 'UnscrewTitle' && 60 || 45 }}" in foundation.group(1)
     job = re.search(r"\n  minimum-runtime:\n(.*?)(?=\n  [A-Za-z0-9_-]+:\n|\Z)", workflow, re.S)
     assert job, "minimum-runtime job missing"
     body = job.group(1)
+    assert "timeout-minutes: 120" in body, "allow time for all four suites on each geometry"
     assert re.search(r"matrix:\s*\n\s*model: \[iphone12, ipad9\]", body), "minimum-runtime must cover both geometries"
     assert "GAMECORE_SIM_RUNTIME_VERSION: '18.0'" in body, "minimum-runtime must pin iOS 18.0"
     assert re.search(r'test-mobile\.sh "\$RUNNER_TEMP/minimum-runtime-ui" --model "\$MODEL"', body) and "--title" not in body, \

@@ -498,8 +498,11 @@ def test_title(title, selected_models, output, runtime, record_device, navigatio
             # through every test invocation on this device, restart included.
             observer = network_observation.Observer(device, executable, output, model).start()
             # Hosted accessibility queries can exceed 120 seconds for a passing
-            # multi-step UI case. Each case gets 300 seconds; the separate
-            # 1,800-second whole-suite cap remains the aggregate failure bound.
+            # multi-step UI case. Keep the 300-second limit per case.
+            # Panel Shift ran out of 30 minutes after 24 of 33 cases on
+            # iPad without a retry (run 49436329643). Allow one more
+            # quarter hour for the remaining playthroughs and retries.
+            suite_timeout = 2700 if title.target == "UnscrewTitle" else 1800
             # Three titles' suites outgrew 900 seconds: Few Tiles' 20 cases on a
             # hosted iPhone 12 hit it with every finished case passing, one of
             # them held 84 seconds by an N08 query stall (run 39726770631).
@@ -521,7 +524,7 @@ def test_title(title, selected_models, output, runtime, record_device, navigatio
                              "-parallel-testing-enabled", "NO", "-test-timeouts-enabled", "YES",
                              "-maximum-test-execution-time-allowance", "300",
                              "-retry-tests-on-failure", "-test-iterations", "2"] + selectors + ["test-without-building"],
-                    log=output / f"{model}.log", timeout=1800)
+                    log=output / f"{model}.log", timeout=suite_timeout)
             finally:
                 collect_action_journals(device, model, output, title.bundle_identifier)
                 journal_collected = True

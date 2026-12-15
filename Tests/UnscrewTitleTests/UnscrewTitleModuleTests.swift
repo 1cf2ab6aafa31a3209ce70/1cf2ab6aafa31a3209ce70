@@ -69,6 +69,40 @@ final class UnscrewTitleModuleTests: XCTestCase {
         XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
     }
 
+    func testRevealedPlusReturnsBeforeItCanBeTappedAgain() async throws {
+        let session = UnscrewTitleSession()
+        let request = LoadRequest(titleID: UnscrewContentCatalog.titleID)
+        session.progressDidChange(SaveProgress(completedLevels: [
+            "level-01", "level-02", "level-03", "level-04", "level-05", "level-05b"
+        ]))
+        try await session.prepare(for: request)
+        session.begin(for: request)
+        session.playing = true
+        session.reducedMotion = true
+        for cell in [10, 12, 14, 4, 24, 14] {
+            session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+        }
+        let plus = try XCTUnwrap(session.game?.exposed.first { $0.panel == 1 && $0.cell == 14 })
+        session.remove(plus)
+        session.reducedMotion = false
+        session.undo()
+
+        // Inspect the reverse swing before the main actor can finish it.
+        let revealed = try XCTUnwrap(session.game?.screwsRevealedByLastMove)
+        XCTAssertEqual(session.settlingScrews, [plus])
+        XCTAssertEqual(UnscrewTitleGameplayView.returningMessage(for: revealed, settling: session.settlingScrews),
+                       "Plus screw returning.")
+        session.remove(plus)
+        XCTAssertNil(session.queuedScrew)
+        XCTAssertEqual(session.game?.parked, [])
+
+        session.reducedMotion = true
+        XCTAssertEqual(session.game?.parked, [])
+        XCTAssertNil(UnscrewTitleGameplayView.returningMessage(for: revealed, settling: session.settlingScrews))
+        session.remove(plus)
+        XCTAssertEqual(session.game?.parked, [plus])
+    }
+
     func testQueuedUndosCapAtAvailableMovesAndDrainWithReduceMotion() async throws {
         let session = UnscrewTitleSession()
         let request = LoadRequest(titleID: UnscrewContentCatalog.titleID)
@@ -215,6 +249,7 @@ final class UnscrewTitleModuleTests: XCTestCase {
         XCTAssertEqual(controller.flow.state, .menu)
         XCTAssertEqual(controller.progress, SaveProgress())
         XCTAssertEqual(session.material, expectedMaterial)
+        XCTAssertEqual(session.homeActionLabel, "Play board 1")
         controller.start()
         await waitUntil { session.playing }
         XCTAssertEqual(session.level?.id, "level-01")
@@ -222,6 +257,24 @@ final class UnscrewTitleModuleTests: XCTestCase {
         await controller.flushPersistence()
         XCTAssertEqual(controller.progress.completedLevels, ["level-01"])
         XCTAssertEqual(controller.progress.unlockedLevels, ["level-02"])
+    }
+
+    func testFailedHomePreviewLeavesPlayAvailableForRetry() async throws {
+        var attempts = 0
+        let session = UnscrewTitleSession {
+            attempts += 1
+            if attempts == 1 { throw CancellationError() }
+            return try BundledContent.load()
+        }
+        session.progressDidChange(SaveProgress(completedLevels: ["level-01"]))
+        await session.loadHomePreview()
+        XCTAssertEqual(session.homeActionLabel, "Play")
+        XCTAssertNil(session.game)
+        let request = LoadRequest(titleID: UnscrewContentCatalog.titleID)
+        try await session.prepare(for: request)
+        session.begin(for: request)
+        XCTAssertEqual(session.homeActionLabel, "Play board 2")
+        XCTAssertEqual(session.number, 2)
     }
 
     func testClearEveryBoardAndWrapThroughRealHost() async throws {
@@ -245,15 +298,18 @@ final class UnscrewTitleModuleTests: XCTestCase {
         await host.controller.flushPersistence()
         XCTAssertEqual(host.controller.progress.completedLevels.count, catalog.levels.count)
         XCTAssertEqual(session.level?.id, "level-01")
+        XCTAssertEqual(session.homeActionLabel, "Replay board 1")
 
         for cell in try XCTUnwrap(session.level).payload.solution {
             session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
         }
         XCTAssertNil(session.completedSetPresentation)
+        XCTAssertEqual(session.homeActionLabel, "Replay board 2")
         host.controller.restart()
         await waitUntil { session.playing }
         XCTAssertEqual(session.level?.id, "level-02")
         host.controller.pause()
+        XCTAssertEqual(session.homeActionLabel, "Replay board 2")
         host.controller.restart()
         await waitUntil { session.playing }
         XCTAssertEqual(session.level?.id, "level-02")

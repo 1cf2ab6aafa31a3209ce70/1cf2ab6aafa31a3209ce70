@@ -86,12 +86,53 @@ is separate.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
+| 10.24 | Read accurate counts during Board 7 Undo | On the final board undo the newly revealed Plus. Both hosted geometries saw “1 settling” before the test expected the restored layout. Check both the moving and settled states and when the screw can be pressed. |
+| 10.25 | Read Music while scrolling Settings on iPad | Inspect both standard-size contrast reports from hosted job 152101187440 against the actual navigation bar and switch positions. Keep the audit enabled. |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
+| 10.26 | Finish hosted Panel Shift playthroughs | Both geometries on PR 44 exceeded the 1,800-second suite limit. Compare completed cases, retries and time per case on each device before changing the schedule. Retain the existing audit coverage and per-case limits. |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
-| 10.21 | Keep the rack visible during Board 5 recovery at the largest text size | On iPhone, take Bar 2 then Plus 5 and 15. The longer warning moves the board down and hides the rack. Keep the rack and Undo in view as the count goes from two to three and back, preserving the exact count and Pause shortcut. |
+| 10.22 | Keep Undo still while recovering on iPad | Compare Board 5 at AX5 after Bar 2, Plus 5 and Plus 15, then Undo. The warning grows from one line to three. Keep the Undo target and rack steady through repeated presses, preserving full-size guidance and the phone layout. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
+
+### 10.23 · Read the selected material in Settings · 2026-12-14
+
+The default-size iPhone 12 audit in [PR 41](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49411500687/job/152087805225)
+and [PR 42](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187455)
+reported Dynamic Type on the two separate text elements in the Materials
+link and contrast on the selected name during scrolling. The picker
+itself passed. Both suites ran out of time. The second retained an
+unfinished result with a readable simulator log. The local baseline
+passed with a transient contrast report, so the persistent hosted
+failure still needs a rerun on iOS 26.5.
+
+At `9354d8b` the native labeled row places the name alongside Materials
+when there is room and stacks it at accessibility sizes. The audit now
+requires the entire link to be visible and tappable and checks its
+label and value separately. No audit exceptions changed.
+
+Xcode 27.2 (27B52), iOS 26.0 (23A5287g), portrait. The row grew from
+52 points to 223 on iPhone 12 and 161 on iPad (9th generation) at
+DEBUG AX5. Both sizes showed the full name. All four phone checks
+passed, including all four finishes and persistence. The tablet passed
+three directly. The standard audit passed on one retry after a report
+of inaccessible text with no element or frame. The capture and touch
+logs did not identify a cause. Spoken VoiceOver remains unchecked.
+All 44 GamePlatform tests, generation and foundation checks passed.
+All 273 build inputs matched the tested snapshot.
+
+Cleanup reclaimed 1.19 GiB of idle builds and verified duplicate exports.
+The local `panel-shift-hosted-phone` folder holds four original local
+results, hosted iPhone evidence, logs, captures and input inventories.
+Both test devices were retired and both manual sessions kept their
+original processes. Nothing was deferred.
+
+Next investigate 10.24 and 10.25 from the [hosted tablet run](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187440).
+Separately check whether all 33 UI cases can finish within the runner's
+1,800-second suite limit once the failures and retries are addressed.
+
+### Starting point
 
 The starting point is integration `1705064`, promoted unchanged to main
 `9dad941` ([hosted checks passed](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/39760602665)).
@@ -1154,6 +1195,32 @@ Next, check Board 4 recovery (10.18). A rules replay of 2, 22, 5, 15, 7
 left an unwinnable position after one Undo. After two, 7, 9, 15, 17,
 19 cleared the board.
 
+### 10.27 · Name the destination on Play · 2026-12-14
+
+Two Panel Shift saves can both show six wins. The older one lacks
+the inserted board and now says “Play board 6”. A save missing only
+the last board says “Play board 7”. After a full clear, relaunching
+shows “Replay board 1”. At `34673a5` the home button uses the same
+selection as Play. If the catalog preview fails, Play can still retry.
+
+On iOS 26.0 with Xcode 27.3, iPhone 12 and iPad (9th generation)
+each passed 12 module and three UI tests with no skips. Reviewed the
+ordinary and largest-text captures. Both actions fit without scrolling.
+The replay menu passed hit region, description and clipping audits.
+All 16 content tests, foundation, generated project, unsigned iOS Release
+and its bundle, capability, privacy API, localization and asset checks
+passed. Hosted checks, iOS 18.0 and spoken VoiceOver remain open.
+
+Kept both original results, recordings, captures, logs and input
+inventories in `panel-shift-destination`. Removed 895,164 KiB of idle
+scratch including two sets of 11 attachments matched byte for byte
+against fresh exports. Retired only the two test devices. Collisions
+and Preview kept their original running processes. No cleanup deferred.
+
+Next, isolate the DevelopmentTitle Release build mismatch on PRs
+43 and 45. For the next playthrough, check whether Pause makes clear
+what happens to an unfinished board when returning to the menu.
+
 ### 10.18 · Count back to a winnable rack · 2026-12-14
 
 On Board 4, play 2, 22, 5, 15, 7. The warning now says “Rack full.
@@ -1182,6 +1249,22 @@ quiet-host timing remain open.
 Next, check the long recovery on Board 5 (10.19). The rules replay
 confirmed that all seven Undos are needed to reach the opening again,
 even though two panels have already fallen.
+
+### 10.26 · Finish hosted Panel Shift playthroughs · 2026-12-14
+
+The [timing audit](../audits/mobile-ui-stabilization.md#panel-shift-suite-duration-on-2026-12-14)
+found both PR 44 jobs stopped before the rapid Undo cases. Even the iPad
+with 24 passes and no retries ran out of time. At `e61b579` Panel Shift
+gets 45 minutes for the suite and 60 for its hosted job. The minimum
+runtime job gets 120 minutes for all four titles. Runner regression,
+network, project, foundation and workflow checks passed locally.
+
+Keep both hosted archives, logs, timing tables and input hashes in
+`panel-shift-playthroughs`. Only empty SwiftPM locks and directories
+needed cleanup (0 KiB). No simulator changes or deferred cleanup.
+Verify complete hosted results for all 33 cases before closing 10.26.
+Next, show which board Play will open after returning to the menu,
+including a completed set and older saves.
 
 ### 10.19 · Offer Restart when Undo would erase every move · 2026-12-14
 
@@ -1216,6 +1299,36 @@ Audible VoiceOver, iOS 18.0 and quiet-host timing remain open.
 Next, shorten the Board 5 opening hint at the largest iPhone text
 size so the lower screws are visible after Restart (10.20).
 
+### 10.25 · Read Music while scrolling Settings · 2026-12-14
+
+At `a758950` the [Settings check](../audits/mobile-navigation-contact.md#feedback-switches-at-the-settings-scroll-edge)
+requires Sound effects and Music to stay below the toolbar when
+Delete local data comes into view on a full-size iPad at default text.
+The local Music row moved from y=103 to y=203.5. The toolbar ended at
+y=146. The inline title stayed visible at standard and largest text.
+
+Xcode 27.3, iOS 26.0, portrait. The menu and Settings audits at both
+sizes and the largest-text interaction passed on iPhone 12 and iPad
+(9th generation). The phone also caught the seeded violation. One
+earlier tablet log lacked the new assertions, so the final checks used
+fresh installs and verified the logged frames. All 44 GamePlatform
+tests, generation and foundation checks passed. Other titles, spoken
+VoiceOver, iOS 18 and the original hosted iOS 26.5 case remain open.
+
+CoreSimulator shut down both manual devices during its version change.
+Relaunching their installed builds with their bundled frameworks restored
+the menus with five and three wins. All six saved file hashes matched.
+Retired only the five disposable devices. Cleanup reclaimed 3.40 GiB
+of build output and verified duplicate exports. The local folder
+`panel-shift-settings-contrast` keeps 11 original results and recordings,
+the hosted archive, captures, diagnostics, logs and input inventories.
+No cleanup deferred.
+
+Next investigate 10.26. [PR 44](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/pull/44)
+passed verification but both title jobs timed out. The tablet job on
+PR 43 also timed out. Its separate verification failure reported a
+DevelopmentTitle binary difference. Panel Shift passed that comparison.
+
 ### 10.20 · Reach the bottom Bar on Board 5 · 2026-12-14
 
 At AX5 on iPhone 12 the bottom Bar button began at y=866 on an
@@ -1238,6 +1351,35 @@ among the recorded inputs after the build. Spoken VoiceOver remains
 unchecked. Next, keep the rack in view when the longer warning appears
 after the third move (10.21).
 
+### 10.24 · Follow Board 7 through Undo · 2026-12-14
+
+The [Board 7 audit](../audits/panel-counts.md#undo-a-revealed-plus-on-board-7)
+reproduces the hosted mismatch from PR 42. At `dde805d` the rack empties
+while the tip says “Plus screw returning.” The reveal and its tap target
+return together. The first iPad run then exposed a 62-point jump as
+the opening tip changed to a warning at AX5. At `2303fc2` the board
+stayed within one point for all nine opening presses on both devices.
+
+Xcode 27.2 (27B52), iOS 26.0 (23A5287g), portrait. The seven-board
+playthrough with AX5 relaunch, WoodCarpentry Undo and the mid-swing
+session test passed on iPhone 12 and iPad (9th generation). Recordings
+showed the tip and count changing during the reverse swing. The phone
+passed all 12 module tests. Foundation checks passed and all 273 input
+hashes matched. Hosted iOS 26.5, the minimum runtime and spoken
+VoiceOver remain unverified for this change.
+
+Cleanup reclaimed 935 MiB of idle builds and two duplicate diagnostic
+exports. All 465 files matched a fresh export. The local folder
+`panel-shift-plus-recovery` retains five original results, four
+recordings, captures, logs and input inventories including the failure.
+Retired three disposable devices. Both manual sessions kept their
+original processes. No cleanup deferred.
+
+Next inspect Music contrast while scrolling Settings on iPad (10.25,
+hosted job 152101187440). Both integration runs for Panel Shift also
+hit the 1,800-second suite limit. Check how much time retries consumed
+before adjusting the test schedule.
+
 ### Simulator relaunch · 2026-12-14
 
 Relaunching the installed Collisions build after shutdown produced
@@ -1256,3 +1398,33 @@ settings changed. With the build directory moved away, a normal launch
 of the new Panel Shift build reached Play on an iPhone 12 and iPad
 (9th generation), including a tablet reboot. Other titles have only
 the configuration check. Next player-facing check remains 10.21.
+
+### 10.21 · Keep the rack in view during recovery · 2026-12-14
+
+On Board 5, take Bar 2, Plus 5 and Plus 15. At `c036159` the third
+press moved the rack to y=850 on an 844-point iPhone 12. The failing
+test recorded the correct warning and rack contents. The first layout
+trial still moved the rack by 15 points. A second reserved too much
+space. The simulator logs showed the presses reaching the game.
+
+At `bbc0587`, compact Board 5 uses smaller, scaled text for advice
+requiring more than two undos at AX4 and AX5. It reserves two headline
+lines without clipping the message. In the AX5 iPhone test the rack
+stayed within one point of its position through two moves, three and
+Undo. Plus left the rack and returned. Pause and Undo stayed reachable,
+and the full rack still showed the seven-move count and restart route.
+
+Xcode 27.2, iOS 26.0, portrait. All three Board 5 UI cases passed on
+both iPhone 12 and iPad (9th generation), including ordinary text, the
+AX5 reduced-motion fixture and recovery that preserves useful moves.
+Foundation checks passed. The iPad kept all controls visible, but its
+Undo button moved with the longer warning. Compare `restart-two-AX5`,
+`restart-three-AX5` and `restart-back-AX5` for 10.22. AX4, Bold Text,
+narrower phones and spoken VoiceOver remain unchecked.
+
+Cleanup removed the idle build and verified redundant exports, including
+the temporary copies used for comparison (1.69 GiB total). The local
+`panel-shift-rack-view` evidence retains six original result bundles,
+recordings, captures, logs and input hashes. Both disposable devices
+were retired. Both manual Panel Shift sessions kept their original
+processes. No cleanup was deferred.

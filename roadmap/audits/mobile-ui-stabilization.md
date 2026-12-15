@@ -82,6 +82,43 @@ Revision `0b85d51` extends only DEBUG observation with actual Start entry/decisi
 
 [New full run 37270994911](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/37270994911) passed at exact `0b85d51`; the final verified artifacts establish checkpoint execution and full hosted acceptance. It preserves all product guards/actions, contact inputs, strict postconditions, privacy payloads and timeout bounds. Both final clean 60-input artifacts matched `0b85d51`: 72 distinct package checks, 11 CLI rejection cases and three builds per job, 28 app/UI tests per geometry, six selected restart invocations, both preservation/removal proofs and owned cleanup. All summaries had zero failures/skips/expected failures/runtime warnings. All six UI journals per geometry had post-Start checkpoints and accepted Start reaching playing, without errors/truncation; [combined evidence](mobile-navigation-hosted-evidence.json) retains the manifests and checks. This closes current revision acceptance, not the original activation mechanism or a repeat-reliability claim.
 
+## Panel Shift suite duration on 2026-12-14
+
+Run [49436329643](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49436329643)
+used Xcode 26.6 (17F113), iOS 26.5 (23F77), merge revision
+`b286b49e52bd74d63a9c4b16c385d87db184a413`. Both commands timed out
+at 1,800 seconds. The result bundles were incomplete. Count completed
+UI case lines in each model log, including failures, and sum durations
+of second attempts separately. Exclude the app tests and unfinished case.
+
+| Geometry | Distinct UI cases finished | Finished attempts | Seconds including retries | Retry seconds |
+| --- | ---: | ---: | ---: | ---: |
+| iPhone 12 | 21/33 | 23 | 1,653.713 | 146.986 |
+| iPad (9th generation) | 24/33 | 24 | 1,573.782 | 0 |
+
+All 24 tablet cases passed. The phone full-rack audit passed on retry
+after a missing play heading. The interrupted archive lacks the touch
+log needed to classify that press. Materials contrast failed twice.
+Both seven-board cases passed, taking 290.048 and 300.498 seconds
+respectively. Keep watching their proximity to the per-case limit.
+
+The remaining 12 and 9 cases took 305.714 and 235.845 seconds respectively
+in the [earlier complete tablet log](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187440).
+These are comparisons across runs. Allow 900 more seconds for slower
+devices, setup within XCTest and retries. Check the full result bundles
+before accepting the estimate. The 300-second case allowance and single
+retry remain unchanged.
+
+Using the [input digest convention](panel-counts.md#integrated-checks-on-2026-12-12),
+both hosted inventories hashed 261 files to
+`bfdcd71cef34b24ec306bdc4cda9e5e0610bafebc150c1e68d4ec6dfda64524a`.
+The 261 local inputs at `e61b579` hashed to
+`25105fcd51bbd2677fdaa9d1f3976fe1ab49d99c5e5bce9c6ac9933d1fa3c725`.
+The mocked runner failed first at 1,800 seconds for Panel Shift. With
+the change it verified every title, both geometries and unchanged
+per-case limits under Python 3.13.9. Network checks, project generation,
+foundation checks and actionlint 1.7.12 passed.
+
 ## Historical focused execution
 
 The final reviewed source passed both selected methods twice on each iPhone 12/iPad (9th generation) geometry: eight executions, zero failures, skips or runtime warnings. Xcode 27.0 (`27A266a`) used iOS Simulator 26.0 (`23A5287g`). Both owned simulators were shut down and deleted. The recorded checkout was `133e870` with the final UI change uncommitted; all 56 captured inputs independently match committed `76a1da7a9a0b991af45c7340250ab45f2ed4283c`. The [manifest](mobile-ui-stabilization-evidence.json) retains both identities and the failed trials. This focused run does not replace full hosted acceptance.
