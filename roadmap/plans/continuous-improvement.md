@@ -1238,6 +1238,35 @@ among the recorded inputs after the build. Spoken VoiceOver remains
 unchecked. Next, keep the rack in view when the longer warning appears
 after the third move (10.21).
 
+### 10.24 · Follow Board 7 through Undo · 2026-12-14
+
+The [Board 7 audit](../audits/panel-counts.md#undo-a-revealed-plus-on-board-7)
+reproduces the hosted mismatch from PR 42. At `dde805d` the rack empties
+while the tip says “Plus screw returning.” The reveal and its tap target
+return together. The first iPad run then exposed a 62-point jump as
+the opening tip changed to a warning at AX5. At `2303fc2` the board
+stayed within one point for all nine opening presses on both devices.
+
+Xcode 27.2 (27B52), iOS 26.0 (23A5287g), portrait. The seven-board
+playthrough with AX5 relaunch, WoodCarpentry Undo and the mid-swing
+session test passed on iPhone 12 and iPad (9th generation). Recordings
+showed the tip and count changing during the reverse swing. The phone
+passed all 12 module tests. Foundation checks passed and all 273 input
+hashes matched. Hosted iOS 26.5, the minimum runtime and spoken
+VoiceOver remain unverified for this change.
+
+Cleanup reclaimed 935 MiB of idle builds and two duplicate diagnostic
+exports. All 465 files matched a fresh export. The local folder
+`panel-shift-plus-recovery` retains five original results, four
+recordings, captures, logs and input inventories including the failure.
+Retired three disposable devices. Both manual sessions kept their
+original processes. No cleanup deferred.
+
+Next inspect Music contrast while scrolling Settings on iPad (10.25,
+hosted job 152101187440). Both integration runs for Panel Shift also
+hit the 1,800-second suite limit. Check how much time retries consumed
+before adjusting the test schedule.
+
 ### Simulator relaunch · 2026-12-14
 
 Relaunching the installed Collisions build after shutdown produced

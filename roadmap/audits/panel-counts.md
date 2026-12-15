@@ -166,6 +166,31 @@ Backgrounding followed the test's contact and snapshot. Coverage
 within the 160 ms animation window, hardware VoiceOver speech and
 minimum-runtime execution remain open.
 
+## Undo a revealed Plus on Board 7
+
+Clear Hexagon and Star, remove the right Plus at cell 14 and press
+Undo. The [hosted phone](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187455)
+and [tablet](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187440)
+both reported “2 screws left, 1 covered, 1 settling” when the test
+expected the final count. On the phone, Undo began at 150.38 seconds
+and the layout was read at 150.92. The game had processed the move.
+
+During the reverse swing the rack is empty. Check for “Plus screw
+returning.” A press on that moving screw must leave the rack and
+input queue empty. Turning on Reduce Motion finishes the swing.
+Once the button returns, check that it is tappable, reads “2 screws
+left, 1 covered” and the tip names Bar, Plus and Triangle again.
+The UI test now waits for that button before comparing the whole
+layout. The session test checks the intermediate state synchronously.
+
+At the largest text size on iPad, also press the top middle Bar at
+cell 2 immediately after starting Board 7. The initial recording
+showed the two-line tip giving way to a one-line Undo warning.
+The contact reached the game and the board centre jumped from 607
+to 545 points. Reserve the opening tip's height while showing the
+warning. Check the board position within one point across all nine
+opening targets, including the bottom row.
+
 ## See the rack and board together in landscape
 
 Win board 1 and park the first Plus screw on board 2. Rotate the
