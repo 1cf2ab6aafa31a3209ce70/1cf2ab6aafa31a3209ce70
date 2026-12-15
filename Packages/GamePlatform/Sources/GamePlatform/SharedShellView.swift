@@ -483,17 +483,20 @@ private struct SharedShellSettingsView: View {
         return NavigationStack {
             Form {
                 Section {
-                    Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
-                        set: { controller.updateSettings(sound: $0) }))
-                        .accessibilityIdentifier("settings.sound")
+                    VStack(alignment: .leading, spacing: 8) {
+                        SettingsHeader(title: "Feedback")
+                            .font(.subheadline.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
+                            set: { controller.updateSettings(sound: $0) }))
+                            .accessibilityIdentifier("settings.sound")
+                    }
                     Toggle("Music", isOn: Binding(get: { controller.flow.settings.musicEnabled },
                         set: { controller.updateSettings(music: $0) }))
                         .accessibilityIdentifier("settings.music")
                     Toggle("Haptics", isOn: Binding(get: { controller.flow.settings.hapticsEnabled },
                         set: { controller.updateSettings(haptics: $0) }))
                         .accessibilityIdentifier("settings.haptics")
-                } header: {
-                    SettingsHeader(title: "Feedback")
                 }
                 .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 SettingsSaveWarning(controller: controller)
