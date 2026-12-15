@@ -1,0 +1,22 @@
+roadmap/audits/mobile-navigation-contact.md
+  s_0bb841341afc6a::t_aa1712aa6a85a3 243-279
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_fe8889d959c599 90,1220-1248
+  s_0bb841341afc6a::t_5990d297f48d15 1249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f823e89f268b4b893687eb9555ab7cd3d1d22b73",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
