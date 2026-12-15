@@ -558,6 +558,7 @@ private struct SharedShellSettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.form")
+            .modifier(SettingsScrollEdge())
             // Leave room for the feedback switches below the title when
             // the last row scrolls into view on a full-width iPad.
             .listSectionSpacing(compactSections ? .compact : .default)
@@ -598,6 +599,16 @@ private struct SharedShellSettingsView: View {
             traits.userInterfaceStyle == .dark ? UIColor(red: 0.39, green: 0.69, blue: 1, alpha: 1)
                 : UIColor(red: 0, green: 0.35, blue: 0.8, alpha: 1)
         })
+    }
+}
+
+private struct SettingsScrollEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            content
+        }
     }
 }
 
