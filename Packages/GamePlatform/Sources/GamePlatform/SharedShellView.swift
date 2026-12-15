@@ -680,7 +680,11 @@ private struct MaterialSettingsView: View {
                         if option.id != selected.id { controller.updateSettings(materialID: option.id) }
                     } label: {
                         HStack {
-                            Text(option.displayLabel).foregroundStyle(Color.primary)
+                            Text(option.displayLabel)
+                                .font(.body)
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if option.id == selected.id {
                                 Image(systemName: "checkmark")
