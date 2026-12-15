@@ -1761,13 +1761,21 @@ extension UnscrewTitleUITests {
         // The iOS 26 Settings form reproduces S-2 and S-3 even when
         // the AX5 run reads the entire row. Keep these reports in the
         // report and restrict the exceptions to this page and runtime.
-        let knownSettingsFindings: [(XCUIAccessibilityAuditType, Set<String>)] =
-            ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26 ? [
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let checksMaterialScaling = !largeText && UIDevice.current.userInterfaceIdiom == .phone
+            && version.majorVersion == 26 && version.minorVersion == 5
+        var knownSettingsFindings: [(XCUIAccessibilityAuditType, Set<String>)] =
+            version.majorVersion == 26 ? [
                 (.contrast, ["Settings", "settings.done", "-"]),
                 (.dynamicType, Set(disclosures + ["-", "Local data", "settings.done",
                                                   "Export local data", "Reset progress", "Delete local data"])),
                 (.textClipped, ["-", "Export local data", "Reset progress", "Delete local data"]),
             ] : []
+        if checksMaterialScaling {
+            // Keep this specific native report in the audit log. Check the
+            // same one-text button at the largest text size below.
+            knownSettingsFindings.append((.dynamicType, ["Materials · Future\u{200B}Mechanics"]))
+        }
         findings += try audit(app, page: "settings-\(suffix)", through: form.buttons["save.delete"], types: types,
                               scrolling: form, from: form.switches["settings.sound"], revealing: feedback + required,
                               tracking: knownSettingsFindings)
@@ -1777,6 +1785,7 @@ extension UnscrewTitleUITests {
         revealSetting(materials, in: form, app: app)
         XCTAssertEqual(materials.label, "Materials")
         XCTAssertEqual(materials.value as? String, "FutureMechanics")
+        let summaryHeight = materials.frame.height
         capture("materials-summary-\(suffix)")
         materials.press(forDuration: 0.15)
         let materialsForm = app.collectionViews["settings.materials-form"]
@@ -1794,6 +1803,25 @@ extension UnscrewTitleUITests {
         XCTAssertTrue(form.waitForNonExistence(timeout: allowance))
         wait(app, "shell.menu")
         XCTAssertTrue(findings.isEmpty, findings.joined(separator: "\n"))
+
+        if checksMaterialScaling {
+            app.terminate()
+            let largerApp = launch(["--shell-large-text", "--shell-reduced-motion"])
+            wait(largerApp, "shell.menu")
+            tap(largerApp, "shell.settings")
+            let largerForm = largerApp.collectionViews["settings.form"]
+            XCTAssertTrue(largerForm.waitForExistence(timeout: allowance))
+            let largerSummary = largerForm.buttons["settings.materials"]
+            revealSetting(largerSummary, in: largerForm, app: largerApp)
+            XCTAssertEqual(largerSummary.label, "Materials")
+            XCTAssertEqual(largerSummary.value as? String, "FutureMechanics")
+            XCTAssertGreaterThanOrEqual(summaryHeight, 44)
+            let largerHeight = largerSummary.frame.height
+            XCTAssertGreaterThanOrEqual(largerHeight, summaryHeight * 1.5,
+                "Materials summary should grow at AX5. Default \(summaryHeight)pt, AX5 \(largerHeight)pt")
+            print("Materials summary height: default \(summaryHeight)pt, AX5 \(largerHeight)pt")
+            capture("materials-summary-AX5-scaling")
+        }
     }
 
     @MainActor
