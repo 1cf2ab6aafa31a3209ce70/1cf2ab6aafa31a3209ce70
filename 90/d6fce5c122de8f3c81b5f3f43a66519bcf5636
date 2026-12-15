@@ -1,0 +1,19 @@
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_f4900d49b113a6::t_09f540a011582b 561,605-614
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90d6fce5c122de8f3c81b5f3f43a66519bcf5636",
+  "prompts": {},
+  "sessions": {
+    "s_f4900d49b113a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2783c-ec70-71f0-b931-d8b45c99b099",
+        "model": "unknown"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
