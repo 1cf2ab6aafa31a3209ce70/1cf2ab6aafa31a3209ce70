@@ -140,6 +140,8 @@ final class UnscrewTitleUITests: XCTestCase {
         let app = launch(["--ui-test-panel-last-board"])
         wait(app, "save.progress")
         XCTAssertEqual(app.staticTexts["save.progress"].label, "Completed levels: 6")
+        XCTAssertTrue(app.buttons["shell.start"].wait(for: \.label, toEqual: "Play board 7", timeout: allowance))
+        assertMenuVisible(app, snapshot: "home-board-seven")
 
         tap(app, "shell.settings")
         let settings = app.collectionViews["settings.form"]
@@ -1455,6 +1457,9 @@ final class UnscrewTitleUITests: XCTestCase {
         wait(app, "save.progress")
         let progress = app.staticTexts["save.progress"]
         XCTAssertEqual(progress.label, "Completed levels: 6")
+        let start = app.buttons["shell.start"]
+        XCTAssertTrue(start.wait(for: \.label, toEqual: "Play board 6", timeout: allowance))
+        assertMenuVisible(app, snapshot: "home-legacy-six")
         tap(app, "shell.start")
         wait(app, "shell.play")
         XCTAssertEqual(app.staticTexts["shell.play"].label, "Board 6 of 7")
@@ -1492,6 +1497,9 @@ final class UnscrewTitleUITests: XCTestCase {
         app.launch()
         wait(app, "save.progress")
         XCTAssertEqual(progress.label, "Completed levels: 7")
+        XCTAssertTrue(start.wait(for: \.label, toEqual: "Replay board 1", timeout: allowance))
+        assertMenuVisible(app, snapshot: "home-replay-one")
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
     }
 
     @MainActor
