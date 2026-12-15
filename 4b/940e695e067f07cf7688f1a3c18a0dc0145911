@@ -1,0 +1,19 @@
+.github/workflows/mobile.yml
+  s_8eeb85c3201713::t_ebfef90dedd568 35,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4b940e695e067f07cf7688f1a3c18a0dc0145911",
+  "prompts": {},
+  "sessions": {
+    "s_8eeb85c3201713": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a4f-54de-7920-897c-c4b0e4a71712",
+        "model": "unknown"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
