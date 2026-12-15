@@ -42,17 +42,19 @@ decisions.
 Start each independent improvement on a fresh branch from the current
 `origin/integration/first-party-foundation` per [Contributing](../../CONTRIBUTING.md#changes-and-ownership).
 Use a separate worktree if the checkout is busy. Resume unfinished work on
-its existing branch and PR. If a change depends on an open PR, take an
-independent item first to avoid duplicating that PR's commits.
+its existing branch and review. If a change depends on an open review, take an
+independent item first to avoid duplicating its commits.
 
-Review the full diff against the target. Push only the work branch and open
-a GitHub pull request to integration. Give each cohesive change one bullet,
-even when it spans several commits. Include the checks run, evidence and
-remaining limits. Link the PR in the run report, check its actual head and
-CI results, and follow up on failures there. Leave it open for review unless
-the owner requests a merge. After a merge, verify the included head and
-fast-forward the local integration branch when safe. Promotion to `main`
-is separate.
+Review the full diff against the target. Push only the work branch to the
+GitLab repository configured as `origin` and open a merge request against
+integration. Give each cohesive change one bullet, even when it spans
+several commits. Include the checks run, evidence and remaining limits. Link the
+merge request in the run report, verify its head and CI results, and follow up
+on failures there. Leave it open for review unless the owner requests a merge.
+After a merge, verify the included head and fast-forward the local integration
+branch when safe. Promotion to `main` is separate.
+
+Historical GitHub pull requests and CI runs remain linked in the work log.
 
 ## Cleanup after each run
 
