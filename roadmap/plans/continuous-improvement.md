@@ -1183,6 +1183,22 @@ Next, check the long recovery on Board 5 (10.19). The rules replay
 confirmed that all seven Undos are needed to reach the opening again,
 even though two panels have already fallen.
 
+### 10.26 · Finish hosted Panel Shift playthroughs · 2026-12-14
+
+The [timing audit](../audits/mobile-ui-stabilization.md#panel-shift-suite-duration-on-2026-12-14)
+found both PR 44 jobs stopped before the rapid Undo cases. Even the iPad
+with 24 passes and no retries ran out of time. At `e61b579` Panel Shift
+gets 45 minutes for the suite and 60 for its hosted job. The minimum
+runtime job gets 120 minutes for all four titles. Runner regression,
+network, project, foundation and workflow checks passed locally.
+
+Keep both hosted archives, logs, timing tables and input hashes in
+`panel-shift-playthroughs`. Only empty SwiftPM locks and directories
+needed cleanup (0 KiB). No simulator changes or deferred cleanup.
+Verify complete hosted results for all 33 cases before closing 10.26.
+Next, show which board Play will open after returning to the menu,
+including a completed set and older saves.
+
 ### 10.19 · Offer Restart when Undo would erase every move · 2026-12-14
 
 On Board 5, take 2, 5, 15, 9, 19, 10. One rack slot remains, but
