@@ -1,0 +1,21 @@
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_79ad72f01ee4e6::t_c4c23528a99743 1718-1719,1729-1735,1738,1743-1750,1832-1833,1909-1910
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_79ad72f01ee4e6::t_c4c23528a99743 113-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a2036bb21fcb9ae883903c733310d15dfcda0f84",
+  "prompts": {},
+  "sessions": {
+    "s_79ad72f01ee4e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27838-dfd3-7bf3-88e0-8b15d31e3e53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
