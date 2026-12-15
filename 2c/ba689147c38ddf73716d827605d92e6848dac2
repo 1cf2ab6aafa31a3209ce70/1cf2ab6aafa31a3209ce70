@@ -1,0 +1,28 @@
+scripts/plan-gitlab-mobile.py
+  s_79ad72f01ee4e6::t_ff33adf83d21b7 1-56
+.gitlab-ci.yml
+  s_79ad72f01ee4e6::t_d1a44c634e57e7 1-41
+.gitlab/ci/mobile.yml
+  s_79ad72f01ee4e6::t_ff33adf83d21b7 1-19,21-115
+  s_79ad72f01ee4e6::t_5b906f580742fe 20
+CONTRIBUTING.md
+  s_79ad72f01ee4e6::t_5b906f580742fe 9-11,22
+.gitignore
+  s_79ad72f01ee4e6::t_ff33adf83d21b7 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2cba689147c38ddf73716d827605d92e6848dac2",
+  "prompts": {},
+  "sessions": {
+    "s_79ad72f01ee4e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27838-dfd3-7bf3-88e0-8b15d31e3e53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
