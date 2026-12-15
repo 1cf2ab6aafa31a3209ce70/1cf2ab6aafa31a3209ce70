@@ -87,6 +87,7 @@ is separate.
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
+| 10.26 | Finish hosted Panel Shift playthroughs | Both geometries on PR 44 exceeded the 1,800-second suite limit. Compare completed cases, retries and time per case on each device before changing the schedule. Retain the existing audit coverage and per-case limits. |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
 | 10.21 | Keep the rack visible during Board 5 recovery at the largest text size | On iPhone, take Bar 2 then Plus 5 and 15. The longer warning moves the board down and hides the rack. Keep the rack and Undo in view as the count goes from two to three and back, preserving the exact count and Pause shortcut. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
@@ -1215,6 +1216,36 @@ Audible VoiceOver, iOS 18.0 and quiet-host timing remain open.
 
 Next, shorten the Board 5 opening hint at the largest iPhone text
 size so the lower screws are visible after Restart (10.20).
+
+### 10.25 · Read Music while scrolling Settings · 2026-12-14
+
+At `a758950` the [Settings check](../audits/mobile-navigation-contact.md#feedback-switches-at-the-settings-scroll-edge)
+requires Sound effects and Music to stay below the toolbar when
+Delete local data comes into view on a full-size iPad at default text.
+The local Music row moved from y=103 to y=203.5. The toolbar ended at
+y=146. The inline title stayed visible at standard and largest text.
+
+Xcode 27.3, iOS 26.0, portrait. The menu and Settings audits at both
+sizes and the largest-text interaction passed on iPhone 12 and iPad
+(9th generation). The phone also caught the seeded violation. One
+earlier tablet log lacked the new assertions, so the final checks used
+fresh installs and verified the logged frames. All 44 GamePlatform
+tests, generation and foundation checks passed. Other titles, spoken
+VoiceOver, iOS 18 and the original hosted iOS 26.5 case remain open.
+
+CoreSimulator shut down both manual devices during its version change.
+Relaunching their installed builds with their bundled frameworks restored
+the menus with five and three wins. All six saved file hashes matched.
+Retired only the five disposable devices. Cleanup reclaimed 3.40 GiB
+of build output and verified duplicate exports. The local folder
+`panel-shift-settings-contrast` keeps 11 original results and recordings,
+the hosted archive, captures, diagnostics, logs and input inventories.
+No cleanup deferred.
+
+Next investigate 10.26. [PR 44](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/pull/44)
+passed verification but both title jobs timed out. The tablet job on
+PR 43 also timed out. Its separate verification failure reported a
+DevelopmentTitle binary difference. Panel Shift passed that comparison.
 
 ### 10.20 · Reach the bottom Bar on Board 5 · 2026-12-14
 
