@@ -67,6 +67,22 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     private var reducesMotion: Bool { reduceMotion || forceReducedMotion }
     private var canStart: Bool { controller.persistenceReady && !controller.recoveryRequired }
 
+    @ViewBuilder
+    private var settingsSheet: some View {
+        let settings = SharedShellSettingsView(controller: controller, presentation: presentation)
+#if DEBUG
+        // UIKit supplies the system size to the sheet. Pass through only the
+        // title's explicit fixture size so the real sheet can respond to changes.
+        if ProcessInfo.processInfo.arguments.contains("--shell-large-text") {
+            settings.dynamicTypeSize(dynamicTypeSize)
+        } else {
+            settings
+        }
+#else
+        settings
+#endif
+    }
+
     private var saveStatus: String {
         if controller.isSaving { return "Saving local data…" }
         if controller.saveNeedsRetry { return "Save not confirmed" }
@@ -145,10 +161,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 .accessibilityHidden(true)
         }
         .sheet(isPresented: $showingSettings) {
-            // UIKit presents the sheet at the process's text size, so a size
-            // set on the title's root view reaches it only through here.
-            SharedShellSettingsView(controller: controller, presentation: presentation)
-                .dynamicTypeSize(dynamicTypeSize)
+            settingsSheet
                 // Leave room for a save warning below Feedback even when
                 // the player increases text size with Settings open.
                 .presentationSizing(.page)
