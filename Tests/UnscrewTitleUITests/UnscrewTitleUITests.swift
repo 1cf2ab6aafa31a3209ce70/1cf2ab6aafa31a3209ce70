@@ -729,7 +729,37 @@ final class UnscrewTitleUITests: XCTestCase {
             assertOpeningInReach()
         }
 
-        for id in ["0.2", "1.5", "1.15", "2.9", "2.19", "3.10"] { tap(app, "panel.screw.\(id)") }
+        func assertRackVisible(line: UInt = #line) {
+            let viewport = app.windows.firstMatch.frame.intersection(app.scrollViews["shell.scroll"].frame)
+            let frame = rack.frame
+            XCTAssertFalse(frame.isEmpty, line: line)
+            XCTAssertTrue(viewport.contains(frame), "Rack \(frame) outside \(viewport)", line: line)
+        }
+
+        for id in ["0.2", "1.5"] { tap(app, "panel.screw.\(id)") }
+        if largestText {
+            let two = rack.frame
+            func checkRecovery(_ name: String, tip: String, slots: String, line: UInt = #line) {
+                XCTAssertEqual(app.staticTexts["panel.tip"].label, tip, line: line)
+                XCTAssertEqual(rack.value as? String, slots, line: line)
+                capture("restart-\(name)-AX5")
+                assertRackVisible(line: line)
+                if app.windows.firstMatch.frame.width < 600 {
+                    XCTAssertEqual(rack.frame.minY, two.minY, accuracy: 1, line: line)
+                }
+                assertPauseVisible(app, line: line)
+                assertUndoAvailable(app, beside: "panel.tip", line: line)
+            }
+            let pair = "2 of 3 holes filled. Bar, Plus"
+            checkRecovery("two", tip: "Dead end. Undo twice.", slots: pair)
+            let plus = app.buttons["panel.screw.1.15"]
+            plus.press(forDuration: 0.15)
+            checkRecovery("three", tip: "Dead end. Undo 3 moves or restart from Pause.",
+                          slots: "1 of 3 holes filled. Bar")
+            undo.press(forDuration: 0.15)
+            checkRecovery("back", tip: "Dead end. Undo twice.", slots: pair)
+        }
+        for id in ["1.15", "2.9", "2.19", "3.10"] { tap(app, "panel.screw.\(id)") }
         XCTAssertEqual(app.staticTexts["panel.tip"].label, "Dead end. Undo 6 moves or restart from Pause.")
         tap(app, "panel.screw.3.12")
         let warning = "Rack full. Undo 7 moves or restart from Pause."
@@ -742,6 +772,7 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertTrue(full.hasPrefix("3 of 3 holes filled."))
         XCTAssertFalse(blockedScrews.contains("panel.screw.0.2"))
         capture("restart-warning-\(size)")
+        assertRackVisible()
 
         pause.press(forDuration: 0.15)
         wait(app, "shell.paused")
@@ -1311,9 +1342,13 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. Plus")
         XCTAssertTrue(app.staticTexts["panel.tip"].label.contains("Undo"))
         tap(app, "panel.undo")
-        XCTAssertEqual(layout.value as? String, revealed)
         XCTAssertEqual(rack.value as? String, empty)
+        // The rack clears immediately. The layout still counts a settling
+        // screw until its button returns at the end of the reverse swing.
         XCTAssertTrue(plus.waitForExistence(timeout: allowance))
+        XCTAssertTrue(plus.isEnabled && plus.isHittable)
+        XCTAssertEqual(plus.value as? String, "2 screws left, 1 covered")
+        XCTAssertEqual(layout.value as? String, revealed)
         XCTAssertEqual(app.staticTexts["panel.tip"].label, starReveal)
         capture("counts-06-plus")
 
@@ -1714,9 +1749,15 @@ extension UnscrewTitleUITests {
         XCTAssertTrue(form.waitForExistence(timeout: allowance))
         let disclosures = ["settings.storage", "settings.backup", "settings.storage-loss",
                            "settings.export-copy", "settings.export-transfer", "settings.export-retention"]
-        let actions = ["save.export", "save.reset", "save.delete"]
+        let actions = ["settings.materials", "save.export", "save.reset", "save.delete"]
         let required = disclosures.map { (id: $0, element: form.staticTexts[$0]) }
             + actions.map { (id: $0, element: form.buttons[$0]) }
+        let title = app.navigationBars["Settings"].staticTexts["Settings"]
+        XCTAssertTrue(title.waitForExistence(timeout: allowance))
+        XCTAssertTrue(app.navigationBars["Settings"].frame.contains(title.frame))
+        let feedback = ["settings.sound", "settings.music", "settings.haptics"].map {
+            (id: $0, element: form.switches[$0])
+        }
         // The iOS 26 Settings form reproduces S-2 and S-3 even when
         // the AX5 run reads the entire row. Keep these reports in the
         // report and restrict the exceptions to this page and runtime.
@@ -1728,12 +1769,15 @@ extension UnscrewTitleUITests {
                 (.textClipped, ["-", "Export local data", "Reset progress", "Delete local data"]),
             ] : []
         findings += try audit(app, page: "settings-\(suffix)", through: form.buttons["save.delete"], types: types,
-                              scrolling: form, from: form.switches["settings.sound"], revealing: required,
+                              scrolling: form, from: form.switches["settings.sound"], revealing: feedback + required,
                               tracking: knownSettingsFindings)
 
         let materials = form.buttons["settings.materials"]
         for _ in 0..<8 where !materials.exists { form.swipeDown() }
         revealSetting(materials, in: form, app: app)
+        XCTAssertEqual(materials.label, "Materials")
+        XCTAssertEqual(materials.value as? String, "FutureMechanics")
+        capture("materials-summary-\(suffix)")
         materials.press(forDuration: 0.15)
         let materialsForm = app.collectionViews["settings.materials-form"]
         XCTAssertTrue(materialsForm.waitForExistence(timeout: allowance))
@@ -1850,6 +1894,17 @@ extension UnscrewTitleUITests {
             let navigationTitle = navigationFrame.isNull ? "" : navigation.identifier
             reachedLast = !lastFrame.isEmpty && last.isHittable && viewport.contains(lastFrame)
             log.append("pass \(pass) viewport \(viewport), last control \(lastFrame), reached \(reachedLast)")
+            if page == "settings-default", reachedLast, viewport.width >= 800, viewport.height >= 900 {
+                // On the full-size iPad sheet Music could end up underneath
+                // the toolbar, outside the contrast audit's visible area.
+                for target in required where target.id == "settings.music" || target.id == "settings.sound" {
+                    let control = target.element
+                    XCTAssertTrue(control.exists && control.isHittable && viewport.contains(control.frame),
+                                  "\(target.id) \(control.frame) outside \(viewport)")
+                    log.append("pass \(pass) \(target.id) \(control.frame), navigation \(navigationFrame)")
+                }
+                capture("audit-settings-default-music-\(pass)")
+            }
             var advance = scroll.frame.height * 0.38
             unseen = unseen.filter { target in
                 guard target.element.exists else { return true }

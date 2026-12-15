@@ -82,6 +82,7 @@ Run `bash scripts/test-mobile.sh --title UnscrewTitle`. The [UI tests](../../Tes
 | Failed result save | Block the first win's write on a disposable fixture. Check the warning and Retry save, remove the block, retry and verify the win after relaunch. See the [result audit](../../roadmap/audits/board-actions.md#ordinary-results-at-the-largest-text-size). |
 | Completed set | Finish board 7. Read the completion heading and replay button, then verify board 1 on replay and after relaunch. The ordinary result still says Next board after earlier wins. |
 | Six marks | Compare `counts-06` with `counts-06-plus`. Take the three hexagon screws and then the three star screws. The right plus screw should appear and its covered count should fall from two to one. |
+| Returning Plus on board 7 | Clear Hexagon and Star, take the exposed Plus and press Undo. The rack clears as the panel swings back. Check for “Plus screw returning.” and one settling screw. The Plus target and reveal message should return together when it lands. With Reduce Motion enabled the target is available immediately. |
 | Board materials | Open Materials under Settings at standard and largest text sizes. Check all four names and the selected state. With a Plus parked on board 2, change each finish from Pause and resume. Check that the rack and moves survive the change. Relaunch to confirm the saved finish and progress. |
 | Reveal and resume | After removing the hexagon panel on board 7, read the prompt for the new Square and Star screws. At accessibility sizes, check the shorter prompt and the mark names in its accessibility hint. Background after a same-cell release, return through Resume, then check the rack, exposed screw and Undo. See the [reveal checks](../../roadmap/audits/panel-counts.md#reveal-feedback-after-a-panel-releases). |
 | Rotate with a screw parked | Park the first Plus on board 2. Rotate, scroll until the whole board and rack fit together, and remove the second Plus. Rotate back and Undo to restore the parked screw and cover Bar again. See the [landscape checks](../../roadmap/audits/panel-counts.md#see-the-rack-and-board-together-in-landscape). |
@@ -105,9 +106,13 @@ the remaining screw's frame, press Undo and finish the board directly.
 The unseeded audit opens Settings from the menu and follows it through
 Delete local data, then opens Materials through SteelMagnolia. It keeps
 the native audits on the menu and Materials separate from the Settings
-sheet’s tracked reports. On both text-size runs, each storage and export
-disclosure and all three local-data actions must fit in the visible
-sheet at least once. The flow returns through Back and Done.
+sheet’s tracked reports. On both text-size runs, the Materials link,
+each storage and export disclosure and all three local-data actions
+must fit in the visible sheet at least once. Compare
+`materials-summary-default` and `materials-summary-AX5`. The selected
+finish should sit beside the label when it fits and wrap at larger sizes.
+Check that VoiceOver reads “Materials” and the full name as one link.
+The flow returns through Back and Done.
 
 The storage and export disclosures use shorter rows so each can be
 read in one viewport at the largest text size. The Settings bar keeps
@@ -159,6 +164,13 @@ In `testBoardFiveRestartGuidanceAtLargestText`, compare
 All nine targets must fit before scrolling. The test presses the lower
 Bar and Undo directly, then checks the same opening after a full rack
 and Restart. Listen for the full count explanation in each state.
+
+Take the upper Bar screw and both Plus screws. Compare `restart-two-AX5`,
+`restart-three-AX5` and `restart-back-AX5` after Undo. On iPhone the rack
+should stay in place as the advice changes from two undos to three and
+back. Check that the Plus leaves the rack and returns, Pause and Undo
+stay reachable, and the longer warning still names the move count and
+the restart route. Confirm the same information at a full rack.
 
 ### Bottom row on board 7
 

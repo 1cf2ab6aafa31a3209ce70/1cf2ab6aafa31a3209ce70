@@ -107,7 +107,8 @@ jobs:
         title: ${{ fromJSON(needs.plan.outputs.titles) }}
         model: [iphone12, ipad9]
     runs-on: macos-26
-    timeout-minutes: 45
+    # Leave 15 minutes beyond the suite for setup, cleanup and evidence.
+    timeout-minutes: ${{ matrix.title == 'UnscrewTitle' && 60 || 45 }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       GAMECORE_SIM_RUNTIME_VERSION: '26.5'
@@ -173,15 +174,15 @@ jobs:
           retention-days: 30
   minimum-runtime:
     # The deployment floor is iOS 18.0; ADR-003 keeps minimum-runtime execution explicit.
-    # Every title runs on both geometries, one geometry per job: two titles on
-    # one geometry took up to 33 minutes, so a third needs more than 60.
+    # Each geometry runs all four titles in sequence, including Panel
+    # Shift's 45-minute suite, plus installation and evidence collection.
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.minimum_runtime)
     strategy:
       fail-fast: false
       matrix:
         model: [iphone12, ipad9]
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       GAMECORE_SIM_RUNTIME_VERSION: '18.0'

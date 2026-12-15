@@ -66,9 +66,16 @@ public enum FixtureRules {
         var rng = DeterministicRNG(seed: level.seed)
         if values.count > 1 {
             for index in stride(from: values.count - 1, through: 1, by: -1) {
-                values.swapAt(index, Int(rng.next(upperBound: UInt64(index + 1))))
+                let other = Int(rng.next(upperBound: UInt64(index + 1)))
+                swap(&values, index, other)
             }
         }
         return values
+    }
+
+    // Xcode 26.6 can emit different bounds checks when it inlines this swap into the loop.
+    @inline(never)
+    private static func swap(_ values: inout [Int], _ first: Int, _ second: Int) {
+        values.swapAt(first, second)
     }
 }

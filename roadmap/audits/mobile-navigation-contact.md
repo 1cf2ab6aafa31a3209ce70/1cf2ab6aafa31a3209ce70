@@ -240,6 +240,43 @@ at AX3 do not identify these AX5 reports. No exception was added.
 See the [10.3i background comparison](#space-for-the-settings-warning)
 and the separate check of the action without the audit moving the form.
 
+## Feedback switches at the Settings scroll edge
+
+On 2026-12-14 both attempts of the [hosted Panel Shift iPad audit](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187440)
+reported Music contrast twice. Open Settings at standard text and
+scroll until Delete local data is fully visible. The Music label
+started at y=118.75, just below the toolbar at y=106 on iOS 26.5.
+The original capture showed the label. On iOS 26.0, the local sheet
+instead covered this label up to y=146. That audit passed because
+the label was outside the visible area. The hosted result and local
+video both showed that the drag reached the last row.
+
+Hiding the top fade left the heading blank on opening. An inline
+title restored the heading. Tighter section spacing alone left
+Sound effects partly behind the toolbar. Three follow-up trials
+failed the full-row check, the last by five points. The recorded
+drags and simulator logs showed no missed contact at that step.
+
+At `a758950` standard text at regular width uses compact sections,
+a 48-point minimum row height and eight points of bottom margin.
+On iPad (9th generation) the last viewport began at y=146. Sound
+effects and Music started at y=153 and y=203.5. Both switches were
+50.5 points tall, fully visible and tappable. The audit still
+reported the Feedback heading behind the toolbar on this pass.
+The heading was visible on opening. Neither switch had a contrast
+report. The existing audit filters and exceptions are unchanged.
+
+Use `testAuditMenuAndSettingsAtDefaultTextSize` and its accessibility
+text counterpart to check the title and all three feedback switches.
+Compare `audit-settings-default-opening` with the final
+`audit-settings-default-music` capture on the full-size tablet.
+The local build used Xcode 27.3 (27C47) and iOS 26.0 (23A5287g).
+All 273 input hashes matched the implementation revision. The
+[digest excluding Markdown and Finder metadata](panel-counts.md#integrated-checks-on-2026-12-12)
+for 261 entries was
+`64ef8c6ba6de37f877f8f8305e9967dbd6c2a8c3e8a2a7b0e9caceffba7c7b95`.
+Repeat on hosted iOS 26.5 before closing the original finding.
+
 ## Bottom screw on board 7
 
 On 2026-12-12 during [10.3g](board-actions.md#retry-an-unconfirmed-save),

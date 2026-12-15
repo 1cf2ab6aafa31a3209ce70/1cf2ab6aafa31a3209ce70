@@ -444,6 +444,7 @@ private struct SharedShellSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.defaultMinListRowHeight) private var rowHeight
     @State private var confirmation: LocalDataAction?
     @State private var exportDocument: SaveExportDocument?
     @State private var showingExporter = false
@@ -465,7 +466,8 @@ private struct SharedShellSettingsView: View {
     }
 
     private var settingsPage: some View {
-        NavigationStack {
+        let compactSections = widthClass == .regular && !textSize.isAccessibilitySize
+        return NavigationStack {
             Form {
                 Section {
                     Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
@@ -497,10 +499,7 @@ private struct SharedShellSettingsView: View {
                         NavigationLink {
                             MaterialSettingsView(controller: controller, options: options, fallback: fallback)
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Materials")
-                                Text(selected.displayLabel).foregroundStyle(Color.primary)
-                            }
+                            MaterialSummaryLabel(selection: selected.displayLabel)
                         }
                         .accessibilityLabel("Materials")
                         .accessibilityValue(selected.label)
@@ -556,7 +555,14 @@ private struct SharedShellSettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.form")
+            .modifier(SettingsScrollEdge())
+            // Leave room for the feedback switches below the title when
+            // the last row scrolls into view on a full-width iPad.
+            .listSectionSpacing(compactSections ? .compact : .default)
+            .contentMargins(.bottom, compactSections ? 8 : nil, for: .scrollContent)
+            .environment(\.defaultMinListRowHeight, compactSections ? 48 : rowHeight)
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color(.systemGroupedBackground), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .alert(confirmation == .delete ? "Delete local data?" : "Reset progress?", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })) {
@@ -590,6 +596,19 @@ private struct SharedShellSettingsView: View {
             traits.userInterfaceStyle == .dark ? UIColor(red: 0.39, green: 0.69, blue: 1, alpha: 1)
                 : UIColor(red: 0, green: 0.35, blue: 0.8, alpha: 1)
         })
+    }
+}
+
+private struct SettingsScrollEdge: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var widthClass
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
+                .contentMargins(.top, widthClass == .compact ? 12 : nil, for: .scrollContent)
+        } else {
+            content
+        }
     }
 }
 
@@ -661,6 +680,30 @@ private struct MaterialSettingsView: View {
             .disabled(!controller.persistenceReady || controller.recoveryRequired)
         }
         .accessibilityIdentifier("settings.materials-form")
+    }
+}
+
+private struct MaterialSummaryLabel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    let selection: String
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Text("Materials")
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+            if !textSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
+            Text(selection)
+                .font(.body)
+                .foregroundStyle(Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
+        }
     }
 }
 
