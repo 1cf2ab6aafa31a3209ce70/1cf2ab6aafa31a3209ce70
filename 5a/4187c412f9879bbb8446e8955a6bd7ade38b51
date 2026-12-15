@@ -1,0 +1,21 @@
+roadmap/audits/mobile-ui-stabilization.md
+  s_0bb841341afc6a::t_283f9f0c212f22 85-121
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_283f9f0c212f22 1186-1201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a4187c412f9879bbb8446e8955a6bd7ade38b51",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
