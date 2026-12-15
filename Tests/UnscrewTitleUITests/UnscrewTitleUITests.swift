@@ -1309,9 +1309,13 @@ final class UnscrewTitleUITests: XCTestCase {
         XCTAssertEqual(rack.value as? String, "1 of 3 holes filled. Plus")
         XCTAssertTrue(app.staticTexts["panel.tip"].label.contains("Undo"))
         tap(app, "panel.undo")
-        XCTAssertEqual(layout.value as? String, revealed)
         XCTAssertEqual(rack.value as? String, empty)
+        // The rack clears immediately. The layout still counts a settling
+        // screw until its button returns at the end of the reverse swing.
         XCTAssertTrue(plus.waitForExistence(timeout: allowance))
+        XCTAssertTrue(plus.isEnabled && plus.isHittable)
+        XCTAssertEqual(plus.value as? String, "2 screws left, 1 covered")
+        XCTAssertEqual(layout.value as? String, revealed)
         XCTAssertEqual(app.staticTexts["panel.tip"].label, starReveal)
         capture("counts-06-plus")
 

@@ -164,6 +164,12 @@ struct UnscrewTitleGameplayView: View {
         return screws.count == 1 ? "New \(marks) screw." : "New \(marks) screws."
     }
 
+    static func returningMessage(for revealed: [Screw], settling: Set<Screw>) -> String? {
+        let returning = revealed.filter { settling.contains($0) }
+        guard let first = returning.first else { return nil }
+        return returning.count == 1 ? "\(PanelStyle.names[first.panel]) screw returning." : "Screws returning."
+    }
+
     var body: some View {
         if let game = session.game {
             let displayingBoard = session.playing || game.outcome == .cleared
@@ -259,8 +265,14 @@ struct UnscrewTitleGameplayView: View {
                                 let shortReveal = teachingSwing ? "Finish the Plus panel first."
                                     : revealed.count == 1 ? "New screw in view." : "New screws in view."
                                 let compactReveal = dynamicTypeSize.isAccessibilitySize || teachingSwing
-                                Text(compactReveal ? shortReveal : reveal)
-                                    .accessibilityHint(compactReveal ? reveal : "")
+                                let message = compactReveal ? shortReveal : reveal
+                                let returning = Self.returningMessage(for: revealed, settling: session.settlingScrews)
+                                if returning != nil {
+                                    // Undo can restore the reveal before the screw lands.
+                                    Text(message).hidden().accessibilityHidden(true)
+                                }
+                                Text(returning ?? message)
+                                    .accessibilityHint(returning == nil && compactReveal ? reveal : "")
                                     .accessibilityIdentifier("panel.tip")
                             } else {
                                 Text(prompt)

@@ -69,6 +69,40 @@ final class UnscrewTitleModuleTests: XCTestCase {
         XCTAssertEqual(relaunched.module.session.level?.id, "level-02")
     }
 
+    func testRevealedPlusReturnsBeforeItCanBeTappedAgain() async throws {
+        let session = UnscrewTitleSession()
+        let request = LoadRequest(titleID: UnscrewContentCatalog.titleID)
+        session.progressDidChange(SaveProgress(completedLevels: [
+            "level-01", "level-02", "level-03", "level-04", "level-05", "level-05b"
+        ]))
+        try await session.prepare(for: request)
+        session.begin(for: request)
+        session.playing = true
+        session.reducedMotion = true
+        for cell in [10, 12, 14, 4, 24, 14] {
+            session.remove(try XCTUnwrap(session.game?.exposed.first { $0.cell == cell }))
+        }
+        let plus = try XCTUnwrap(session.game?.exposed.first { $0.panel == 1 && $0.cell == 14 })
+        session.remove(plus)
+        session.reducedMotion = false
+        session.undo()
+
+        // Inspect the reverse swing before the main actor can finish it.
+        let revealed = try XCTUnwrap(session.game?.screwsRevealedByLastMove)
+        XCTAssertEqual(session.settlingScrews, [plus])
+        XCTAssertEqual(UnscrewTitleGameplayView.returningMessage(for: revealed, settling: session.settlingScrews),
+                       "Plus screw returning.")
+        session.remove(plus)
+        XCTAssertNil(session.queuedScrew)
+        XCTAssertEqual(session.game?.parked, [])
+
+        session.reducedMotion = true
+        XCTAssertEqual(session.game?.parked, [])
+        XCTAssertNil(UnscrewTitleGameplayView.returningMessage(for: revealed, settling: session.settlingScrews))
+        session.remove(plus)
+        XCTAssertEqual(session.game?.parked, [plus])
+    }
+
     func testQueuedUndosCapAtAvailableMovesAndDrainWithReduceMotion() async throws {
         let session = UnscrewTitleSession()
         let request = LoadRequest(titleID: UnscrewContentCatalog.titleID)
