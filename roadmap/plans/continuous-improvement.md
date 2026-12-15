@@ -86,12 +86,52 @@ is separate.
 
 | ID | Player outcome | Evidence needed |
 | --- | --- | --- |
+| 10.24 | Read accurate counts during Board 7 Undo | On the final board undo the newly revealed Plus. Both hosted geometries saw “1 settling” before the test expected the restored layout. Check both the moving and settled states and when the screw can be pressed. |
+| 10.25 | Read Music while scrolling Settings on iPad | Inspect both standard-size contrast reports from hosted job 152101187440 against the actual navigation bar and switch positions. Keep the audit enabled. |
 | 10.5 | Verify the Epic 10 exit criteria at the minimum runtime | The local gates and mocked runner preflight passed. Run the iOS 18.0 checks for all titles on both geometries when a compatible runner is available for the reviewed inputs. Reconcile the result with the [epic criteria](../epics/10-unscrew-title.md). |
 | 10.5a | Measure Panel Shift on a host that stays quiet through play | The rehearsal pilot completed. Repeat timing when there is evidence that the host can stay within the measurement limits during XCTest. Qualify both geometries before recording the full title matrix. |
 | 10.21 | Keep the rack visible during Board 5 recovery at the largest text size | On iPhone, take Bar 2 then Plus 5 and 15. The longer warning moves the board down and hides the rack. Keep the rack and Undo in view as the count goes from two to three and back, preserving the exact count and Pause shortcut. |
 | 12 planning | Verify that restarting restores the excavation | The [restart comparison](epic-12-restart-check.md) is ready. After Epic 10 exits, calibrate both geometries, run the existing five-restart workload before and after scene reuse, and check that the rendered tile and marker reset. |
 
 ## Evidence
+
+### 10.23 · Read the selected material in Settings · 2026-12-14
+
+The default-size iPhone 12 audit in [PR 41](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49411500687/job/152087805225)
+and [PR 42](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187455)
+reported Dynamic Type on the two separate text elements in the Materials
+link and contrast on the selected name during scrolling. The picker
+itself passed. Both suites ran out of time. The second retained an
+unfinished result with a readable simulator log. The local baseline
+passed with a transient contrast report, so the persistent hosted
+failure still needs a rerun on iOS 26.5.
+
+At `9354d8b` the native labeled row places the name alongside Materials
+when there is room and stacks it at accessibility sizes. The audit now
+requires the entire link to be visible and tappable and checks its
+label and value separately. No audit exceptions changed.
+
+Xcode 27.2 (27B52), iOS 26.0 (23A5287g), portrait. The row grew from
+52 points to 223 on iPhone 12 and 161 on iPad (9th generation) at
+DEBUG AX5. Both sizes showed the full name. All four phone checks
+passed, including all four finishes and persistence. The tablet passed
+three directly. The standard audit passed on one retry after a report
+of inaccessible text with no element or frame. The capture and touch
+logs did not identify a cause. Spoken VoiceOver remains unchecked.
+All 44 GamePlatform tests, generation and foundation checks passed.
+All 273 build inputs matched the tested snapshot.
+
+Cleanup reclaimed 1.19 GiB of idle builds and verified duplicate exports.
+The local `panel-shift-hosted-phone` folder holds four original local
+results, hosted iPhone evidence, logs, captures and input inventories.
+Both test devices were retired and both manual sessions kept their
+original processes. Nothing was deferred.
+
+Next investigate 10.24 and 10.25 from the [hosted tablet run](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/49415284255/job/152101187440).
+Separately check whether all 33 UI cases can finish within the runner's
+1,800-second suite limit once the failures and retries are addressed.
+
+### Starting point
 
 The starting point is integration `1705064`, promoted unchanged to main
 `9dad941` ([hosted checks passed](https://github.com/1cf2ab6aafa31a3209ce70/1cf2ab6aafa31a3209ce70/actions/runs/39760602665)).
