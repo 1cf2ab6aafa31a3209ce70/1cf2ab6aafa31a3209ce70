@@ -22,7 +22,7 @@ struct UnscrewTitleApp: App {
             let reduced = replayReducesMotion || arguments.contains("--shell-reduced-motion")
             let shell = ModuleShellView(host: host, forceReducedMotion: reduced,
                                         successArtworkDuration: Self.finalFallHold) { actions in
-                PanelShiftHome(actions: actions)
+                PanelShiftHome(session: host.module.session, actions: actions)
             }
                 .modifier(SeededAccessibilityViolation(arguments: arguments))
                 .modifier(PanelReleaseEvidence(fixture: host.module.releaseInterruption))
@@ -35,7 +35,7 @@ struct UnscrewTitleApp: App {
             }
             #else
             ModuleShellView(host: host, successArtworkDuration: Self.finalFallHold) { actions in
-                PanelShiftHome(actions: actions)
+                PanelShiftHome(session: host.module.session, actions: actions)
             }
             #endif
         }

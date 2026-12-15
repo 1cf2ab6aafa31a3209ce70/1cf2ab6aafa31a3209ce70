@@ -1154,6 +1154,32 @@ Next, check Board 4 recovery (10.18). A rules replay of 2, 22, 5, 15, 7
 left an unwinnable position after one Undo. After two, 7, 9, 15, 17,
 19 cleared the board.
 
+### 10.27 · Name the destination on Play · 2026-12-14
+
+Two Panel Shift saves can both show six wins. The older one lacks
+the inserted board and now says “Play board 6”. A save missing only
+the last board says “Play board 7”. After a full clear, relaunching
+shows “Replay board 1”. At `34673a5` the home button uses the same
+selection as Play. If the catalog preview fails, Play can still retry.
+
+On iOS 26.0 with Xcode 27.3, iPhone 12 and iPad (9th generation)
+each passed 12 module and three UI tests with no skips. Reviewed the
+ordinary and largest-text captures. Both actions fit without scrolling.
+The replay menu passed hit region, description and clipping audits.
+All 16 content tests, foundation, generated project, unsigned iOS Release
+and its bundle, capability, privacy API, localization and asset checks
+passed. Hosted checks, iOS 18.0 and spoken VoiceOver remain open.
+
+Kept both original results, recordings, captures, logs and input
+inventories in `panel-shift-destination`. Removed 895,164 KiB of idle
+scratch including two sets of 11 attachments matched byte for byte
+against fresh exports. Retired only the two test devices. Collisions
+and Preview kept their original running processes. No cleanup deferred.
+
+Next, isolate the DevelopmentTitle Release build mismatch on PRs
+43 and 45. For the next playthrough, check whether Pause makes clear
+what happens to an unfinished board when returning to the menu.
+
 ### 10.18 · Count back to a winnable rack · 2026-12-14
 
 On Board 4, play 2, 22, 5, 15, 7. The warning now says “Rack full.

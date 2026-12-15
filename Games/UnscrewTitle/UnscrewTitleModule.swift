@@ -111,7 +111,8 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
     private(set) var total = 0
     var outcomeHandler: ((ShellOutcome, LoadRequest) -> Void)?
     private(set) var request: LoadRequest?
-    private var progress = SaveProgress()
+    @Published private var progress = SaveProgress()
+    @Published private var previewCatalog: UnscrewContentCatalog?
     private var preparationEpoch = UUID()
     private var staged: (request: LoadRequest, level: UnscrewContentLevel, number: Int, levelIDs: Set<String>)?
     private var levelIDs: Set<String> = []
@@ -131,6 +132,21 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
 
     func progressDidChange(_ progress: SaveProgress) { self.progress = progress }
 
+    var homeActionLabel: String {
+        guard let previewCatalog else { return "Play" }
+        let board = destination(in: previewCatalog)
+        let replay = progress.completedLevels.contains(board.level.id)
+        return replay ? "Replay board \(board.number)" : "Play board \(board.number)"
+    }
+
+    func loadHomePreview() async {
+        // A failed preview must leave Play available for the normal load
+        // and its error handling. Never stage a game from the menu.
+        guard previewCatalog == nil, let catalog = try? await loader(),
+              !Task.isCancelled, previewCatalog == nil else { return }
+        previewCatalog = catalog
+    }
+
     func prepare(for request: LoadRequest) async throws {
         // A cancelled load must not erase a newer one's staged level.
         try Task.checkCancellation()
@@ -142,6 +158,12 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
         guard preparationEpoch == epoch, request.titleID == catalog.envelope.titleID else {
             throw ContentValidationError(message: "Superseded preparation or another title's catalog")
         }
+        previewCatalog = catalog
+        let board = destination(in: catalog)
+        staged = (request, board.level, board.number, Set(catalog.levels.map(\.id)))
+    }
+
+    private func destination(in catalog: UnscrewContentCatalog) -> (level: UnscrewContentLevel, number: Int) {
         // A fresh or reset save starts at its first unfinished board.
         // Once the set is complete, restart an uncleared replay in place.
         // A set result promises Replay board 1, even if the last missing
@@ -152,7 +174,7 @@ final class UnscrewTitleSession: ObservableObject, ModuleSession {
             next = current
         }
         let index = catalog.levels.firstIndex { $0.id == next.id } ?? 0
-        staged = (request, next, index + 1, Set(catalog.levels.map(\.id)))
+        return (next, index + 1)
     }
 
     func begin(for request: LoadRequest) {
