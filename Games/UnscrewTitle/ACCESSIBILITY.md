@@ -28,7 +28,14 @@ On iPhone at AX5, Play and Settings should fit in the opening menu
 before scrolling. Confirm this on a fresh launch, after relaunching
 with six or seven completed boards, and after Back to menu from
 Pause. Scroll below the actions to read the instructions. The regular
-width layout keeps the instructions above the actions.
+width layout also keeps Play and Settings above the instructions.
+
+Compare two saves with six wins. An older save missing the inserted
+board should say “Play board 6”. A save missing only the final board
+should say “Play board 7”. Activate the button and compare the label
+with the board number. After clearing all seven and relaunching, check
+for “Replay board 1”. With VoiceOver, listen for the full action and
+number as a single button.
 
 Check for a single Pause button by the board number. On boards 5–7, the
 whole button should be visible before scrolling. At AX5, relaunch into
