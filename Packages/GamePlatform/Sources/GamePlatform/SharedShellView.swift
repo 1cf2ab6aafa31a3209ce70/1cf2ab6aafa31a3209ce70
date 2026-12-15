@@ -603,9 +603,12 @@ private struct SharedShellSettingsView: View {
 }
 
 private struct SettingsScrollEdge: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var widthClass
+
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
             content.scrollEdgeEffectHidden(true, for: .top)
+                .contentMargins(.top, widthClass == .compact ? 12 : nil, for: .scrollContent)
         } else {
             content
         }
