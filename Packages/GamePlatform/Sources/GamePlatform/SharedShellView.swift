@@ -499,10 +499,7 @@ private struct SharedShellSettingsView: View {
                         NavigationLink {
                             MaterialSettingsView(controller: controller, options: options, fallback: fallback)
                         } label: {
-                            LabeledContent("Materials") {
-                                Text(selected.displayLabel).foregroundStyle(Color.primary)
-                            }
-                            .font(.body)
+                            MaterialSummaryLabel(selection: selected.displayLabel)
                         }
                         .accessibilityLabel("Materials")
                         .accessibilityValue(selected.label)
@@ -683,6 +680,30 @@ private struct MaterialSettingsView: View {
             .disabled(!controller.persistenceReady || controller.recoveryRequired)
         }
         .accessibilityIdentifier("settings.materials-form")
+    }
+}
+
+private struct MaterialSummaryLabel: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    let selection: String
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Text("Materials")
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+            if !textSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
+            Text(selection)
+                .font(.body)
+                .foregroundStyle(Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
+        }
     }
 }
 
