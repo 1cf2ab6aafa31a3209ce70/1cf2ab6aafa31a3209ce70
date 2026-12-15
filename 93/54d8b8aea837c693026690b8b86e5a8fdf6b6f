@@ -1,0 +1,23 @@
+Tests/UnscrewTitleUITests/UnscrewTitleUITests.swift
+  s_0bb841341afc6a::t_c1440052567c81 1709,1729-1731
+Packages/GamePlatform/Sources/GamePlatform/SharedShellView.swift
+  s_0bb841341afc6a::t_c1440052567c81 500,503
+Games/UnscrewTitle/ACCESSIBILITY.md
+  s_0bb841341afc6a::t_d55c5bd44ab9df 101-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9354d8b8aea837c693026690b8b86e5a8fdf6b6f",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
