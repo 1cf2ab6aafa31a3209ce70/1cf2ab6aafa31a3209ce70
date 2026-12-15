@@ -444,6 +444,7 @@ private struct SharedShellSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var widthClass
+    @Environment(\.defaultMinListRowHeight) private var rowHeight
     @State private var confirmation: LocalDataAction?
     @State private var exportDocument: SaveExportDocument?
     @State private var showingExporter = false
@@ -465,7 +466,8 @@ private struct SharedShellSettingsView: View {
     }
 
     private var settingsPage: some View {
-        NavigationStack {
+        let compactSections = widthClass == .regular && !textSize.isAccessibilitySize
+        return NavigationStack {
             Form {
                 Section {
                     Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
@@ -556,7 +558,13 @@ private struct SharedShellSettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.form")
+            // Leave room for the feedback switches below the title when
+            // the last row scrolls into view on a full-width iPad.
+            .listSectionSpacing(compactSections ? .compact : .default)
+            .contentMargins(.bottom, compactSections ? 8 : nil, for: .scrollContent)
+            .environment(\.defaultMinListRowHeight, compactSections ? 48 : rowHeight)
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color(.systemGroupedBackground), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .alert(confirmation == .delete ? "Delete local data?" : "Reset progress?", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })) {

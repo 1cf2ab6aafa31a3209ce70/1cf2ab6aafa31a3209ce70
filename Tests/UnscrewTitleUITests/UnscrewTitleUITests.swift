@@ -1709,6 +1709,12 @@ extension UnscrewTitleUITests {
         let actions = ["save.export", "save.reset", "save.delete"]
         let required = disclosures.map { (id: $0, element: form.staticTexts[$0]) }
             + actions.map { (id: $0, element: form.buttons[$0]) }
+        let title = app.navigationBars["Settings"].staticTexts["Settings"]
+        XCTAssertTrue(title.waitForExistence(timeout: allowance))
+        XCTAssertTrue(app.navigationBars["Settings"].frame.contains(title.frame))
+        let feedback = ["settings.sound", "settings.music", "settings.haptics"].map {
+            (id: $0, element: form.switches[$0])
+        }
         // The iOS 26 Settings form reproduces S-2 and S-3 even when
         // the AX5 run reads the entire row. Keep these reports in the
         // report and restrict the exceptions to this page and runtime.
@@ -1720,7 +1726,7 @@ extension UnscrewTitleUITests {
                 (.textClipped, ["-", "Export local data", "Reset progress", "Delete local data"]),
             ] : []
         findings += try audit(app, page: "settings-\(suffix)", through: form.buttons["save.delete"], types: types,
-                              scrolling: form, from: form.switches["settings.sound"], revealing: required,
+                              scrolling: form, from: form.switches["settings.sound"], revealing: feedback + required,
                               tracking: knownSettingsFindings)
 
         let materials = form.buttons["settings.materials"]
@@ -1842,6 +1848,17 @@ extension UnscrewTitleUITests {
             let navigationTitle = navigationFrame.isNull ? "" : navigation.identifier
             reachedLast = !lastFrame.isEmpty && last.isHittable && viewport.contains(lastFrame)
             log.append("pass \(pass) viewport \(viewport), last control \(lastFrame), reached \(reachedLast)")
+            if page == "settings-default", reachedLast, viewport.width >= 800, viewport.height >= 900 {
+                // On the full-size iPad sheet Music could end up underneath
+                // the toolbar, outside the contrast audit's visible area.
+                for target in required where target.id == "settings.music" || target.id == "settings.sound" {
+                    let control = target.element
+                    XCTAssertTrue(control.exists && control.isHittable && viewport.contains(control.frame),
+                                  "\(target.id) \(control.frame) outside \(viewport)")
+                    log.append("pass \(pass) \(target.id) \(control.frame), navigation \(navigationFrame)")
+                }
+                capture("audit-settings-default-music-\(pass)")
+            }
             var advance = scroll.frame.height * 0.38
             unseen = unseen.filter { target in
                 guard target.element.exists else { return true }
