@@ -98,9 +98,13 @@ the remaining screw's frame, press Undo and finish the board directly.
 The unseeded audit opens Settings from the menu and follows it through
 Delete local data, then opens Materials through SteelMagnolia. It keeps
 the native audits on the menu and Materials separate from the Settings
-sheet’s tracked reports. On both text-size runs, each storage and export
-disclosure and all three local-data actions must fit in the visible
-sheet at least once. The flow returns through Back and Done.
+sheet’s tracked reports. On both text-size runs, the Materials link,
+each storage and export disclosure and all three local-data actions
+must fit in the visible sheet at least once. Compare
+`materials-summary-default` and `materials-summary-AX5`. The selected
+finish should sit beside the label when it fits and wrap at larger sizes.
+Check that VoiceOver reads “Materials” and the full name as one link.
+The flow returns through Back and Done.
 
 The storage and export disclosures use shorter rows so each can be
 read in one viewport at the largest text size. The Settings bar keeps

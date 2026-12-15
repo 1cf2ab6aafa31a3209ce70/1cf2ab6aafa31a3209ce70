@@ -497,10 +497,10 @@ private struct SharedShellSettingsView: View {
                         NavigationLink {
                             MaterialSettingsView(controller: controller, options: options, fallback: fallback)
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Materials")
+                            LabeledContent("Materials") {
                                 Text(selected.displayLabel).foregroundStyle(Color.primary)
                             }
+                            .font(.body)
                         }
                         .accessibilityLabel("Materials")
                         .accessibilityValue(selected.label)

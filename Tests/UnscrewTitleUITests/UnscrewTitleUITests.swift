@@ -1706,7 +1706,7 @@ extension UnscrewTitleUITests {
         XCTAssertTrue(form.waitForExistence(timeout: allowance))
         let disclosures = ["settings.storage", "settings.backup", "settings.storage-loss",
                            "settings.export-copy", "settings.export-transfer", "settings.export-retention"]
-        let actions = ["save.export", "save.reset", "save.delete"]
+        let actions = ["settings.materials", "save.export", "save.reset", "save.delete"]
         let required = disclosures.map { (id: $0, element: form.staticTexts[$0]) }
             + actions.map { (id: $0, element: form.buttons[$0]) }
         // The iOS 26 Settings form reproduces S-2 and S-3 even when
@@ -1726,6 +1726,9 @@ extension UnscrewTitleUITests {
         let materials = form.buttons["settings.materials"]
         for _ in 0..<8 where !materials.exists { form.swipeDown() }
         revealSetting(materials, in: form, app: app)
+        XCTAssertEqual(materials.label, "Materials")
+        XCTAssertEqual(materials.value as? String, "FutureMechanics")
+        capture("materials-summary-\(suffix)")
         materials.press(forDuration: 0.15)
         let materialsForm = app.collectionViews["settings.materials-form"]
         XCTAssertTrue(materialsForm.waitForExistence(timeout: allowance))
