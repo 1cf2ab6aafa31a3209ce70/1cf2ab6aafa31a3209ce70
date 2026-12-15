@@ -1,0 +1,21 @@
+roadmap/plans/continuous-improvement.md
+  s_0bb841341afc6a::t_8ccb4e4e93bb69 1241-1269
+roadmap/audits/panel-counts.md
+  s_0bb841341afc6a::t_aa68e9f8274587 169-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f66701e81088ca2ce4248f4d52602647971a014a",
+  "prompts": {},
+  "sessions": {
+    "s_0bb841341afc6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bde-5f06-7f40-acd2-fc81eeadbeb9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
