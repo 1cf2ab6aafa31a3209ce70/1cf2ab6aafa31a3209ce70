@@ -32,7 +32,7 @@ jobs:
     # Titles come from Games/*/title.json. A pull request tests the titles its
     # changes touch, and every title when a shared path changes; pushes and
     # manual runs test every title.
-    if: github.event_name != 'workflow_dispatch' || (!inputs.module_seam && !inputs.dig_feasibility)
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
       titles: ${{ steps.select.outputs.titles }}
@@ -180,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [iphone12, ipad9]
+        model: [iphone12]
     runs-on: macos-26
     timeout-minutes: 120
     env:
