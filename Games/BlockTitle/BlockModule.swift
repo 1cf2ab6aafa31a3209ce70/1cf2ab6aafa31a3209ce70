@@ -219,13 +219,15 @@ struct BlockControlsView: View {
     @ObservedObject var session: BlockSession
     let context: ModulePlayContext
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var widthClass
 
     /// Three buttons a row broke labels into one letter per line at
     /// accessibility text sizes; those sizes get one full-width button a row.
     private var perRow: Int { typeSize.isAccessibilitySize ? 1 : 3 }
+    private var usesCompactControls: Bool { widthClass == .compact && !typeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: usesCompactControls ? 12 : 16) {
             ShellHeading("Clear the board", id: "shell.play")
             BoardPauseButton(action: context.pause)
             if let game = session.game {
@@ -273,12 +275,17 @@ struct BlockControlsView: View {
     private func blockButton(_ index: Int, board: BlockBoard) -> some View {
         let color = board.cells[index]
         let row = index / board.columns + 1, column = index % board.columns + 1
+        let coordinates: LocalizedStringKey = usesCompactControls
+            ? "Row \(row)\nCol. \(column)"
+            : "Row \(row), column \(column)"
         // Text stays in the label color, and a label-colored outline carries
         // the shape: coral, teal and gold alone fail contrast on the bordered
         // button background, so the fill only repeats the board's color.
         return Button { session.select(index) } label: {
             Label {
-                Text("Row \(row), column \(column)").foregroundStyle(Color.primary)
+                Text(coordinates)
+                    .foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 ZStack {
                     Image(systemName: BlockStyle.symbol(color)).foregroundStyle(Color(uiColor: BlockStyle.uiColor(color)))

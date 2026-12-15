@@ -67,6 +67,22 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
     private var reducesMotion: Bool { reduceMotion || forceReducedMotion }
     private var canStart: Bool { controller.persistenceReady && !controller.recoveryRequired }
 
+    @ViewBuilder
+    private var settingsSheet: some View {
+        let settings = SharedShellSettingsView(controller: controller, presentation: presentation)
+#if DEBUG
+        // UIKit supplies the system size to the sheet. Pass through only the
+        // title's explicit fixture size so the real sheet can respond to changes.
+        if ProcessInfo.processInfo.arguments.contains("--shell-large-text") {
+            settings.dynamicTypeSize(dynamicTypeSize)
+        } else {
+            settings
+        }
+#else
+        settings
+#endif
+    }
+
     private var saveStatus: String {
         if controller.isSaving { return "Saving local data…" }
         if controller.saveNeedsRetry { return "Save not confirmed" }
@@ -145,10 +161,7 @@ public struct SharedShellView<GameplayHost: View, GameplayControls: View>: View 
                 .accessibilityHidden(true)
         }
         .sheet(isPresented: $showingSettings) {
-            // UIKit presents the sheet at the process's text size, so a size
-            // set on the title's root view reaches it only through here.
-            SharedShellSettingsView(controller: controller, presentation: presentation)
-                .dynamicTypeSize(dynamicTypeSize)
+            settingsSheet
                 // Leave room for a save warning below Feedback even when
                 // the player increases text size with Settings open.
                 .presentationSizing(.page)
@@ -470,17 +483,18 @@ private struct SharedShellSettingsView: View {
         return NavigationStack {
             Form {
                 Section {
-                    Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
-                        set: { controller.updateSettings(sound: $0) }))
-                        .accessibilityIdentifier("settings.sound")
+                    VStack(alignment: .leading, spacing: 8) {
+                        SettingsHeader(title: "Feedback")
+                        Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
+                            set: { controller.updateSettings(sound: $0) }))
+                            .accessibilityIdentifier("settings.sound")
+                    }
                     Toggle("Music", isOn: Binding(get: { controller.flow.settings.musicEnabled },
                         set: { controller.updateSettings(music: $0) }))
                         .accessibilityIdentifier("settings.music")
                     Toggle("Haptics", isOn: Binding(get: { controller.flow.settings.hapticsEnabled },
                         set: { controller.updateSettings(haptics: $0) }))
                         .accessibilityIdentifier("settings.haptics")
-                } header: {
-                    SettingsHeader(title: "Feedback")
                 }
                 .disabled(!controller.persistenceReady || controller.recoveryRequired)
                 SettingsSaveWarning(controller: controller)
@@ -499,7 +513,11 @@ private struct SharedShellSettingsView: View {
                         NavigationLink {
                             MaterialSettingsView(controller: controller, options: options, fallback: fallback)
                         } label: {
-                            MaterialSummaryLabel(selection: selected.displayLabel)
+                            Text("Materials · \(selected.displayLabel)")
+                                .font(.body)
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityLabel("Materials")
                         .accessibilityValue(selected.label)
@@ -664,7 +682,11 @@ private struct MaterialSettingsView: View {
                         if option.id != selected.id { controller.updateSettings(materialID: option.id) }
                     } label: {
                         HStack {
-                            Text(option.displayLabel).foregroundStyle(Color.primary)
+                            Text(option.displayLabel)
+                                .font(.body)
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer()
                             if option.id == selected.id {
                                 Image(systemName: "checkmark")
@@ -683,37 +705,17 @@ private struct MaterialSettingsView: View {
     }
 }
 
-private struct MaterialSummaryLabel: View {
-    @Environment(\.dynamicTypeSize) private var textSize
-    let selection: String
-
-    var body: some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 8))
-        layout {
-            Text("Materials")
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-            if !textSize.isAccessibilitySize {
-                Spacer(minLength: 0)
-            }
-            Text(selection)
-                .font(.body)
-                .foregroundStyle(Color.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
-        }
-    }
-}
-
-/// Section header text in the primary color: the default secondary header
-/// falls below 4.5:1 at body size.
+/// Style section headings consistently inside Form headers and rows.
 private struct SettingsHeader: View {
     let title: String
 
     var body: some View {
-        Text(title).foregroundStyle(Color.primary)
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .textCase(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

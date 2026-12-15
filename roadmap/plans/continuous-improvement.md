@@ -54,6 +54,10 @@ on failures there. Leave it open for review unless the owner requests a merge.
 After a merge, verify the included head and fast-forward the local integration
 branch when safe. Promotion to `main` is separate.
 
+Use `github-for-macos-workflows` when a change needs GitHub’s hosted
+macOS runners. Before syncing those changes to GitLab, verify the Mobile
+validation push run for the exact integration commit. The integration run
+also checks iOS 18 on both geometries. A PR run alone skips those jobs.
 Historical GitHub pull requests and CI runs remain linked in the work log.
 
 ## Cleanup after each run

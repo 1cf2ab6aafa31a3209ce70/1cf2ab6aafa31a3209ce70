@@ -510,9 +510,11 @@ take the bar screw and confirm End board. Check the heading and button
 before pressing Try again. Each press reaches board 2 with one saved
 win and the bar screw restored. The test reports any use of the scroll
 helper as a failure. Compare the `result-success-AX5` and
-`result-failure-AX5` attachments on both models. The full-set case
-`testCountsOnLayeredBoardsAndLargestTextRelaunch` also checks the last
-board and plays board 1 after reopening the app.
+`result-failure-AX5` attachments on both models.
+`testCountsOnLayeredBoardsAndLargestTextRelaunch` verifies reaching
+the last board from a fresh save and reopening it at AX5.
+`testBoardSevenRecoveryAndReplayAtLargestText` checks every opening
+screw, finishes the set and plays board 1 after reopening the app.
 
 ### Failed write and relaunch
 
