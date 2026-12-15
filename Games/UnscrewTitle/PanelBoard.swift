@@ -240,7 +240,13 @@ struct UnscrewTitleGameplayView: View {
                             if undoInHeading {
                                 Text(recovery)
                             } else {
-                                Label(recovery, systemImage: blocked ? "exclamationmark.triangle.fill" : "arrow.uturn.backward")
+                                ZStack(alignment: .topLeading) {
+                                    if session.level?.id == "level-06" && dynamicTypeSize.isAccessibilitySize {
+                                        // On iPad the opening tip can be taller than the Undo warning.
+                                        Text(prompt).font(.body).hidden().accessibilityHidden(true)
+                                    }
+                                    Label(recovery, systemImage: blocked ? "exclamationmark.triangle.fill" : "arrow.uturn.backward")
+                                }
                             }
                         }
                         .font(.headline)
