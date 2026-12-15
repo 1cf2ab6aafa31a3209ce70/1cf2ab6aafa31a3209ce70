@@ -485,8 +485,6 @@ private struct SharedShellSettingsView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         SettingsHeader(title: "Feedback")
-                            .font(.subheadline.weight(.semibold))
-                            .accessibilityAddTraits(.isHeader)
                         Toggle("Sound effects", isOn: Binding(get: { controller.flow.settings.soundEnabled },
                             set: { controller.updateSettings(sound: $0) }))
                             .accessibilityIdentifier("settings.sound")
@@ -727,13 +725,17 @@ private struct MaterialSummaryLabel: View {
     }
 }
 
-/// Section header text in the primary color: the default secondary header
-/// falls below 4.5:1 at body size.
+/// Style section headings consistently inside Form headers and rows.
 private struct SettingsHeader: View {
     let title: String
 
     var body: some View {
-        Text(title).foregroundStyle(Color.primary)
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.primary)
+            .textCase(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
