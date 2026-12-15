@@ -1,0 +1,21 @@
+scripts/test-network-observation.py
+  s_79ad72f01ee4e6::t_b115912c2bb6f3 58-59,97-101
+scripts/network_observation.py
+  s_79ad72f01ee4e6::t_b115912c2bb6f3 44-46,112,259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e85735b1144ec49ad32f12bbaf82a787a81817c6",
+  "prompts": {},
+  "sessions": {
+    "s_79ad72f01ee4e6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27838-dfd3-7bf3-88e0-8b15d31e3e53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "delano <delano@onetimesecret.com>"
+    }
+  }
+}
